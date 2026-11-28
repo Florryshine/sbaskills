@@ -10,6 +10,8 @@ on:
       - 'local-video-renderer/cartoon-worker.js'
       - 'local-video-renderer/cartoon-timing.js'
       - 'local-video-renderer/cartoon-timing.test.js'
+      - 'local-video-renderer/cartoon-job-policy.js'
+      - 'local-video-renderer/cartoon-job-policy.test.js'
       - 'app/api/admin/cartoon-studio/**'
       - 'app/api/admin/visual-assets/**'
       - 'package.json'
