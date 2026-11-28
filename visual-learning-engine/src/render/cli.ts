@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import type { EpisodeScript, ImageManifest, NarrationManifest, VLJobSpec, VLTimeline } from '../types';
 import { validateScript } from '../script/schema';
 import { buildTimeline } from '../timeline/builder';
-import { calculateStorageEncoding, MAX_STORAGE_VIDEO_BYTES } from '../../../local-video-renderer/visual-learning-encoding.js';
+import { calculateStorageEncoding, MAX_STORAGE_VIDEO_BYTES } from '../../../local-video-renderer/visual-learning-encoding.mjs';
 
 interface RenderJob {
   spec: VLJobSpec;
