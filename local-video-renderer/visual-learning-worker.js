@@ -392,15 +392,32 @@ async function renderVideo(job, spec, script, prepared, workDir) {
 // ---------------- persistence + publishing ----------------
 
 async function saveToInfrastructure(job, spec, outPath, timeline) {
+  const fileInfo = await stat(outPath);
+  if (!fileInfo.size) throw new Error('Renderer produced an empty MP4.');
+  if (fileInfo.size > MAX_STORAGE_VIDEO_BYTES) {
+    throw new Error(`Pre-upload size check blocked a ${(fileInfo.size / 1024 / 1024).toFixed(1)} MiB MP4; the storage-safe maximum is ${(MAX_STORAGE_VIDEO_BYTES / 1024 / 1024).toFixed(0)} MiB. The renderer must re-encode before upload.`);
+  }
   const buffer = await readFile(outPath);
-  if (!buffer.length) throw new Error('Renderer produced an empty MP4.');
 
   await setStage(job, 'saving', 'Uploading video and registering it with the Social Engine');
   const slug = String(job.title || 'visual-learning').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'visual-learning';
   const storagePath = `visual-learning/${job.id}/${slug}.mp4`;
-  const { error: upErr } = await supabase.storage.from(VIDEO_BUCKET)
-    .upload(storagePath, buffer, { contentType: 'video/mp4', upsert: true });
-  if (upErr) throw new Error(`Video upload failed: ${upErr.message}`);
+  let uploadError = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const { error } = await supabase.storage.from(VIDEO_BUCKET)
+      .upload(storagePath, buffer, { contentType: 'video/mp4', upsert: true });
+    if (!error) {
+      uploadError = null;
+      break;
+    }
+    uploadError = error;
+    if (/maximum allowed size|exceeded.*size/i.test(error.message || '')) break;
+    if (attempt < 3) {
+      console.warn(`[visual-learning-worker] video upload attempt ${attempt} failed; retrying: ${error.message}`);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+    }
+  }
+  if (uploadError) throw new Error(`Video upload failed after retry policy: ${uploadError.message}`);
   const { data: publicData } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(storagePath);
   const videoUrl = publicData?.publicUrl;
   if (!videoUrl) throw new Error('Could not resolve the uploaded video URL.');
