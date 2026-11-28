@@ -51,15 +51,27 @@ function lyricsTextOf(spec: SongSpec | null, fallback: string): string {
  */
 async function findOrCreateKnowledgeAsset(supabase: ReturnType<typeof createAdminClient>, topic: string) {
   const keyword = topic.trim().slice(0, 160) || 'Untitled music project';
-  const { data: existing, error: lookupError } = await supabase
+  const { data: approved, error: approvedError } = await supabase
     .from('knowledge_assets')
     .select('id, status')
     .eq('keyword', keyword)
     .eq('topic_type', 'learning')
+    .eq('status', 'approved')
     .limit(1)
     .maybeSingle();
-  if (lookupError) throw new Error(`Could not look up the topic in Knowledge Assets: ${lookupError.message}`);
-  if (existing?.id) return { id: existing.id as string, knowledgeStatus: existing.status as string };
+  if (approvedError) throw new Error(`Could not look up approved Knowledge Assets: ${approvedError.message}`);
+  if (approved?.id) return { id: approved.id as string, knowledgeStatus: approved.status as string };
+
+  const { data: draft, error: draftError } = await supabase
+    .from('knowledge_assets')
+    .select('id, status')
+    .eq('keyword', keyword)
+    .eq('topic_type', 'learning')
+    .eq('status', 'draft')
+    .limit(1)
+    .maybeSingle();
+  if (draftError) throw new Error(`Could not look up draft Knowledge Assets: ${draftError.message}`);
+  if (draft?.id) return { id: draft.id as string, knowledgeStatus: draft.status as string };
 
   const { data: created, error } = await supabase
     .from('knowledge_assets')
@@ -155,6 +167,7 @@ export async function POST(req: NextRequest) {
         const { data, error: updateError } = await supabase
           .from('content_assets')
           .update({
+            knowledge_asset_id: knowledgeAsset.id,
             title: title.slice(0, 160),
             body: lyricsText.slice(0, 20000),
             metadata,
