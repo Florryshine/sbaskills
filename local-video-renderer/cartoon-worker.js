@@ -38,22 +38,9 @@ let lastClaimError = null;
 const { synthesizeLine, getAudioMimeType, getAudioExtension } = await import('../lib/podcastTTS.js');
 const { normalizeAudio } = await import('../lib/whiteboard/audio.js');
 const { generateStoryboard } = await import('../cartoon/server/storyboard.ts');
+const { wordsFor, countWords } = await import('./cartoon-timing.js');
 
 function log(...args) { console.log('[cartoon-worker]', ...args); }
-function wordsFor(text, duration, lead = 0.25) {
-  const words = String(text || '').trim().split(/\\s+/).filter(Boolean);
-  if (!words.length) return [];
-  const span = Math.max(0.4, duration - lead - 0.1);
-  const weights = words.map(w => Math.max(2, w.replace(/[^\\w]/g, '').length) + 1.2);
-  const total = weights.reduce((a, b) => a + b, 0);
-  let t = lead;
-  return words.map((word, i) => {
-    const d = span * weights[i] / total;
-    const item = { word, start: Number(t.toFixed(3)), end: Number((t + d).toFixed(3)) };
-    t += d;
-    return item;
-  });
-}
 function wavDuration(buffer) {
   try {
     if (buffer.length < 44 || buffer.toString('latin1', 0, 4) !== 'RIFF') return null;
@@ -80,7 +67,7 @@ function probeDuration(file, text, buffer) {
     child.on('close', code => {
       clearTimeout(timer);
       const n = code === 0 ? Number.parseFloat(out.trim()) : NaN;
-      resolve(Number.isFinite(n) && n > 0 ? n : Math.max(1.6, String(text).split(/\\s+/).filter(Boolean).length / 2.6 + 0.5));
+      resolve(Number.isFinite(n) && n > 0 ? n : Math.max(1.6, countWords(text) / 2.6 + 0.5));
     });
     child.on('error', () => { clearTimeout(timer); resolve(Math.max(1.6, String(text).split(/\\s+/).filter(Boolean).length / 2.6 + 0.5)); });
   });
