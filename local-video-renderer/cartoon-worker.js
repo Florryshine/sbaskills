@@ -69,7 +69,7 @@ function probeDuration(file, text, buffer) {
       const n = code === 0 ? Number.parseFloat(out.trim()) : NaN;
       resolve(Number.isFinite(n) && n > 0 ? n : Math.max(1.6, countWords(text) / 2.6 + 0.5));
     });
-    child.on('error', () => { clearTimeout(timer); resolve(Math.max(1.6, String(text).split(/\\s+/).filter(Boolean).length / 2.6 + 0.5)); });
+    child.on('error', () => { clearTimeout(timer); resolve(Math.max(1.6, countWords(text) / 2.6 + 0.5)); });
   });
 }
 function assertLease(job) {
