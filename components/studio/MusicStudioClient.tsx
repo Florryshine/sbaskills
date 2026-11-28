@@ -34,6 +34,7 @@ import {
 import StagePlayer from '@/components/studio/StagePlayer';
 import LyricsEditor from '@/components/studio/LyricsEditor';
 import SelfTestPanel from '@/components/studio/SelfTestPanel';
+import BeatLibrary from '@/components/studio/BeatLibrary';
 import { createBrowserClient } from '@/lib/supabase';
 import {
   DEFAULT_SETTINGS, type AspectId, type BackgroundId, type GenreId, type MoodId,
@@ -570,6 +571,7 @@ export default function StudioPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <BeatLibrary />
             <Dialog open={scriptsOpen} onOpenChange={(open) => { setScriptsOpen(open); if (open) void loadScripts(); }}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="border-[#B8D1EF] bg-white">
