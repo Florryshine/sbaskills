@@ -54,13 +54,13 @@ export default function BeatLibrary() {
   const upload = async () => {
     if (!file || !title.trim()) { setError('Add a title and choose an audio file.'); return; }
     if (licenseType !== 'original' && !attribution.trim()) { setError('Add the creator/licence attribution before uploading.'); return; }
-    setUploading(true); setError('');
+    setUploading(true); setError('');\n    const inferredMime = file.type || ({ mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac' } as Record<string, string>)[file.name.split('.').pop()?.toLowerCase() || ''] || '';
     try {
       const preparedResponse = await fetch('/api/admin/music-studio/beats', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title, genre, bpm: bpm || null, musicalKey: musicalKey || null,
-          licenseType, attribution, sourceUrl, fileName: file.name, mimeType: file.type,
+          licenseType, attribution, sourceUrl, fileName: file.name, mimeType: inferredMime,
           fileSizeBytes: file.size,
         }),
       });
@@ -69,7 +69,7 @@ export default function BeatLibrary() {
 
       const supabase = createBrowserClient();
       const { error: uploadError } = await supabase.storage.from(prepared.bucket)
-        .uploadToSignedUrl(prepared.path, prepared.token, file, { contentType: file.type, upsert: false });
+        .uploadToSignedUrl(prepared.path, prepared.token, file, { contentType: inferredMime, upsert: false });
       if (uploadError) throw new Error(`Audio upload failed: ${uploadError.message}`);
 
       const completeResponse = await fetch('/api/admin/music-studio/beats', {
