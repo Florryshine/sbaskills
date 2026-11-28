@@ -109,19 +109,27 @@ async function setStage(job, stage, progress, message) {
 }
 async function failJob(job, error) {
   const message = String(error?.message || error || 'Unknown Cartoon worker error').slice(0, 1800);
-  const { data: failedJob, error: failError } = await supabase.from('cartoon_jobs').update({
-    status: 'failed', stage: 'failed', stage_message: 'Job failed',
+  const canRetry = Number(job.attempt_count || 1) < Number(job.max_attempts || 3);
+  const nextStatus = canRetry ? 'queued' : 'failed';
+  const nextStage = canRetry ? 'queued' : 'failed';
+  const nextMessage = canRetry
+    ? `Attempt ${job.attempt_count || 1} failed; queued for retry.`
+    : 'Job failed after the maximum number of attempts.';
+  const { data: ownedJob, error: failError } = await supabase.from('cartoon_jobs').update({
+    status: nextStatus, stage: nextStage, stage_message: nextMessage,
     error_message: message, claim_token: null, worker_id: null,
     claimed_at: null, heartbeat_at: null, updated_at: new Date().toISOString(),
   }).eq('id', job.id).eq('claim_token', job.claim_token).select('id').maybeSingle();
   if (failError) log('could not record job failure:', failError.message);
   // A worker whose lease was reclaimed must never overwrite the newer worker's project state.
-  if (!failedJob) return;
+  if (!ownedJob) return;
   await supabase.from('cartoon_projects').update({
-    status: 'failed', stage: 'failed', stage_message: 'Production failed',
+    status: canRetry ? 'queued' : 'failed',
+    stage: nextStage,
+    stage_message: canRetry ? nextMessage : 'Production failed after retries.',
     error_message: message, updated_at: new Date().toISOString(),
   }).eq('id', job.project_id);
-  log('job failed:', job.id, message);
+  log(canRetry ? 'job requeued for retry:' : 'job failed permanently:', job.id, message);
 }
 async function loadProject(job) {
   const { data, error } = await supabase.from('cartoon_projects').select('*').eq('id', job.project_id).maybeSingle();
@@ -265,7 +273,8 @@ async function narrateScenes(job, project, spec) {
     existing[scene.id] = {
       sceneId: scene.id, audioUrl: publicData.publicUrl,
       storagePath, durationSeconds: Number(durationSeconds.toFixed(3)),
-      words: wordsFor(scene.narration, durationSeconds),
+      // Keep timing origin identical to CartoonVideo's LEAD silence before the audio starts.
+      words: wordsFor(scene.narration, durationSeconds, 0.35),
     };
     assertLease(job);
     const { error: saveError } = await supabase.from('cartoon_projects')
