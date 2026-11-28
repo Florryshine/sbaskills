@@ -15,6 +15,7 @@ import { fallbackSongSpec } from '@/lib/studio/lyricist';
 import { listGenres } from '@/lib/studio/genres';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { generateJsonText } from '@/lib/studio/geminiClient';
+import { createAdminClient } from '@/lib/supabase-admin';
 
 export const maxDuration = 60;
 
@@ -50,7 +51,7 @@ function planForDuration(durationSec: number): string {
   return 'intro(4 bars), verse(8 bars, 2 lines), prechorus(4 bars, 1 line), chorus(8 bars, 2 lines), verse2(8 bars, 2 lines), chorus(8 bars, 2 lines), bridge(4 bars, 1 line: the mnemonic), chorus(8 bars, 2 lines), outro(4 bars)';
 }
 
-function systemPrompt(durationSec: number): string {
+function systemPrompt(durationSec: number, hasVerifiedKnowledge: boolean): string {
   return `You are the creative brain of the Shiney Brain Academy Musical Learning Studio.
 You transform educational topics into accurate, catchy learning songs for students.
 
@@ -69,7 +70,7 @@ LYRICS:
 - Song structure: ${planForDuration(durationSec)}.
 - Verse lines: 6-9 words each, plain and clear, each teaching ONE fact.
 - Chorus lines: short (5-8 words), chantable, repeat the topic name when natural.
-- If the user provides notes/facts, incorporate them VERBATIM-accurate.
+- If verified SBA Knowledge Asset facts are supplied, use them as the factual source of truth. Do not contradict, embellish or invent facts.\n- If the user provides notes/facts, incorporate them VERBATIM-accurate.
 - For mnemonic requests, put a memorable mnemonic in the bridge and set its "fact" to what it encodes.
 - Do not put words in quotes, no parentheticals, no line numbers.
 
@@ -78,7 +79,7 @@ OUTPUT: valid JSON only, no markdown fences, matching this schema:
 Sections "intro" and "outro" must have empty lines arrays [].`;
 }
 
-function userPrompt(topic: string, notes?: string, genre?: string, mood?: string, title?: string, variationSeed?: number): string {
+function userPrompt(topic: string, notes?: string, genre?: string, mood?: string, title?: string, variationSeed?: number, knowledge?: Record<string, unknown> | null): string {
   const parts = [`Educational topic: "${topic}"`];
   if (notes && notes.trim()) parts.push(`Lesson notes that MUST be covered accurately:\n${notes.trim()}`);
   if (genre && genre !== 'auto') parts.push(`Use the "${genre}" music style.`);
@@ -147,11 +148,37 @@ export async function POST(req: NextRequest) {
   }
   const durationSec = [30, 45, 60, 90].includes(Number(body.durationSec)) ? Number(body.durationSec) : 60;
 
-  const system = systemPrompt(durationSec);
-  const variationSeed = Number(body.settings?.seedMelody) || Date.now();
-  const user = userPrompt(topic, body.notes, body.genre, body.mood, body.title, variationSeed);
+  // Ground educational lyrics in the existing SBA Knowledge Assets library.
+  // Exact approved topic match only: fuzzy matches can silently teach the wrong lesson.
+  const supabase = createAdminClient();
+  const { data: knowledgeAsset, error: knowledgeError } = await supabase
+    .from('knowledge_assets')
+    .select('id, keyword, subject, summary, key_concepts, definitions, examples, facts, common_mistakes, learning_objectives')
+    .eq('keyword', topic)
+    .eq('topic_type', 'learning')
+    .eq('status', 'approved')
+    .limit(1)
+    .maybeSingle();
+  if (knowledgeError) {
+    return NextResponse.json({ error: `Could not read the SBA Knowledge Asset for this topic: ${knowledgeError.message}` }, { status: 500 });
+  }
+  const knowledge = knowledgeAsset ? {
+    keyword: knowledgeAsset.keyword,
+    subject: knowledgeAsset.subject,
+    summary: knowledgeAsset.summary,
+    key_concepts: knowledgeAsset.key_concepts,
+    definitions: knowledgeAsset.definitions,
+    examples: knowledgeAsset.examples,
+    facts: knowledgeAsset.facts,
+    common_mistakes: knowledgeAsset.common_mistakes,
+    learning_objectives: knowledgeAsset.learning_objectives,
+  } : null;
 
-  const warnings: string[] = [];
+  const system = systemPrompt(durationSec, Boolean(knowledge));
+  const variationSeed = Number(body.settings?.seedMelody) || Date.now();
+  const user = userPrompt(topic, body.notes, body.genre, body.mood, body.title, variationSeed, knowledge);
+
+  const warnings: string[] = [];\n  if (!knowledge) warnings.push('No exact approved SBA Knowledge Asset was found for this topic. The lyrics are not grounded in the Knowledge Assets library; provide lesson notes and verify every fact before publishing.');
   let provider: 'gemini' | 'fallback' = 'fallback';
   let factCheck: LyricsResponse['factCheck'] = { checked: false };
 
@@ -209,7 +236,7 @@ export async function POST(req: NextRequest) {
     factCheck,
     warnings,
     lyricSource: provider === 'gemini' ? 'ai' : 'template',
-    aiModel: geminiResult.model,
+    aiModel: geminiResult.model,\n    knowledgeAsset: knowledgeAsset ? { id: knowledgeAsset.id, keyword: knowledgeAsset.keyword, status: 'approved' } : null,
   };
   return NextResponse.json(response);
 }
