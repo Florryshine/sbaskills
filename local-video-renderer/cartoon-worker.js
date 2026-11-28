@@ -271,7 +271,7 @@ async function narrateScenes(job, project, spec) {
       sceneId: scene.id, audioUrl: publicData.publicUrl,
       storagePath, durationSeconds: Number(durationSeconds.toFixed(3)),
       // Keep timing origin identical to CartoonVideo's LEAD silence before the audio starts.
-      words: wordsFor(scene.narration, durationSeconds, 0.35),
+      words: wordsFor(scene.narration, durationSeconds, 0),
     };
     assertLease(job);
     const { error: saveError } = await supabase.from('cartoon_projects')
