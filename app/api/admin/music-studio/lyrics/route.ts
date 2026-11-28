@@ -51,7 +51,7 @@ function planForDuration(durationSec: number): string {
   return 'intro(4 bars), verse(8 bars, 2 lines), prechorus(4 bars, 1 line), chorus(8 bars, 2 lines), verse2(8 bars, 2 lines), chorus(8 bars, 2 lines), bridge(4 bars, 1 line: the mnemonic), chorus(8 bars, 2 lines), outro(4 bars)';
 }
 
-function systemPrompt(durationSec: number, hasVerifiedKnowledge: boolean): string {
+function systemPrompt(durationSec: number): string {
   return `You are the creative brain of the Shiney Brain Academy Musical Learning Studio.
 You transform educational topics into accurate, catchy learning songs for students.
 
@@ -81,7 +81,7 @@ Sections "intro" and "outro" must have empty lines arrays [].`;
 
 function userPrompt(topic: string, notes?: string, genre?: string, mood?: string, title?: string, variationSeed?: number, knowledge?: Record<string, unknown> | null): string {
   const parts = [`Educational topic: "${topic}"`];
-  if (notes && notes.trim()) parts.push(`Lesson notes that MUST be covered accurately:\n${notes.trim()}`);
+  if (notes && notes.trim()) parts.push(`Lesson notes that MUST be covered accurately:\n${notes.trim()}`);\n  if (knowledge) parts.push(`APPROVED SBA KNOWLEDGE ASSET — use as the factual source of truth; do not contradict or embellish it:\n${JSON.stringify(knowledge)}`);
   if (genre && genre !== 'auto') parts.push(`Use the "${genre}" music style.`);
   if (mood) parts.push(`Target mood: ${mood}.`);
   if (title) parts.push(`Use this song title: "${title}".`);
@@ -174,7 +174,7 @@ export async function POST(req: NextRequest) {
     learning_objectives: knowledgeAsset.learning_objectives,
   } : null;
 
-  const system = systemPrompt(durationSec, Boolean(knowledge));
+  const system = systemPrompt(durationSec);
   const variationSeed = Number(body.settings?.seedMelody) || Date.now();
   const user = userPrompt(topic, body.notes, body.genre, body.mood, body.title, variationSeed, knowledge);
 
