@@ -40,9 +40,9 @@ function collectSceneImages(scene: ImagePresenterScene): PresenterImageAsset[] {
 }
 
 /**
- * Pure, deterministic validation. Comparison scenes must use two distinct
- * assets (both IDs and canonical media URLs are checked), preventing the
- * accidental reuse of one fetched image for two different concepts.
+ * Pure, deterministic validation. Project mode describes the lesson's primary intent;
+ * individual scenes may use different visual types so comparisons can be followed
+ * by supporting image sequences or diagrams. Comparison sides must still be distinct.
  */
 export function validateImagePresenterProject(
   input: unknown,
@@ -78,9 +78,6 @@ export function validateImagePresenterProject(
     if (!['single-image', 'two-image-comparison', 'multi-image-sequence', 'diagram-explanation'].includes(String(scene.type))) {
       add(`${path}.type`, 'invalid-value', 'Unknown Image Presenter scene type.');
       return;
-    }
-    if (scene.type !== project.mode) {
-      add(`${path}.type`, 'invalid-value', 'Scene type must match the selected production mode.');
     }
     if (!isNonEmpty(scene.id)) add(`${path}.id`, 'required', 'Scene id is required.');
     if (!isNonEmpty(scene.title)) add(`${path}.title`, 'required', 'Scene title is required.');
