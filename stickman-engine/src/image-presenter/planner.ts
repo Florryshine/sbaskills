@@ -61,9 +61,10 @@ function makeScene(mode: ImagePresenterMode, index: number, narration: string, t
   const rationale: string[] = [];
   if (mode === 'two-image-comparison') {
     const [left, right] = comparisonSubjects(narration, topic);
+    const searchSuffix = /\\bcell\\b/i.test(left + ' ' + right) ? ' educational cell diagram' : ' educational reference image';
     imageNeeds = [
-      { id: id + '-left', subject: left, searchQuery: left + ' educational cell diagram', role: 'left', distinctFrom: id + '-right' },
-      { id: id + '-right', subject: right, searchQuery: right + ' educational cell diagram', role: 'right', distinctFrom: id + '-left' },
+      { id: id + '-left', subject: left, searchQuery: left + searchSuffix, role: 'left', distinctFrom: id + '-right' },
+      { id: id + '-right', subject: right, searchQuery: right + searchSuffix, role: 'right', distinctFrom: id + '-left' },
     ];
     layout = 'split'; gesture = 'point-left';
     rationale.push('Open with both subjects side by side, independently sourced and persistently labelled.');
@@ -107,6 +108,9 @@ export function planImagePresenter(input: ImagePresenterPlannerInput): ImagePres
         makeScene('multi-image-sequence', 2, rawBeats[2] || 'Plant cells have structures for support and photosynthesis that animal cells do not have.', topic, ['Cell wall', 'Chloroplast', 'Large central vacuole']),
         makeScene('multi-image-sequence', 3, rawBeats[3] || 'Animal cells lack a cell wall and chloroplasts, and commonly contain centrioles and lysosomes.', topic, ['Centrioles in animal cell', 'Lysosomes in animal cell', 'Small vacuoles in animal cell']),
       );
+      for (const [index, beat] of rawBeats.slice(4, maxScenes).entries()) {
+        scenes.push(makeScene('single-image', 4 + index, beat, topic));
+      }
     } else {
       for (const [index, beat] of rawBeats.slice(1, maxScenes).entries()) {
         const visualText = beat.match(/visuals?:\s*(.+)$/i)?.[1] || '';
