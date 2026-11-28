@@ -19,6 +19,7 @@ import {
 import { spring } from "remotion";
 import { BRAND } from "./palette";
 import { mediaSrc } from "./mediaSrc";
+import { characterX } from "./cartoon-motion.js";
 
 // Fonts use the SBA global font stack; no extra font binaries are required.
 const LEAD = 0.35; // silence before narration in each scene
@@ -155,17 +156,14 @@ const CartoonScene: React.FC<{
           const talkOpen = c.speaking ? lipSyncAt(t - LEAD, speakingWords, seedBase + i) : 0;
           const charScale = (c.scale ?? 1) * charBaseScale;
           const flip = c.x > 500; // characters on the right face left by default
-          // Walk/run actions should travel through the scene, not only cycle limbs in place.
-          // The character moves in the direction they face and stays within safe stage bounds.
-          const travelDistance = c.action === "run" ? 240 : c.action === "walk" ? 140 : 0;
-          const travelProgress = dur > 0 ? Math.min(1, Math.max(0, t / dur)) : 0;
-          const travelDirection = flip ? -1 : 1;
-          const animatedX = Math.min(870, Math.max(130, c.x + travelDistance * travelProgress * travelDirection));
+          // x is the character's centre point; keep the full rig visible at every aspect ratio.
+          const animatedX = characterX({ x: c.x, action: c.action, time: t, duration: dur, width: W, height: H, scale: c.scale ?? 1 });
           return (
             <svg key={c.ref} viewBox="0 0 400 660" style={{
               position: "absolute",
               left: `${(animatedX / 1000) * 100}%`,
               top: `${(c.y / 1000) * 100}%`,
+              marginLeft: -200 * charScale,
               width: 400 * charScale,
               height: 660 * charScale,
               marginLeft: -200 * charScale,
