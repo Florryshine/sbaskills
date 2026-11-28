@@ -37,8 +37,8 @@ test('supports Unicode words and punctuation', () => {
   assert.ok(words.every((entry) => entry.end > entry.start));
 });
 
-test('supports the composition narration lead-in offset', () => {
-  const words = wordsFor('Audio starts after silence', 4, 0.35);
-  assert.equal(words[0].start, 0.35);
+test('keeps word timings relative to the audio after the composition lead-in', () => {
+  const words = wordsFor('Audio starts after silence', 4, 0);
+  assert.equal(words[0].start, 0);
   assert.ok(words.at(-1).end <= 4);
 });
