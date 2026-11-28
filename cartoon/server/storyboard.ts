@@ -278,7 +278,7 @@ export function fallbackStoryboard(ka: KALike, customTopic?: string): Storyboard
 }
 
 export async function generateStoryboard(ka: KALike, customTopic?: string, targetDurationSeconds = 120): Promise<{ spec: Storyboard; usedFallback: boolean; error?: string }> {
-  const prompt = buildSystem() + "\\n\\n" + buildPrompt(ka, customTopic, targetDurationSeconds);
+  const prompt = buildSystem() + "\n\n" + buildPrompt(ka, customTopic, targetDurationSeconds);
   const generated = await generateWithFallback(
     prompt,
     (text: string) => parseJsonFromText(text, "object"),
