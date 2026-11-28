@@ -9,6 +9,8 @@ on:
     paths:
       - '.github/workflows/visual-learning-worker.yml'
       - 'local-video-renderer/visual-learning-worker.js'
+      - 'local-video-renderer/visual-learning-encoding.js'
+      - 'local-video-renderer/visual-learning-encoding.test.js'
       - 'visual-learning-engine/**'
       - 'lib/visual-learning/**'
       - 'app/api/admin/visual-learning/route.js'
@@ -92,6 +94,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
+
+      - name: Test Visual Learning storage encoding budget
+        run: node --test local-video-renderer/visual-learning-encoding.test.js
 
       - uses: oven-sh/setup-bun@v2
         if: steps.check.outputs.has_jobs == 'true'
