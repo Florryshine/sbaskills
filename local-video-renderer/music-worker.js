@@ -185,7 +185,7 @@ async function runEngine(job, dir, ttsBank) {
         `Rendering synchronized video frames ${Math.min(start + frames.length, summary.frameCount)}/${summary.frameCount}`);
     }
     return { ...summary, warnings: await page.evaluate(() => window.__SBA_MUSIC_RESULT__?.warnings || []) };
-  } finally { await browser.close(); }
+  } finally {\n    // Remotion v4 close() destructures its options argument; pass the documented object.\n    await browser.close({ silent: true }).catch((error) => console.warn('[music-worker] browser cleanup failed:', error instanceof Error ? error.message : String(error)));\n  }
 }
 
 async function muxVideo(dir, summary) {
