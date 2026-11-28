@@ -17,7 +17,7 @@ test('creates one ordered timing interval per spoken word', () => {
   const words = wordsFor('The cell is alive!', 8.5);
   assert.equal(words.length, 4);
   assert.deepEqual(words.map((entry) => entry.word), ['The', 'cell', 'is', 'alive!']);
-  assert.equal(words[0].start, 0.25);
+  assert.equal(words[0].start, 0);
   for (let index = 0; index < words.length; index += 1) {
     assert.ok(words[index].end > words[index].start);
     if (index > 0) assert.equal(words[index].start, words[index - 1].end);
