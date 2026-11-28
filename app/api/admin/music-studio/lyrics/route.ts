@@ -81,7 +81,8 @@ Sections "intro" and "outro" must have empty lines arrays [].`;
 
 function userPrompt(topic: string, notes?: string, genre?: string, mood?: string, title?: string, variationSeed?: number, knowledge?: Record<string, unknown> | null): string {
   const parts = [`Educational topic: "${topic}"`];
-  if (notes && notes.trim()) parts.push(`Lesson notes that MUST be covered accurately:\n${notes.trim()}`);\n  if (knowledge) parts.push(`APPROVED SBA KNOWLEDGE ASSET — use as the factual source of truth; do not contradict or embellish it:\n${JSON.stringify(knowledge)}`);
+  if (notes && notes.trim()) parts.push(`Lesson notes that MUST be covered accurately:\n${notes.trim()}`);
+  if (knowledge) parts.push(`APPROVED SBA KNOWLEDGE ASSET — use as the factual source of truth; do not contradict or embellish it:\n${JSON.stringify(knowledge)}`);
   if (genre && genre !== 'auto') parts.push(`Use the "${genre}" music style.`);
   if (mood) parts.push(`Target mood: ${mood}.`);
   if (title) parts.push(`Use this song title: "${title}".`);
@@ -238,7 +239,8 @@ export async function POST(req: NextRequest) {
     factCheck,
     warnings,
     lyricSource: provider === 'gemini' ? 'ai' : 'template',
-    aiModel: geminiResult.model,\n    knowledgeAsset: knowledgeAsset ? { id: knowledgeAsset.id, keyword: knowledgeAsset.keyword, status: 'approved' } : null,
+    aiModel: geminiResult.model,
+    knowledgeAsset: knowledgeAsset ? { id: knowledgeAsset.id, keyword: knowledgeAsset.keyword, status: 'approved' } : null,
   };
   return NextResponse.json(response);
 }
