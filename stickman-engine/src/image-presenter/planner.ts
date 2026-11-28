@@ -45,7 +45,7 @@ function inferMode(input: ImagePresenterPlannerInput, text: string): ImagePresen
   return 'single-image';
 }
 function titleCase(value: string): string { return value.replace(/\b\w/g, c => c.toUpperCase()); }
-function comparisonSubjects(text: string, topic: string): [string, string] {
+function comparisonSubjects(text: string, topic: string): [string, string] {\n  const cells = text.match(/plant\\s+cells?.*?animal\\s+cells?|animal\\s+cells?.*?plant\\s+cells?/i);\n  if (cells) return ['Plant cell', 'Animal cell'];\n  const joinedCells = text.match(/(plant\\s+cell)\\s+and\\s+(animal\\s+cell)|(animal\\s+cell)\\s+and\\s+(plant\\s+cell)/i);\n  if (joinedCells) return [joinedCells[1] || joinedCells[4], joinedCells[2] || joinedCells[3]];
   const match = text.match(/(.+?)\s+(?:vs\.?|versus|compared with|compared to)\s+(.+?)(?:[.!?:,]|$)/i)
     ?? topic.match(/(.+?)\s+(?:vs\.?|versus)\s+(.+?)(?:[.!?:,]|$)/i);
   if (match) return [clean(match[1]), clean(match[2])];
@@ -100,6 +100,30 @@ export function planImagePresenter(input: ImagePresenterPlannerInput): ImagePres
     ? [rawBeats.length ? rawBeats.join(' ') : topic]
     : (rawBeats.length ? rawBeats : [topic]).slice(0, maxScenes);
   const warnings: string[] = [];
+  if (mode === 'two-image-comparison') {
+    const [left, right] = comparisonSubjects(topic + '\\n' + script, topic);
+    const overview = makeScene(mode, 0, rawBeats[0] || `Compare the structures and functions of the ${left.toLowerCase()} and ${right.toLowerCase()}.`, topic);
+    const scenes: PlannedImagePresenterScene[] = [overview];
+    const plantAnimal = /plant cell/i.test(left) && /animal cell/i.test(right);
+    if (plantAnimal) {
+      scenes.push(
+        makeScene('multi-image-sequence', 1, rawBeats[1] || 'Both cell types share several important structures that keep them alive.', topic, ['Nucleus', 'Cell membrane', 'Cytoplasm', 'Mitochondria']),
+        makeScene('multi-image-sequence', 2, rawBeats[2] || 'Plant cells have structures for support and photosynthesis that animal cells do not have.', topic, ['Cell wall', 'Chloroplast', 'Large central vacuole']),
+        makeScene('multi-image-sequence', 3, rawBeats[3] || 'Animal cells lack a cell wall and chloroplasts, and commonly contain centrioles and many small vesicles.', topic, ['Centrioles in animal cell', 'Lysosomes in animal cell', 'Small vacuoles in animal cell']),
+      );
+    } else {
+      for (const [index, beat] of rawBeats.slice(1, maxScenes).entries()) {
+        const concepts = beat.split(/[;|]/).map(clean).filter(Boolean).slice(0, 5);
+        scenes.push(makeScene(concepts.length > 1 ? 'multi-image-sequence' : 'single-image', index + 1, beat, topic, concepts.length > 1 ? concepts : []));
+      }
+      if (scenes.length === 1) scenes.push(makeScene('single-image', 1, `Key features that distinguish ${left} from ${right}.`, topic));
+    }
+    return {
+      version: 1, title: topic, subject: topic, mode,
+      aspectRatio: input.aspectRatio ?? '9:16', presenterId: input.presenterId ?? 'prof',
+      scenes, warnings,
+    };
+  }
   if (mode === 'two-image-comparison' && !/\b(vs\.?|versus|compared with|compared to|difference between)\b/i.test(topic + ' ' + script))
     warnings.push('Comparison mode selected, but two explicit subjects were not found. Review both image subjects before retrieval.');
   if (mode === 'multi-image-sequence' && rawBeats.length <= 1)
