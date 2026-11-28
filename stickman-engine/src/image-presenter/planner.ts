@@ -1,21 +1,15 @@
 import type { ImagePresenterAspectRatio, ImagePresenterMode, PresenterGesture, PresenterPosition } from './types';
 
 export interface ImagePresenterPlannerInput {
-  topic: string;
-  script?: string;
-  mode?: ImagePresenterMode | 'auto';
-  aspectRatio?: ImagePresenterAspectRatio;
-  presenterId?: string;
-  maxScenes?: number;
+  topic: string; script?: string; mode?: ImagePresenterMode | 'auto';
+  aspectRatio?: ImagePresenterAspectRatio; presenterId?: string; maxScenes?: number;
 }
 export interface PlannedImageNeed {
   id: string; subject: string; searchQuery: string;
-  role: 'main' | 'left' | 'right' | 'step' | 'diagram';
-  distinctFrom?: string;
+  role: 'main' | 'left' | 'right' | 'step' | 'diagram'; distinctFrom?: string;
 }
 export interface PlannedPresenterCue {
-  gesture: PresenterGesture; position: PresenterPosition;
-  target?: { x: number; y: number };
+  gesture: PresenterGesture; position: PresenterPosition; target?: { x: number; y: number };
 }
 export interface PlannedImagePresenterScene {
   id: string; type: ImagePresenterMode; title: string; narration: string; caption: string;
@@ -39,13 +33,17 @@ function splitBeats(script: string): string[] {
 function inferMode(input: ImagePresenterPlannerInput, text: string): ImagePresenterMode {
   if (input.mode && input.mode !== 'auto') return input.mode;
   const lower = text.toLowerCase();
-  if (/\b(vs\.?|versus|compare|comparison|difference between|distinguish)\b/.test(lower)) return 'two-image-comparison';
+  if (/\b(vs\.?|versus|compare|comparison|difference between|distinguish)\b/.test(lower) ||
+      /plant\s+cells?.*animal\s+cells?|animal\s+cells?.*plant\s+cells?/i.test(lower)) return 'two-image-comparison';
   if (/\b(diagram|labelled|labeled|anatomy|parts of|structure of|cross[- ]section)\b/.test(lower)) return 'diagram-explanation';
   if (/\b(step[- ]by[- ]step|process|stages|sequence|how to|life cycle|water cycle)\b/.test(lower)) return 'multi-image-sequence';
   return 'single-image';
 }
 function titleCase(value: string): string { return value.replace(/\b\w/g, c => c.toUpperCase()); }
-function comparisonSubjects(text: string, topic: string): [string, string] {\n  const cells = text.match(/plant\\s+cells?.*?animal\\s+cells?|animal\\s+cells?.*?plant\\s+cells?/i);\n  if (cells) return ['Plant cell', 'Animal cell'];\n  const joinedCells = text.match(/(plant\\s+cell)\\s+and\\s+(animal\\s+cell)|(animal\\s+cell)\\s+and\\s+(plant\\s+cell)/i);\n  if (joinedCells) return [joinedCells[1] || joinedCells[4], joinedCells[2] || joinedCells[3]];
+function comparisonSubjects(text: string, topic: string): [string, string] {
+  if (/plant\s+cells?.*animal\s+cells?|animal\s+cells?.*plant\s+cells?/i.test(text)) return ['Plant cell', 'Animal cell'];
+  const joined = text.match(/(plant\s+cell)\s+and\s+(animal\s+cell)|(animal\s+cell)\s+and\s+(plant\s+cell)/i);
+  if (joined) return [joined[1] || joined[4], joined[2] || joined[3]];
   const match = text.match(/(.+?)\s+(?:vs\.?|versus|compared with|compared to)\s+(.+?)(?:[.!?:,]|$)/i)
     ?? topic.match(/(.+?)\s+(?:vs\.?|versus)\s+(.+?)(?:[.!?:,]|$)/i);
   if (match) return [clean(match[1]), clean(match[2])];
@@ -64,22 +62,22 @@ function makeScene(mode: ImagePresenterMode, index: number, narration: string, t
   if (mode === 'two-image-comparison') {
     const [left, right] = comparisonSubjects(narration, topic);
     imageNeeds = [
-      { id: id + '-left', subject: left, searchQuery: left, role: 'left', distinctFrom: id + '-right' },
-      { id: id + '-right', subject: right, searchQuery: right, role: 'right', distinctFrom: id + '-left' },
+      { id: id + '-left', subject: left, searchQuery: left + ' educational cell diagram', role: 'left', distinctFrom: id + '-right' },
+      { id: id + '-right', subject: right, searchQuery: right + ' educational cell diagram', role: 'right', distinctFrom: id + '-left' },
     ];
     layout = 'split'; gesture = 'point-left';
-    rationale.push('Comparison intent detected; retrieve left and right assets independently.', 'Use a split layout with persistent labels.');
+    rationale.push('Open with both subjects side by side, independently sourced and persistently labelled.');
   } else if (mode === 'multi-image-sequence') {
     const parts = sequenceParts.length ? sequenceParts : splitBeats(narration);
     imageNeeds = (parts.length > 1 ? parts : [narration]).slice(0, 8).map((part, step) => ({
-      id: id + '-step-' + (step + 1), subject: part.slice(0, 100), searchQuery: part.slice(0, 100), role: 'step',
+      id: id + '-step-' + (step + 1), subject: part.slice(0, 100), searchQuery: part.slice(0, 100) + ' educational image', role: 'step',
     }));
     layout = 'sequence'; gesture = 'point-right';
-    rationale.push('Ordered process/sequence intent detected; preserve supplied beat order.');
+    rationale.push('Show supporting visuals in a deliberate order to unpack the explanation.');
   } else if (mode === 'diagram-explanation') {
     imageNeeds = [{ id: id + '-diagram', subject: topic, searchQuery: topic + ' labelled educational diagram', role: 'diagram' }];
     layout = 'annotated'; gesture = 'point-up';
-    rationale.push('Diagram intent detected; acquire one clear diagram and add editable annotations later.');
+    rationale.push('Acquire one clear diagram and add editable annotations.');
   } else {
     imageNeeds = [{ id: id + '-main', subject: topic, searchQuery: topic, role: 'main' }];
     rationale.push('Single visual focus selected; keep image dominant and presenter secondary.');
@@ -88,7 +86,8 @@ function makeScene(mode: ImagePresenterMode, index: number, narration: string, t
   if (/\b(important|remember|warning|danger)\b/i.test(narration)) gesture = 'point-up';
   return { id, type: mode, title, narration, caption: narration, imageNeeds, presenter: { gesture, position }, layout, rationale };
 }
-/** Pure deterministic planner: no model calls, provider calls, or fabricated media URLs. */
+
+/** Deterministic scene planner. Comparison lessons deliberately mix scene types. */
 export function planImagePresenter(input: ImagePresenterPlannerInput): ImagePresenterScenePlan {
   const topic = clean(input.topic || '');
   if (!topic) throw new Error('A topic is required to plan an Image Presenter video.');
@@ -96,46 +95,41 @@ export function planImagePresenter(input: ImagePresenterPlannerInput): ImagePres
   const mode = inferMode(input, topic + '\n' + script);
   const rawBeats = splitBeats(script);
   const maxScenes = Math.max(1, Math.min(12, Math.floor(input.maxScenes ?? 6)));
-  const beats = mode === 'multi-image-sequence'
-    ? [rawBeats.length ? rawBeats.join(' ') : topic]
-    : (rawBeats.length ? rawBeats : [topic]).slice(0, maxScenes);
   const warnings: string[] = [];
+
   if (mode === 'two-image-comparison') {
-    const [left, right] = comparisonSubjects(topic + '\\n' + script, topic);
-    const overview = makeScene(mode, 0, rawBeats[0] || `Compare the structures and functions of the ${left.toLowerCase()} and ${right.toLowerCase()}.`, topic);
+    const [left, right] = comparisonSubjects(topic + '\n' + script, topic);
+    const overview = makeScene(mode, 0, rawBeats[0] || \`Compare the structures and functions of the \${left.toLowerCase()} and \${right.toLowerCase()}.\`, topic);
     const scenes: PlannedImagePresenterScene[] = [overview];
-    const plantAnimal = /plant cell/i.test(left) && /animal cell/i.test(right);
-    if (plantAnimal) {
+    if (/plant cell/i.test(left) && /animal cell/i.test(right)) {
       scenes.push(
         makeScene('multi-image-sequence', 1, rawBeats[1] || 'Both cell types share several important structures that keep them alive.', topic, ['Nucleus', 'Cell membrane', 'Cytoplasm', 'Mitochondria']),
         makeScene('multi-image-sequence', 2, rawBeats[2] || 'Plant cells have structures for support and photosynthesis that animal cells do not have.', topic, ['Cell wall', 'Chloroplast', 'Large central vacuole']),
-        makeScene('multi-image-sequence', 3, rawBeats[3] || 'Animal cells lack a cell wall and chloroplasts, and commonly contain centrioles and many small vesicles.', topic, ['Centrioles in animal cell', 'Lysosomes in animal cell', 'Small vacuoles in animal cell']),
+        makeScene('multi-image-sequence', 3, rawBeats[3] || 'Animal cells lack a cell wall and chloroplasts, and commonly contain centrioles and lysosomes.', topic, ['Centrioles in animal cell', 'Lysosomes in animal cell', 'Small vacuoles in animal cell']),
       );
     } else {
       for (const [index, beat] of rawBeats.slice(1, maxScenes).entries()) {
-        const concepts = beat.split(/[;|]/).map(clean).filter(Boolean).slice(0, 5);
+        const visualText = beat.match(/visuals?:\s*(.+)$/i)?.[1] || '';
+        const concepts = (visualText || beat).split(/[;|]/).map(clean).filter(Boolean).slice(0, 5);
         scenes.push(makeScene(concepts.length > 1 ? 'multi-image-sequence' : 'single-image', index + 1, beat, topic, concepts.length > 1 ? concepts : []));
       }
-      if (scenes.length === 1) scenes.push(makeScene('single-image', 1, `Key features that distinguish ${left} from ${right}.`, topic));
+      if (scenes.length === 1) scenes.push(makeScene('single-image', 1, \`Key features that distinguish \${left} from \${right}.\`, topic));
     }
-    return {
-      version: 1, title: topic, subject: topic, mode,
-      aspectRatio: input.aspectRatio ?? '9:16', presenterId: input.presenterId ?? 'prof',
-      scenes, warnings,
-    };
+    return { version: 1, title: topic, subject: topic, mode, aspectRatio: input.aspectRatio ?? '9:16', presenterId: input.presenterId ?? 'prof', scenes, warnings };
   }
-  if (mode === 'two-image-comparison' && !/\b(vs\.?|versus|compared with|compared to|difference between)\b/i.test(topic + ' ' + script))
-    warnings.push('Comparison mode selected, but two explicit subjects were not found. Review both image subjects before retrieval.');
-  if (mode === 'multi-image-sequence' && rawBeats.length <= 1)
-    warnings.push('Only one script beat was supplied. Add numbered steps or separate lines for a meaningful sequence.');
-  if (mode === 'diagram-explanation' && !/\b(diagram|labelled|labeled|anatomy|parts of|structure of|cross[- ]section)\b/i.test(topic + ' ' + script))
-    warnings.push('Diagram mode selected without a clear diagram keyword. Confirm the intended source diagram.');
+
+  const beats = mode === 'multi-image-sequence'
+    ? [rawBeats.length ? rawBeats.join(' ') : topic]
+    : (rawBeats.length ? rawBeats : [topic]).slice(0, maxScenes);
+  if (mode === 'multi-image-sequence' && rawBeats.length <= 1) warnings.push('Only one script beat was supplied. Add numbered steps or separate lines for a meaningful sequence.');
+  if (mode === 'diagram-explanation' && !/\b(diagram|labelled|labeled|anatomy|parts of|structure of|cross[- ]section)\b/i.test(topic + ' ' + script)) warnings.push('Diagram mode selected without a clear diagram keyword. Confirm the intended source diagram.');
   if (mode === 'multi-image-sequence' && rawBeats.length > 8) warnings.push('Sequence was capped at eight image steps; split longer processes into separate videos.');
-  else if (mode !== 'multi-image-sequence' && rawBeats.length > maxScenes) warnings.push('Script was capped at ' + maxScenes + ' scenes; remaining beats were omitted.');
+  else if (rawBeats.length > maxScenes) warnings.push('Script was capped at ' + maxScenes + ' scenes; remaining beats were omitted.');
   return {
-    version: 1, title: topic, subject: topic, mode,
-    aspectRatio: input.aspectRatio ?? '9:16', presenterId: input.presenterId ?? 'prof',
-    scenes: beats.map((beat, index) => makeScene(mode, index, beat, topic, mode === 'multi-image-sequence' ? rawBeats.slice(0, 8) : [])), warnings,
+    version: 1, title: topic, subject: topic, mode, aspectRatio: input.aspectRatio ?? '9:16',
+    presenterId: input.presenterId ?? 'prof',
+    scenes: beats.map((beat, index) => makeScene(mode, index, beat, topic, mode === 'multi-image-sequence' ? rawBeats.slice(0, 8) : [])),
+    warnings,
   };
 }
 export function isImagePresenterMode(value: unknown): value is ImagePresenterMode {
