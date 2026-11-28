@@ -10,7 +10,7 @@ export function countWords(text) {
   return splitWords(text).length;
 }
 
-export function wordsFor(text, duration, lead = 0.25) {
+export function wordsFor(text, duration, lead = 0) {
   const words = splitWords(text);
   if (!words.length) return [];
 
