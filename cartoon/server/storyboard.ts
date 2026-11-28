@@ -100,7 +100,7 @@ OUTPUT: ONLY raw JSON exactly in this shape (no markdown, no comments):
   "music": "happy|calm|curious",
   "characters": [{ "ref": "a", "name": "Tobi", "presetKey": "tobi" }],
   "scenes": [{
-    "id": "s1", "heading": "max 22 chars", "narration": "12-26 words",
+    "id": "s1", "heading": "max 22 chars", "narration": "approximately ${wordsPerScene} words, matching the requested target duration",
     "visualConcept": "park", "layout": "focus-center|focus-left|focus-right|split|journey|diagram",
     "cast": [{ "ref": "a", "action": "wave", "expression": "excited", "x": 500, "y": 810, "scale": 1.1, "speaking": true }],
     "props": [{ "kind": "book", "x": 250, "y": 700, "scale": 0.8, "popAt": 0 }],
