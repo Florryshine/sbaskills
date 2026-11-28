@@ -217,6 +217,7 @@ export async function POST(req: NextRequest) {
       },
     });
     warnings.push('These are TEMPLATE lyrics from the offline curriculum lyricist, not original AI lyrics. Press Regenerate once the AI warning above clears.');
+    if (knowledge) warnings.push('The offline template lyricist does not compose directly from the Knowledge Asset. Its facts are available above for review, but these template lyrics are not guaranteed to cover them.');
   } else {
     const normalized = normalizeBrain(brain, topic);
     brain = normalized ?? brain;
@@ -231,7 +232,7 @@ export async function POST(req: NextRequest) {
     if (!normalized) warnings.push('AI output was partially repaired by the validator.');
   }
 
-  const response: LyricsResponse & { lyricSource: 'ai' | 'template'; aiModel?: string } = {
+  const response: LyricsResponse & { lyricSource: 'ai' | 'template'; aiModel?: string; knowledgeAsset?: { id: string; keyword: string; status: 'approved' } | null } = {
     spec,
     provider,
     factCheck,
