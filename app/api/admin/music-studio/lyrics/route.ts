@@ -178,7 +178,8 @@ export async function POST(req: NextRequest) {
   const variationSeed = Number(body.settings?.seedMelody) || Date.now();
   const user = userPrompt(topic, body.notes, body.genre, body.mood, body.title, variationSeed, knowledge);
 
-  const warnings: string[] = [];\n  if (!knowledge) warnings.push('No exact approved SBA Knowledge Asset was found for this topic. The lyrics are not grounded in the Knowledge Assets library; provide lesson notes and verify every fact before publishing.');
+  const warnings: string[] = [];
+  if (!knowledge) warnings.push('No exact approved SBA Knowledge Asset was found for this topic. The lyrics are not grounded in the Knowledge Assets library; provide lesson notes and verify every fact before publishing.');
   let provider: 'gemini' | 'fallback' = 'fallback';
   let factCheck: LyricsResponse['factCheck'] = { checked: false };
 
