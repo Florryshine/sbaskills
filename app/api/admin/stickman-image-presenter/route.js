@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { requireAdminApi } from '@/lib/require-admin-api';
-import { createAdminClient } from '@/lib/supabase-admin';\nimport { generateWithFallback } from '@/lib/llmFallbackChain';\nimport { parseJsonFromText } from '@/lib/robustJsonParse';
+import { createAdminClient } from '@/lib/supabase-admin';
+import { generateWithFallback } from '@/lib/llmFallbackChain';\nimport { parseJsonFromText } from '@/lib/robustJsonParse';
 import { planImagePresenter, acquireImagePresenterAssets, validateImagePresenterProject } from '../../../../stickman-engine/src/image-presenter';
 
 export const runtime = 'nodejs';
@@ -23,7 +24,7 @@ export async function POST(req) {
     const topic = String(body?.topic || '').trim().slice(0, 300);
     if (action === 'generate-script') {
       if (topic.length < 3) return NextResponse.json({ error: 'Enter a lesson topic first.' }, { status: 400 });
-      const comparison = /\\b(vs\\.?|versus|compare|comparison|difference between)\\b|plant\\s+cells?.*animal\\s+cells?|animal\\s+cells?.*plant\\s+cells?/i.test(topic);
+      const comparison = /\b(vs\\.?|versus|compare|comparison|difference between)\b|plant\s+cells?.*animal\s+cells?|animal\s+cells?.*plant\s+cells?/i.test(topic);
       const prompt = `You are a senior science teacher and visual lesson scriptwriter for Shiney Brain Academy. Write an accurate, engaging Image Presenter lesson about: "${topic}".
 Return JSON only: {"title":"...","scenes":[{"narration":"..."}]}.
 Create 4 to 6 ordered scenes. Each narration should be 1–2 short spoken sentences (about 20–40 words), clear Nigerian English, scientifically accurate and suitable for a presenter explaining real images. Start with a simple orientation, then explain important structures/features, then connect them and conclude. No greetings, no stage directions, no invented facts, no repetition.
@@ -36,7 +37,7 @@ Do not add visual-search instructions to the narration. Return 4–6 scenes as n
         5000,
       );
       if (!generated?.scenes?.length) throw new Error('The script providers did not return a valid lesson. Try again or enter your own script.');
-      const scriptText = generated.scenes.map(scene => String(scene.narration).trim()).join('\\n');
+      const scriptText = generated.scenes.map(scene => String(scene.narration).trim()).join('\n');
       return NextResponse.json({ success: true, script: scriptText, title: String(generated.title || topic).slice(0, 120), mode: comparison ? 'two-image-comparison' : 'auto', provider: usedProvider });
     }
     const planned = planImagePresenter({
