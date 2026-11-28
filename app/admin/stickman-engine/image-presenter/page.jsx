@@ -53,6 +53,24 @@ export default function StickmanImagePresenterPage() {
     finally { setBusy(''); }
   };
 
+  const generateScript = async () => {
+    if (!topic.trim()) return;
+    setBusy('script'); setError(''); setNotice('');
+    try {
+      const response = await fetch('/api/admin/stickman-image-presenter', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'generate-script', topic, mode, aspectRatio }),
+      });
+      const data = await readJson(response);
+      if (!response.ok || !data.success) throw new Error(data.error || 'Could not generate lesson script.');
+      setScript(data.script);
+      if (data.mode && mode === 'auto' && data.mode !== 'auto') setMode(data.mode);
+      setPlan(null); setAssets({}); setWarnings([]);
+      setNotice(`Lesson script generated${data.provider ? ' using ' + data.provider : ''}. Review or edit it, then build the scene plan.`);
+    } catch (err) { setError(err.message || 'Could not generate lesson script.'); }
+    finally { setBusy(''); }
+  };
+
   const createVideo = async () => {
     if (!plan || needs.some(need => !assets[need.id])) return;
     setBusy('enqueue'); setError(''); setNotice('');
@@ -112,17 +130,19 @@ export default function StickmanImagePresenterPage() {
             </label>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button disabled={!topic.trim() || !!busy} onClick={generateScript} className="rounded-lg border border-blue-300 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-800 disabled:opacity-50">{busy === 'script' ? 'Generating lesson script…' : 'Generate lesson script'}</button>
             <button disabled={!topic.trim() || !!busy} onClick={() => run('plan')} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy === 'plan' ? 'Planning…' : 'Build scene plan'}</button>
             <button disabled={!topic.trim() || !!busy} onClick={() => run('acquire')} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === 'acquire' ? 'Finding and saving images…' : 'Acquire images'}</button>
           </div>
-          <p className="text-xs text-gray-500">Planning is deterministic and uses no AI credits. Image acquisition uses the existing free/keyless providers and stores successful downloads in the existing Supabase lesson-videos bucket.</p>
+          <p className="text-xs text-gray-500">Start with Generate lesson script, or write/paste your own. The generated script is editable before you build the visual plan.</p>
+          <p className="text-xs text-gray-500">Script generation uses the configured shared AI fallback chain. Scene planning is deterministic and uses no AI credits. Image acquisition uses the existing providers and stores successful downloads in the existing Supabase lesson-videos bucket.</p>
         </div>
 
         <aside className="rounded-xl border bg-slate-50 p-4">
           <h2 className="font-semibold">What happens next</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-gray-600">
-            <li>Choose a mode or let the planner infer it from your topic/script.</li>
-            <li>Review scene beats and search subjects.</li>
+            <li>Generate or write the lesson script, then let the planner choose a visual structure.</li>
+            <li>Review the opening comparison and the supporting visuals that explain similarities and differences.</li>
             <li>Acquire images; each result keeps its source, creator and licence details.</li>
             <li>Check image coverage and provenance before rendering integration.</li>
           </ol>
