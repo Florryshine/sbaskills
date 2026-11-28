@@ -42,6 +42,6 @@ export function calculateStorageEncoding({
     width: outputWidth,
     height: outputHeight,
     maxBytes,
-    estimatedBytes: Math.ceil(((videoBitrate + audioBitrate + 16_000) * duration) / 8 / 0.94),
+    estimatedBytes: Math.ceil(((videoBitrate + audioBitrate + 16_000) * duration) / 8),
   };
 }
