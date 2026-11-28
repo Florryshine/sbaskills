@@ -9,8 +9,8 @@ on:
     paths:
       - '.github/workflows/visual-learning-worker.yml'
       - 'local-video-renderer/visual-learning-worker.js'
-      - 'local-video-renderer/visual-learning-encoding.js'
-      - 'local-video-renderer/visual-learning-encoding.test.js'
+      - 'local-video-renderer/visual-learning-encoding.mjs'
+      - 'local-video-renderer/visual-learning-encoding.test.mjs'
       - 'visual-learning-engine/**'
       - 'lib/visual-learning/**'
       - 'app/api/admin/visual-learning/route.js'
