@@ -99,7 +99,7 @@ export function planImagePresenter(input: ImagePresenterPlannerInput): ImagePres
 
   if (mode === 'two-image-comparison') {
     const [left, right] = comparisonSubjects(topic + '\n' + script, topic);
-    const overview = makeScene(mode, 0, rawBeats[0] || `Compare the structures and functions of the \${left.toLowerCase()} and \${right.toLowerCase()}.`, topic);
+    const overview = makeScene(mode, 0, rawBeats[0] || `Compare the structures and functions of the ${left.toLowerCase()} and ${right.toLowerCase()}.`, topic);
     const scenes: PlannedImagePresenterScene[] = [overview];
     if (/plant cell/i.test(left) && /animal cell/i.test(right)) {
       scenes.push(
@@ -113,7 +113,7 @@ export function planImagePresenter(input: ImagePresenterPlannerInput): ImagePres
         const concepts = (visualText || beat).split(/[;|]/).map(clean).filter(Boolean).slice(0, 5);
         scenes.push(makeScene(concepts.length > 1 ? 'multi-image-sequence' : 'single-image', index + 1, beat, topic, concepts.length > 1 ? concepts : []));
       }
-      if (scenes.length === 1) scenes.push(makeScene('single-image', 1, `Key features that distinguish \${left} from \${right}.`, topic));
+      if (scenes.length === 1) scenes.push(makeScene('single-image', 1, `Key features that distinguish ${left} from ${right}.`, topic));
     }
     return { version: 1, title: topic, subject: topic, mode, aspectRatio: input.aspectRatio ?? '9:16', presenterId: input.presenterId ?? 'prof', scenes, warnings };
   }
