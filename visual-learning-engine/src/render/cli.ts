@@ -89,7 +89,7 @@ async function encodeForStorage(sourcePath: string, outputPath: string, timeline
   ];
   console.log(`[vl] storage encode: ${encoding.width}x${encoding.height}, video ${Math.round(encoding.videoBitrate / 1000)} kbps, budget ${Math.round(encoding.maxBytes / 1024 / 1024)} MiB`);
   try {
-    await runFfmpeg([...common, '-pass', '1', '-an', '-f', 'mp4', nullOutput], 'first pass');
+    await runFfmpeg([...common, '-pass', '1', '-an', '-f', 'null', nullOutput], 'first pass');
     await runFfmpeg([
       ...common, '-pass', '2', '-map', '0:a?', '-c:a', 'aac',
       '-b:a', String(encoding.audioBitrate), '-ac', '2', '-pix_fmt', 'yuv420p',
