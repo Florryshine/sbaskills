@@ -5,6 +5,8 @@ import { join, basename } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { generateWithFallback } from '@/lib/llmFallbackChain';
+import { parseJsonFromText } from '@/lib/robustJsonParse';
 import { planImagePresenter, acquireImagePresenterAssets, validateImagePresenterProject } from '../../../../stickman-engine/src/image-presenter';
 
 export const runtime = 'nodejs';
@@ -20,6 +22,25 @@ export async function POST(req) {
 
   try {
     const action = body?.action || 'plan';
+    const topic = String(body?.topic || '').trim().slice(0, 300);
+    if (action === 'generate-script') {
+      if (topic.length < 3) return NextResponse.json({ error: 'Enter a lesson topic first.' }, { status: 400 });
+      const comparison = body?.mode === 'two-image-comparison' || /\b(vs\.?|versus|compare|comparison|difference between)\b|plant\s+cells?.*animal\s+cells?|animal\s+cells?.*plant\s+cells?/i.test(topic);
+      const prompt = `You are a senior science teacher and visual lesson scriptwriter for Shiney Brain Academy. Write an accurate, engaging Image Presenter lesson about: "${topic}".
+Return JSON only: {"title":"...","scenes":[{"narration":"..."}]}.
+Create 4 to 6 ordered scenes. Each narration should be 1–2 short spoken sentences (about 20–40 words), clear Nigerian English, scientifically accurate and suitable for a presenter explaining real images. Start with a simple orientation, then explain important structures/features, then connect them and conclude. No greetings, no stage directions, no invented facts, no repetition.
+${comparison ? `This is a comparison lesson. Do NOT stop after naming the two subjects. Structure it as: (1) introduce and compare both subjects together; (2) explain important similarities/shared features; (3) explain features unique to the first subject; (4) explain features unique to the second subject; (5) summarize the most important differences. For "Plant cell and animal cell", correctly cover shared nucleus, cell membrane, cytoplasm and mitochondria; plant cell wall, chloroplasts and large central vacuole; and animal-cell centrioles and lysosomes with appropriate qualification. Never claim every cell has every organelle.` : 'Teach the topic progressively: introduce the whole concept, explain its important parts or stages with separate visual focuses, then show how they connect.')}
+Do not add visual-search instructions to the narration. Return 4–6 scenes as needed, no filler.`;
+      const { result: generated, usedProvider } = await generateWithFallback(
+        prompt,
+        (raw) => parseJsonFromText(raw, 'object'),
+        (value) => Array.isArray(value?.scenes) && value.scenes.length >= 3 && value.scenes.length <= 6 && value.scenes.every(scene => typeof scene?.narration === 'string' && scene.narration.trim().length >= 20),
+        5000,
+      );
+      if (!generated?.scenes?.length) throw new Error('The script providers did not return a valid lesson. Try again or enter your own script.');
+      const scriptText = generated.scenes.map(scene => String(scene.narration).trim()).join('\n');
+      return NextResponse.json({ success: true, script: scriptText, title: String(generated.title || topic).slice(0, 120), mode: comparison ? 'two-image-comparison' : 'auto', provider: usedProvider });
+    }
     const planned = planImagePresenter({
       topic: String(body?.topic || '').slice(0, 300),
       script: String(body?.script || '').slice(0, 12000),
