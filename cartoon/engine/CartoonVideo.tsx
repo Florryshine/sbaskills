@@ -240,8 +240,12 @@ const CartoonScene: React.FC<{
       <TransitionOverlay kind={scene.transition} t={t} W={W} H={H} entering />
       <TransitionOverlay kind={scene.transition} t={exitT} W={W} H={H} entering={false} />
 
-      {/* narration audio */}
-      {n && n.audioUrl && <Audio src={mediaSrc(n.audioUrl)} startFrom={0} />}
+      {/* Narration starts after the intentional lead-in; word timings are relative to the audio. */}
+      {n && n.audioUrl && (
+        <Sequence from={Math.round(LEAD * fps)}>
+          <Audio src={mediaSrc(n.audioUrl)} startFrom={0} />
+        </Sequence>
+      )}
     </AbsoluteFill>
   );
 };
