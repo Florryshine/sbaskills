@@ -155,10 +155,16 @@ const CartoonScene: React.FC<{
           const talkOpen = c.speaking ? lipSyncAt(t - LEAD, speakingWords, seedBase + i) : 0;
           const charScale = (c.scale ?? 1) * charBaseScale;
           const flip = c.x > 500; // characters on the right face left by default
+          // Walk/run actions should travel through the scene, not only cycle limbs in place.
+          // The character moves in the direction they face and stays within safe stage bounds.
+          const travelDistance = c.action === "run" ? 240 : c.action === "walk" ? 140 : 0;
+          const travelProgress = dur > 0 ? Math.min(1, Math.max(0, t / dur)) : 0;
+          const travelDirection = flip ? -1 : 1;
+          const animatedX = Math.min(870, Math.max(130, c.x + travelDistance * travelProgress * travelDirection));
           return (
             <svg key={c.ref} viewBox="0 0 400 660" style={{
               position: "absolute",
-              left: `${(c.x / 1000) * 100}%`,
+              left: `${(animatedX / 1000) * 100}%`,
               top: `${(c.y / 1000) * 100}%`,
               width: 400 * charScale,
               height: 660 * charScale,
