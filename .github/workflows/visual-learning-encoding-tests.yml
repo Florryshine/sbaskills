@@ -1,0 +1,26 @@
+name: Visual Learning Encoding Tests
+
+on:
+  push:
+    paths:
+      - 'local-video-renderer/visual-learning-encoding.mjs'
+      - 'local-video-renderer/visual-learning-encoding.test.mjs'
+      - 'visual-learning-engine/src/render/cli.ts'
+      - '.github/workflows/visual-learning-encoding-tests.yml'
+  pull_request:
+    paths:
+      - 'local-video-renderer/visual-learning-encoding.mjs'
+      - 'local-video-renderer/visual-learning-encoding.test.mjs'
+      - 'visual-learning-engine/src/render/cli.ts'
+      - '.github/workflows/visual-learning-encoding-tests.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test storage-size and bitrate calculations
+        run: node --test local-video-renderer/visual-learning-encoding.test.mjs
