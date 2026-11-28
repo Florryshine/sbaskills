@@ -44,7 +44,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import sharp from 'sharp';
-import { MAX_STORAGE_VIDEO_BYTES } from './visual-learning-encoding.js';
+import { MAX_STORAGE_VIDEO_BYTES } from './visual-learning-encoding.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
