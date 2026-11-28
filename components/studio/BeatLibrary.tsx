@@ -54,7 +54,8 @@ export default function BeatLibrary() {
   const upload = async () => {
     if (!file || !title.trim()) { setError('Add a title and choose an audio file.'); return; }
     if (licenseType !== 'original' && !attribution.trim()) { setError('Add the creator/licence attribution before uploading.'); return; }
-    setUploading(true); setError('');\n    const inferredMime = file.type || ({ mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac' } as Record<string, string>)[file.name.split('.').pop()?.toLowerCase() || ''] || '';
+    setUploading(true); setError('');
+    const inferredMime = file.type || ({ mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', m4a: 'audio/mp4', aac: 'audio/aac' } as Record<string, string>)[file.name.split('.').pop()?.toLowerCase() || ''] || '';
     try {
       const preparedResponse = await fetch('/api/admin/music-studio/beats', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
