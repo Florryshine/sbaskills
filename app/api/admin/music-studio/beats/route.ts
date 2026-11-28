@@ -117,7 +117,8 @@ export async function PATCH(req: NextRequest) {
   const stored = (objects ?? []).find((item) => item.name === file);
   if (!stored) return NextResponse.json({ error: 'The uploaded audio was not found. Retry the upload.' }, { status: 409 });
   const actualSize = Number(stored.metadata?.size ?? 0);
-  if (!actualSize || actualSize > MAX_BYTES || actualSize !== Number(beat.file_size_bytes)) return NextResponse.json({ error: 'Uploaded audio size does not match the declared file size.' }, { status: 400 });\n  const actualMime = String(stored.metadata?.mimetype ?? stored.metadata?.contentType ?? '').toLowerCase();\n  if (actualMime && actualMime !== beat.mime_type) return NextResponse.json({ error: 'Uploaded audio MIME type does not match the declared file type.' }, { status: 400 });
+  if (!actualSize || actualSize > MAX_BYTES || actualSize !== Number(beat.file_size_bytes)) return NextResponse.json({ error: 'Uploaded audio size does not match the declared file size.' }, { status: 400 });
+  const actualMime = String(stored.metadata?.mimetype ?? stored.metadata?.contentType ?? '').toLowerCase();\n  if (actualMime && actualMime !== beat.mime_type) return NextResponse.json({ error: 'Uploaded audio MIME type does not match the declared file type.' }, { status: 400 });
 
   const { error } = await supabase.from('music_beats').update({ status: 'ready', file_size_bytes: actualSize, updated_at: new Date().toISOString() }).eq('id', id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
