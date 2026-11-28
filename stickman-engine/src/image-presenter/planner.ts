@@ -61,7 +61,7 @@ function makeScene(mode: ImagePresenterMode, index: number, narration: string, t
   const rationale: string[] = [];
   if (mode === 'two-image-comparison') {
     const [left, right] = comparisonSubjects(narration, topic);
-    const searchSuffix = /\\bcell\\b/i.test(left + ' ' + right) ? ' educational cell diagram' : ' educational reference image';
+    const searchSuffix = /\bcell\b/i.test(left + ' ' + right) ? ' educational cell diagram' : ' educational reference image';
     imageNeeds = [
       { id: id + '-left', subject: left, searchQuery: left + searchSuffix, role: 'left', distinctFrom: id + '-right' },
       { id: id + '-right', subject: right, searchQuery: right + searchSuffix, role: 'right', distinctFrom: id + '-left' },
