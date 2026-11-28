@@ -5,6 +5,7 @@ on:
     paths:
       - 'visual-learning-engine/**'
       - 'local-video-renderer/visual-learning-worker.js'
+      - 'local-video-renderer/visual-learning-encoding.*'
       - 'lib/podcastTTS.js'
       - 'lib/podcastTTS.d.ts'
       - '.github/workflows/visual-learning-engine-typecheck.yml'
