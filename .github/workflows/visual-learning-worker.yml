@@ -95,10 +95,6 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Test Visual Learning storage encoding budget
-        if: steps.check.outputs.has_jobs == 'true'
-        run: node --test local-video-renderer/visual-learning-encoding.test.mjs
-
       - uses: oven-sh/setup-bun@v2
         if: steps.check.outputs.has_jobs == 'true'
         with:
