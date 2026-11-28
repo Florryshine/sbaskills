@@ -43,6 +43,8 @@ import { hostname } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import sharp from 'sharp';
+import { MAX_STORAGE_VIDEO_BYTES } from './visual-learning-encoding.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -312,20 +314,50 @@ async function renderVideo(job, spec, script, prepared, workDir) {
   };
   try {
     const files = collectFiles(prepared.publicDir);
+    let allPreviewAssetsUploaded = true;
     for (const file of files) {
       const rel = path.relative(prepared.publicDir, file).split(path.sep).join('/');
       if (!/^(narration|images|music)\//.test(rel)) continue;
-      const buf = await readFile(file);
+      let uploadBuffer = await readFile(file);
+      let contentType = mimeByExt[path.extname(file)] || 'application/octet-stream';
+
+      // Supabase applies the project-wide upload ceiling to preview assets too.
+      // Large source images are optimized for the browser preview before upload.
+      if (uploadBuffer.length > MAX_STORAGE_VIDEO_BYTES && rel.startsWith('images/')) {
+        const ext = path.extname(file).toLowerCase();
+        let image = sharp(uploadBuffer).rotate().resize({
+          width: 1920, height: 1920, fit: 'inside', withoutEnlargement: true,
+        });
+        if (ext === '.png') {
+          uploadBuffer = await image.png({ compressionLevel: 9, palette: true }).toBuffer();
+          contentType = 'image/png';
+        } else {
+          uploadBuffer = await image.jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+          contentType = 'image/jpeg';
+        }
+        console.log(`[visual-learning-worker] optimized preview image ${rel}: ${(uploadBuffer.length / 1024 / 1024).toFixed(1)} MiB`);
+      }
+
+      if (uploadBuffer.length > MAX_STORAGE_VIDEO_BYTES) {
+        allPreviewAssetsUploaded = false;
+        console.warn(`[visual-learning-worker] skipping oversized preview asset ${rel} (${(uploadBuffer.length / 1024 / 1024).toFixed(1)} MiB); final rendered video is unaffected`);
+        continue;
+      }
       const { error: upErr } = await supabase.storage.from(ASSETS_BUCKET)
-        .upload(`${assetBasePath}/${rel}`, buf, { contentType: mimeByExt[path.extname(file)] || 'application/octet-stream', upsert: true });
-      if (upErr) throw new Error(upErr.message);
+        .upload(`${assetBasePath}/${rel}`, uploadBuffer, { contentType, upsert: true });
+      if (upErr) {
+        allPreviewAssetsUploaded = false;
+        console.warn(`[visual-learning-worker] preview asset upload failed for ${rel}: ${upErr.message}`);
+      }
     }
-    const { data: baseData } = supabase.storage.from(ASSETS_BUCKET).getPublicUrl(assetBasePath);
-    if (baseData?.publicUrl) {
-      timeline.previewBaseUrl = baseData.publicUrl.replace(/\/$/, '');
+    if (allPreviewAssetsUploaded) {
+      const { data: baseData } = supabase.storage.from(ASSETS_BUCKET).getPublicUrl(assetBasePath);
+      if (baseData?.publicUrl) timeline.previewBaseUrl = baseData.publicUrl.replace(/\/$/, '');
+    } else {
+      console.warn('[visual-learning-worker] preview is using its fallback asset source because one or more preview assets could not be uploaded');
     }
   } catch (e) {
-    console.warn(`[visual-learning-worker] preview asset upload failed (preview will fall back to artifacts URL): ${e.message}`);
+    console.warn(`[visual-learning-worker] preview asset preparation failed (preview will fall back to artifacts URL): ${e.message}`);
   }
 
   await supabase.from('visual_learning_jobs').update({
@@ -360,15 +392,32 @@ async function renderVideo(job, spec, script, prepared, workDir) {
 // ---------------- persistence + publishing ----------------
 
 async function saveToInfrastructure(job, spec, outPath, timeline) {
+  const fileInfo = await stat(outPath);
+  if (!fileInfo.size) throw new Error('Renderer produced an empty MP4.');
+  if (fileInfo.size > MAX_STORAGE_VIDEO_BYTES) {
+    throw new Error(`Pre-upload size check blocked a ${(fileInfo.size / 1024 / 1024).toFixed(1)} MiB MP4; the storage-safe maximum is ${(MAX_STORAGE_VIDEO_BYTES / 1024 / 1024).toFixed(0)} MiB. The renderer must re-encode before upload.`);
+  }
   const buffer = await readFile(outPath);
-  if (!buffer.length) throw new Error('Renderer produced an empty MP4.');
 
   await setStage(job, 'saving', 'Uploading video and registering it with the Social Engine');
   const slug = String(job.title || 'visual-learning').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'visual-learning';
   const storagePath = `visual-learning/${job.id}/${slug}.mp4`;
-  const { error: upErr } = await supabase.storage.from(VIDEO_BUCKET)
-    .upload(storagePath, buffer, { contentType: 'video/mp4', upsert: true });
-  if (upErr) throw new Error(`Video upload failed: ${upErr.message}`);
+  let uploadError = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const { error } = await supabase.storage.from(VIDEO_BUCKET)
+      .upload(storagePath, buffer, { contentType: 'video/mp4', upsert: true });
+    if (!error) {
+      uploadError = null;
+      break;
+    }
+    uploadError = error;
+    if (/maximum allowed size|exceeded.*size/i.test(error.message || '')) break;
+    if (attempt < 3) {
+      console.warn(`[visual-learning-worker] video upload attempt ${attempt} failed; retrying: ${error.message}`);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+    }
+  }
+  if (uploadError) throw new Error(`Video upload failed after retry policy: ${uploadError.message}`);
   const { data: publicData } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(storagePath);
   const videoUrl = publicData?.publicUrl;
   if (!videoUrl) throw new Error('Could not resolve the uploaded video URL.');

@@ -12,13 +12,15 @@
 
 import { bundle } from '@remotion/bundler';
 import { renderMedia, selectComposition } from '@remotion/renderer';
-import { cp, mkdir, readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile, mkdtemp, rm, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import type { EpisodeScript, ImageManifest, NarrationManifest, VLJobSpec, VLTimeline } from '../types';
 import { validateScript } from '../script/schema';
 import { buildTimeline } from '../timeline/builder';
+import { calculateStorageEncoding, MAX_STORAGE_VIDEO_BYTES } from '../../../local-video-renderer/visual-learning-encoding.mjs';
 
 interface RenderJob {
   spec: VLJobSpec;
@@ -62,6 +64,49 @@ function imagesMap(images: ImageManifest): Record<number, { main?: string; right
     entry.shots = (entry.shots || []).filter(Boolean);
   }
   return map;
+}
+
+function runFfmpeg(args: string[], label: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => { stderr += chunk.toString(); if (stderr.length > 8000) stderr = stderr.slice(-8000); });
+    child.on('error', (error) => reject(new Error(`Could not start ffmpeg for ${label}: ${error.message}`)));
+    child.on('close', (code) => code === 0 ? resolve() : reject(new Error(`ffmpeg ${label} failed (exit ${code}): ${stderr.slice(-3000)}`)));
+  });
+}
+
+async function encodeForStorage(sourcePath: string, outputPath: string, timeline: VLTimeline): Promise<void> {
+  const durationSeconds = timeline.totalFrames / timeline.fps;
+  const encoding = calculateStorageEncoding({ durationSeconds, width: timeline.width, height: timeline.height });
+  const passLog = `${outputPath}.ffmpeg-pass`;
+  const filter = `scale=${encoding.width}:${encoding.height}:flags=lanczos`;
+  const nullOutput = process.platform === 'win32' ? 'NUL' : '/dev/null';
+  const common = [
+    '-y', '-i', sourcePath, '-map', '0:v:0', '-vf', filter,
+    '-c:v', 'libx264', '-preset', 'medium', '-b:v', String(encoding.videoBitrate),
+    '-passlogfile', passLog,
+  ];
+  console.log(`[vl] storage encode: ${encoding.width}x${encoding.height}, video ${Math.round(encoding.videoBitrate / 1000)} kbps, budget ${Math.round(encoding.maxBytes / 1024 / 1024)} MiB`);
+  try {
+    await runFfmpeg([...common, '-pass', '1', '-an', '-f', 'null', nullOutput], 'first pass');
+    await runFfmpeg([
+      ...common, '-pass', '2', '-map', '0:a?', '-c:a', 'aac',
+      '-b:a', String(encoding.audioBitrate), '-ac', '2', '-pix_fmt', 'yuv420p',
+      '-movflags', '+faststart', outputPath,
+    ], 'final pass');
+    const result = await stat(outputPath);
+    if (!result.size) throw new Error('Storage encoder produced an empty MP4.');
+    if (result.size > MAX_STORAGE_VIDEO_BYTES) {
+      throw new Error(`Encoded MP4 is ${(result.size / 1024 / 1024).toFixed(1)} MiB; storage-safe target is ${(MAX_STORAGE_VIDEO_BYTES / 1024 / 1024).toFixed(0)} MiB. Refusing an upload that will be rejected.`);
+    }
+    console.log(`[vl] storage-safe MP4 ready: ${(result.size / 1024 / 1024).toFixed(1)} MiB`);
+  } finally {
+    await Promise.all([
+      rm(`${passLog}-0.log`, { force: true }).catch(() => {}),
+      rm(`${passLog}-0.log.mbtree`, { force: true }).catch(() => {}),
+    ]);
+  }
 }
 
 async function renderJob(jobPath: string, publicDir: string, outPath: string): Promise<void> {
@@ -108,11 +153,12 @@ async function renderJob(jobPath: string, publicDir: string, outPath: string): P
     throw new Error('No Chrome/Chromium found. Set CHROME_PATH or install chromium.');
   }
   console.log(`[vl] rendering ${(timeline.totalFrames / timeline.fps).toFixed(1)}s with chrome ${path.basename(chromePath)}…`);
+  const intermediatePath = `${outPath}.remotion-source.mp4`;
   await renderMedia({
     composition: comps,
     serveUrl: bundleLocation,
     codec: 'h264',
-    outputLocation: outPath,
+    outputLocation: intermediatePath,
     inputProps: { script, timeline, images: imagesMap(raw.images), accent: raw.spec.accent || undefined } as unknown as Record<string, unknown>,
     browserExecutable: chromePath,
     concurrency: Math.max(1, Math.min(8, Number(process.env.REMOTION_CONCURRENCY || 2))),
@@ -122,6 +168,14 @@ async function renderJob(jobPath: string, publicDir: string, outPath: string): P
     crf: 18,
     overwrite: true,
   });
+
+  // Re-encode the quality-first Remotion output to a duration-aware budget
+  // below Supabase's 50 MiB lesson-videos object limit.
+  try {
+    await encodeForStorage(intermediatePath, outPath, timeline);
+  } finally {
+    await rm(intermediatePath, { force: true }).catch(() => {});
+  }
   console.log(`[vl] wrote ${outPath}`);
 }
 
