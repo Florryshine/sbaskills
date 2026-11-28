@@ -39,6 +39,7 @@ const { synthesizeLine, getAudioMimeType, getAudioExtension } = await import('..
 const { normalizeAudio } = await import('../lib/whiteboard/audio.js');
 const { generateStoryboard } = await import('../cartoon/server/storyboard.ts');
 const { wordsFor, countWords } = await import('./cartoon-timing.js');
+const { failureDisposition } = await import('./cartoon-job-policy.js');
 
 function log(...args) { console.log('[cartoon-worker]', ...args); }
 function wavDuration(buffer) {
@@ -109,12 +110,8 @@ async function setStage(job, stage, progress, message) {
 }
 async function failJob(job, error) {
   const message = String(error?.message || error || 'Unknown Cartoon worker error').slice(0, 1800);
-  const canRetry = Number(job.attempt_count || 1) < Number(job.max_attempts || 3);
-  const nextStatus = canRetry ? 'queued' : 'failed';
-  const nextStage = canRetry ? 'queued' : 'failed';
-  const nextMessage = canRetry
-    ? `Attempt ${job.attempt_count || 1} failed; queued for retry.`
-    : 'Job failed after the maximum number of attempts.';
+  const disposition = failureDisposition(job);
+  const { canRetry, nextStatus, nextStage, nextMessage } = disposition;
   const { data: ownedJob, error: failError } = await supabase.from('cartoon_jobs').update({
     status: nextStatus, stage: nextStage, stage_message: nextMessage,
     error_message: message, claim_token: null, worker_id: null,
