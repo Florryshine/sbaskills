@@ -38,5 +38,5 @@ jobs:
         run: npx remotion compositions remotion/index.js
       - name: Verify Cartoon worker JavaScript syntax
         run: node --check local-video-renderer/cartoon-worker.js
-      - name: Test Cartoon narration word timing
-        run: node --test local-video-renderer/cartoon-timing.test.js
+      - name: Test Cartoon narration timing and retry policy
+        run: node --test local-video-renderer/cartoon-timing.test.js local-video-renderer/cartoon-job-policy.test.js
