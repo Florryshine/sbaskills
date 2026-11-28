@@ -29,7 +29,7 @@ export function calculateStorageEncoding({
 
   // Preserve full resolution when bitrate allows; reduce the long edge for
   // very long episodes rather than producing a huge file that cannot upload.
-  const maxLongEdge = videoBitrate >= 950_000 ? Math.max(sourceWidth, sourceHeight)
+  const maxLongEdge = videoBitrate >= 1_500_000 ? Math.max(sourceWidth, sourceHeight)
     : videoBitrate >= 600_000 ? 1280
       : videoBitrate >= 350_000 ? 960 : 640;
   const scale = Math.min(1, maxLongEdge / Math.max(sourceWidth, sourceHeight));
