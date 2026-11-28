@@ -325,6 +325,12 @@ async function renderVideo(job, project) {
 }
 async function registerVideo(job, project, rendered) {
   if (!project.knowledge_asset_id) throw new Error('Project is missing its Knowledge Asset link.');
+  const maxVideoBytes = Math.max(1, Number(process.env.CARTOON_MAX_VIDEO_BYTES || 50 * 1024 * 1024));
+  if (rendered.buffer.length > maxVideoBytes) {
+    const actualMiB = (rendered.buffer.length / (1024 * 1024)).toFixed(1);
+    const limitMiB = (maxVideoBytes / (1024 * 1024)).toFixed(1);
+    throw new Error(`Rendered cartoon is ${actualMiB} MiB, exceeding the configured ${limitMiB} MiB upload limit. Reduce the target duration/bitrate or raise the lesson-videos bucket limit before retrying.`);
+  }
   await setStage(job, 'uploading', 96, 'Uploading the video and registering it in the SBA content library...');
   const slug = String(project.title || 'cartoon').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'cartoon';
   const storagePath = `cartoon/${project.id}/${slug}.mp4`;
