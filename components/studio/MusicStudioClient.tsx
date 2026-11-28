@@ -360,7 +360,7 @@ export default function StudioPage() {
       const id = json.script?.id as string;
       setCurrentScriptId(id);
       void loadScripts();
-      toast({ title: currentScriptId ? 'Script updated' : 'Script saved', description: `${json.script?.title ?? rawSpec.title} — stored on the server, ready for Social Post.` });
+      toast({ title: currentScriptId ? 'Script updated' : 'Script saved', description: json.knowledgeStatus === 'draft' ? `${json.script?.title ?? rawSpec.title} saved. Its topic is linked to a DRAFT Knowledge Asset; add verified facts before approving it.` : `${json.script?.title ?? rawSpec.title} — stored on the server, ready for Social Post.` });
       return id;
     } catch (e) {
       toast({ title: 'Save failed', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
