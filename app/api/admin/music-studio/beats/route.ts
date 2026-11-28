@@ -1,224 +1,142 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
-import type { SongSpec, StudioSettings } from '@/lib/studio/types';
-
-/**
- * Music Studio script persistence — the server-side replacement for the old
- * localStorage-only project list.
- *
- * A "script" is one content_assets row (asset_type 'music_video',
- * format-agnostic video like quote_loop) carrying the SongSpec + studio
- * settings in metadata and the lyrics as body. Rendered videos/audio attach
- * as media_files rows and show up in the Social Post review dashboard,
- * exactly like every other content-factory asset.
- *
- * Deleting a script removes its videos and audio too (explicit user intent);
- * deleting only a VIDEO is a different endpoint — see
- * /api/admin/music-studio/publish DELETE — which keeps the script + audio.
- */
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-const ASSET_TYPE = 'music_video';
+const BUCKET = 'music-studio-beats';
+const MAX_BYTES = 50 * 1024 * 1024;
+const ALLOWED_TYPES = new Set(['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/flac', 'audio/mp4', 'audio/aac']);
+const LICENSES = new Set(['original', 'cc0', 'cc_by', 'licensed', 'public_domain']);
 
-function cleanSpec(spec: unknown): SongSpec | null {
-  if (!spec || typeof spec !== 'object') return null;
-  const candidate = spec as SongSpec;
-  if (!candidate.title || !Array.isArray(candidate.sections)) return null;
-  return JSON.parse(JSON.stringify(candidate)) as SongSpec;
+function isObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
 }
 
-function cleanSettings(settings: unknown): StudioSettings | null {
-  if (!settings || typeof settings !== 'object') return null;
-  return JSON.parse(JSON.stringify(settings)) as StudioSettings;
-}
-
-function lyricsTextOf(spec: SongSpec | null, fallback: string): string {
-  if (spec) {
-    const lines = spec.sections
-      .flatMap((s) => s.lines.map((l) => l.text))
-      .filter((t) => t && t.trim().length > 0);
-    if (lines.length) return lines.join('\n');
-  }
-  return fallback.slice(0, 20000);
-}
-
-/**
- * content_assets currently links to a Knowledge Asset. Reuse an exact topic
- * match when present; otherwise create an explicitly DRAFT placeholder.
- * A song project must never manufacture an empty APPROVED learning asset.
- */
-async function findOrCreateKnowledgeAsset(supabase: ReturnType<typeof createAdminClient>, topic: string) {
-  const keyword = topic.trim().slice(0, 160) || 'Untitled music project';
-  const { data: existing, error: lookupError } = await supabase
-    .from('knowledge_assets')
-    .select('id, status')
-    .eq('keyword', keyword)
-    .eq('topic_type', 'learning')
-    .limit(1)
-    .maybeSingle();
-  if (lookupError) throw new Error(`Could not look up the topic in Knowledge Assets: ${lookupError.message}`);
-  if (existing?.id) return { id: existing.id as string, knowledgeStatus: existing.status as string };
-
-  const { data: created, error } = await supabase
-    .from('knowledge_assets')
-    .insert({
-      keyword,
-      topic_type: 'learning',
-      subject: 'Unclassified',
-      summary: 'Draft placeholder linked to a Music Studio project. Add and verify source material before approving this Knowledge Asset.',
-      key_concepts: [],
-      definitions: [],
-      examples: [],
-      facts: [],
-      common_mistakes: [],
-      sub_topics: [],
-      learning_objectives: [],
-      tags: ['music-studio', 'needs-review'],
-      exam_type: [],
-      prerequisite_ids: [],
-      related_asset_ids: [],
-      status: 'draft',
-      source: 'music-studio-placeholder',
-    })
-    .select('id, status')
-    .single();
-  if (error) throw new Error(`Could not create a draft topic link for this song: ${error.message}`);
-  return { id: created.id as string, knowledgeStatus: created.status as string };
+function safeName(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(-90) || 'beat-audio';
 }
 
 export async function GET() {
   const auth = await requireAdminApi();
   if (auth.response) return auth.response;
   const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from('content_assets')
-    .select(
-      'id, title, body, status, created_at, updated_at, knowledge_assets(keyword), ' +
-      'metadata(topic, notes, spec, settings), ' +
-      'media_files(id, media_type, role, url, storage_path, duration_seconds, mime_type)'
-    )
-    .eq('asset_type', ASSET_TYPE)
+  const { data, error } = await supabase.from('music_beats')
+    .select('id,title,genre,bpm,musical_key,duration_seconds,license_type,attribution,source_url,storage_path,mime_type,file_size_bytes,status,created_at')
+    .neq('status', 'archived')
     .order('created_at', { ascending: false })
     .limit(100);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ data: data ?? [] });
+
+  const beats = await Promise.all((data ?? []).map(async (beat) => {
+    if (beat.status !== 'ready') return { ...beat, previewUrl: null };
+    const { data: signed, error: signError } = await supabase.storage.from(BUCKET).createSignedUrl(beat.storage_path, 15 * 60);
+    return { ...beat, previewUrl: signError ? null : signed?.signedUrl ?? null };
+  }));
+  return NextResponse.json({ beats });
 }
 
 export async function POST(req: NextRequest) {
   const auth = await requireAdminApi();
   if (auth.response) return auth.response;
-
-  let body: {
-    id?: unknown; title?: unknown; topic?: unknown; notes?: unknown;
-    spec?: unknown; settings?: unknown;
-  };
+  let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const parsed = await req.json();
+    if (!isObject(parsed)) throw new Error('Expected an object');
+    body = parsed;
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const spec = cleanSpec(body.spec);
-  if (!spec) return NextResponse.json({ error: 'A valid song spec is required' }, { status: 400 });
-  const settings = cleanSettings(body.settings) ?? undefined;
-  const topic = (typeof body.topic === 'string' && body.topic.trim()) || spec.topic || 'Untitled topic';
-  const title = (typeof body.title === 'string' && body.title.trim()) || spec.title || 'SBA learning song';
-  const notes = typeof body.notes === 'string' ? body.notes.slice(0, 20000) : '';
-  const lyricsText = lyricsTextOf(spec, '');
+  const title = typeof body.title === 'string' ? body.title.trim().slice(0, 160) : '';
+  const genre = typeof body.genre === 'string' ? body.genre.trim().slice(0, 60) : 'other';
+  const licenseType = typeof body.licenseType === 'string' ? body.licenseType : '';
+  const attribution = typeof body.attribution === 'string' ? body.attribution.trim().slice(0, 1000) : '';
+  const sourceUrl = typeof body.sourceUrl === 'string' ? body.sourceUrl.trim().slice(0, 1000) : '';
+  const fileName = typeof body.fileName === 'string' ? body.fileName : '';
+  const mimeType = typeof body.mimeType === 'string' ? body.mimeType.toLowerCase() : '';
+  const size = Number(body.fileSizeBytes);
+  const bpm = body.bpm === '' || body.bpm == null ? null : Number(body.bpm);
+  const musicalKey = typeof body.musicalKey === 'string' ? body.musicalKey.trim().slice(0, 12) : null;
+  const duration = body.durationSeconds == null || body.durationSeconds === '' ? null : Number(body.durationSeconds);
 
-  const supabase = createAdminClient();
-
-  try {
-    const knowledgeAsset = await findOrCreateKnowledgeAsset(supabase, topic);
-    const metadata = {
-      topic,
-      notes,
-      spec,
-      ...(settings ? { settings } : {}),
-      lyricsText,
-      savedAt: new Date().toISOString(),
-    };
-
-    const existingId = typeof body.id === 'string' && body.id.length === 36 ? body.id : null;
-    if (existingId) {
-      // Update in place, but only if the row really is one of ours.
-      const { data: existing, error: fetchError } = await supabase
-        .from('content_assets')
-        .select('id')
-        .eq('id', existingId)
-        .eq('asset_type', ASSET_TYPE)
-        .maybeSingle();
-      if (fetchError) return NextResponse.json({ error: fetchError.message }, { status: 500 });
-      if (existing?.id) {
-        const { data, error: updateError } = await supabase
-          .from('content_assets')
-          .update({
-            title: title.slice(0, 160),
-            body: lyricsText.slice(0, 20000),
-            metadata,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', existingId)
-          .select('id, title, updated_at')
-          .single();
-        if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
-        return NextResponse.json({ success: true, script: data, knowledgeStatus: knowledgeAsset.knowledgeStatus });
-      }
-      // Fall through: the id didn't match a music_video asset — save as new.
-    }
-
-    const { data, error } = await supabase
-      .from('content_assets')
-      .insert({
-        knowledge_asset_id: knowledgeAsset.id,
-        asset_type: ASSET_TYPE,
-        platform: null, // format-agnostic video, publishable to any video channel
-        format: 'video',
-        title: title.slice(0, 160),
-        body: lyricsText.slice(0, 20000),
-        status: 'draft',
-        generated_by: 'music-studio',
-        metadata,
-      })
-      .select('id, title, updated_at')
-      .single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ success: true, script: data });
-  } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Could not save the script' }, { status: 500 });
+  if (!title || !fileName || !ALLOWED_TYPES.has(mimeType) || !Number.isInteger(size) || size <= 0 || size > MAX_BYTES) {
+    return NextResponse.json({ error: 'Provide a title and an audio file no larger than 50 MB in MP3, WAV, OGG, FLAC, M4A or AAC format.' }, { status: 400 });
   }
+  if (!LICENSES.has(licenseType)) return NextResponse.json({ error: 'Select a valid rights/licence category.' }, { status: 400 });
+  if (licenseType !== 'original' && !attribution) return NextResponse.json({ error: 'Attribution/source details are required for non-original audio.' }, { status: 400 });
+  if (bpm !== null && (!Number.isInteger(bpm) || bpm < 40 || bpm > 240)) return NextResponse.json({ error: 'BPM must be between 40 and 240.' }, { status: 400 });
+  if (duration !== null && (!Number.isFinite(duration) || duration <= 0)) return NextResponse.json({ error: 'Duration must be positive.' }, { status: 400 });
+
+  const storagePath = `${auth.user.id}/${randomUUID()}-${safeName(fileName)}`;
+  const supabase = createAdminClient();
+  const { data: upload, error: uploadError } = await supabase.storage.from(BUCKET).createSignedUploadUrl(storagePath);
+  if (uploadError || !upload) return NextResponse.json({ error: uploadError?.message || 'Could not prepare the private upload.' }, { status: 500 });
+
+  const { data: beat, error } = await supabase.from('music_beats').insert({
+    title, genre, bpm, musical_key: musicalKey, duration_seconds: duration,
+    license_type: licenseType, attribution: attribution || null, source_url: sourceUrl || null,
+    storage_path: storagePath, mime_type: mimeType, file_size_bytes: size,
+    status: 'uploading', uploaded_by: auth.user.id,
+  }).select('id,title,storage_path').single();
+  if (error) {
+    await supabase.storage.from(BUCKET).remove([storagePath]);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+  return NextResponse.json({ beat, bucket: BUCKET, path: storagePath, token: upload.token });
 }
 
-/** Delete a script AND its media (video + audio + storage objects). */
+export async function PATCH(req: NextRequest) {
+  const auth = await requireAdminApi();
+  if (auth.response) return auth.response;
+  let body: Record<string, unknown>;
+  try {
+    const parsed = await req.json();
+    if (!isObject(parsed)) throw new Error('Expected an object');
+    body = parsed;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+  const id = typeof body.id === 'string' ? body.id : '';
+  if (!id) return NextResponse.json({ error: 'Beat id is required.' }, { status: 400 });
+
+  const supabase = createAdminClient();
+  const { data: beat, error: fetchError } = await supabase.from('music_beats')
+    .select('id,storage_path,status,uploaded_by').eq('id', id).maybeSingle();
+  if (fetchError) return NextResponse.json({ error: fetchError.message }, { status: 500 });
+  if (!beat) return NextResponse.json({ error: 'Beat not found.' }, { status: 404 });
+  if (beat.status !== 'uploading') return NextResponse.json({ error: 'This beat is not awaiting upload completion.' }, { status: 409 });
+
+  const slash = beat.storage_path.lastIndexOf('/');
+  const folder = slash >= 0 ? beat.storage_path.slice(0, slash) : '';
+  const file = slash >= 0 ? beat.storage_path.slice(slash + 1) : beat.storage_path;
+  const { data: objects, error: listError } = await supabase.storage.from(BUCKET).list(folder, { search: file, limit: 10 });
+  if (listError) return NextResponse.json({ error: listError.message }, { status: 500 });
+  const stored = (objects ?? []).find((item) => item.name === file);
+  if (!stored) return NextResponse.json({ error: 'The uploaded audio was not found. Retry the upload.' }, { status: 409 });
+  const actualSize = Number(stored.metadata?.size ?? 0);
+  if (!actualSize || actualSize > MAX_BYTES) return NextResponse.json({ error: 'Uploaded audio size is invalid.' }, { status: 400 });
+
+  const { error } = await supabase.from('music_beats').update({ status: 'ready', file_size_bytes: actualSize, updated_at: new Date().toISOString() }).eq('id', id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ success: true });
+}
+
 export async function DELETE(req: NextRequest) {
   const auth = await requireAdminApi();
   if (auth.response) return auth.response;
   const id = req.nextUrl.searchParams.get('id');
-  if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 });
-
+  if (!id) return NextResponse.json({ error: 'Beat id is required.' }, { status: 400 });
   const supabase = createAdminClient();
-  const { data: asset, error: fetchError } = await supabase
-    .from('content_assets')
-    .select('id, media_files(id, media_type, storage_path)')
-    .eq('id', id)
-    .eq('asset_type', ASSET_TYPE)
-    .maybeSingle();
+  const { data: beat, error: fetchError } = await supabase.from('music_beats')
+    .select('id,storage_path,uploaded_by').eq('id', id).maybeSingle();
   if (fetchError) return NextResponse.json({ error: fetchError.message }, { status: 500 });
-  if (!asset) return NextResponse.json({ error: 'Script not found' }, { status: 404 });
-
-  // Remove the storage objects first — the DB rows cascade with the asset.
-  const media = (asset as unknown as { media_files?: Array<{ storage_path: string | null }> }).media_files ?? [];
-  for (const file of media) {
-    if (file.storage_path) {
-      // New background renders live in music-studio-media; lesson-videos is
-      // retained for older exports created by the original browser workflow.
-      await supabase.storage.from('music-studio-media').remove([file.storage_path]);
-      await supabase.storage.from('lesson-videos').remove([file.storage_path]);
-    }
-  }
-  const { error } = await supabase.from('content_assets').delete().eq('id', id);
+  if (!beat || beat.uploaded_by !== auth.user.id) return NextResponse.json({ error: 'Beat not found.' }, { status: 404 });
+  const { error: removeError } = await supabase.storage.from(BUCKET).remove([beat.storage_path]);
+  if (removeError) return NextResponse.json({ error: removeError.message }, { status: 500 });
+  const { error } = await supabase.from('music_beats').delete().eq('id', id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });
 }
