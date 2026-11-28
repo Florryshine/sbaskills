@@ -317,7 +317,7 @@ async function renderVideo(job, spec, script, prepared, workDir) {
     let allPreviewAssetsUploaded = true;
     for (const file of files) {
       const rel = path.relative(prepared.publicDir, file).split(path.sep).join('/');
-      if (!/^(narration|images|music)\\//.test(rel)) continue;
+      if (!/^(narration|images|music)\//.test(rel)) continue;
       let uploadBuffer = await readFile(file);
       let contentType = mimeByExt[path.extname(file)] || 'application/octet-stream';
 
@@ -352,7 +352,7 @@ async function renderVideo(job, spec, script, prepared, workDir) {
     }
     if (allPreviewAssetsUploaded) {
       const { data: baseData } = supabase.storage.from(ASSETS_BUCKET).getPublicUrl(assetBasePath);
-      if (baseData?.publicUrl) timeline.previewBaseUrl = baseData.publicUrl.replace(/\\/$/, '');
+      if (baseData?.publicUrl) timeline.previewBaseUrl = baseData.publicUrl.replace(/\/$/, '');
     } else {
       console.warn('[visual-learning-worker] preview is using its fallback asset source because one or more preview assets could not be uploaded');
     }
