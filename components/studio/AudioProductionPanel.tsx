@@ -71,7 +71,7 @@ export default function AudioProductionPanel({ contentAssetId, title, topic }: {
           tracks: [
             { bucket: 'music-studio-beats', storage_path: beat.storage_path, role: 'instrumental',
               settings: { bpm: beat.bpm, gain_db: Number(beatGain) } },
-            { bucket: 'music-studio-media', storage_path: audio.storage_path, role: 'lead-vocal',
+            { bucket: 'lesson-videos', storage_path: audio.storage_path, role: 'lead-vocal',
               settings: { gain_db: Number(vocalGain), pitch_shift_semitones: Number(pitch), offset_ms: Number(offset) } },
           ],
           options: { target_bpm: targetBpm ? Number(targetBpm) : beat.bpm },
