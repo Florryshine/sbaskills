@@ -23,14 +23,23 @@ The upstream project declares MIT in its pyproject. Verify the exact model check
 ## Run
 
 1. Apply the SBA Phase 2 Supabase migration.
-2. Deploy ACE-Step 1.5 on a GPU host using its official installation guide. Enable its authenticated REST API on port 8001; bind it to a private interface/network, not the public internet.
+2. Deploy ACE-Step 1.5 on a GPU host using its official installation guide. Configure the API key and start its authenticated REST API on port 8001. The upstream CLI documents this pattern:
+
+```bash
+export ACESTEP_API_KEY='your-long-random-secret'
+uv run acestep --server-name 127.0.0.1 --port 8001 --enable-api --api-key "$ACESTEP_API_KEY" --init_service true
+```
+
+Keep the API bound to localhost or a private network; do not expose an unauthenticated inference endpoint to the public internet.
 3. Set the environment variables in `.env` (copy from `.env.example`).
 4. Start this worker:
 
 ```bash
 docker build -t sba-ace-step-worker .
-docker run --restart unless-stopped --env-file .env sba-ace-step-worker
+docker run --network host --restart unless-stopped --env-file .env sba-ace-step-worker
 ```
+
+The example uses host networking so `127.0.0.1:8001` inside the worker reaches the ACE-Step API running on the same GPU host. If ACE-Step runs on another private host/container, change `ACE_STEP_API_URL` to that private service address and use a shared private network.
 
 For local development without Docker:
 
