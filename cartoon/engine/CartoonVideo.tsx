@@ -19,6 +19,7 @@ import {
 import { spring } from "remotion";
 import { BRAND } from "./palette";
 import { mediaSrc } from "./mediaSrc";
+import { characterX } from "./cartoon-motion.js";
 
 // Fonts use the SBA global font stack; no extra font binaries are required.
 const LEAD = 0.35; // silence before narration in each scene
@@ -155,11 +156,14 @@ const CartoonScene: React.FC<{
           const talkOpen = c.speaking ? lipSyncAt(t - LEAD, speakingWords, seedBase + i) : 0;
           const charScale = (c.scale ?? 1) * charBaseScale;
           const flip = c.x > 500; // characters on the right face left by default
+          // x is the character's centre point; keep the full rig visible at every aspect ratio.
+          const animatedX = characterX({ x: c.x, action: c.action, time: t, duration: dur, width: W, height: H, scale: c.scale ?? 1 });
           return (
             <svg key={c.ref} viewBox="0 0 400 660" style={{
               position: "absolute",
-              left: `${(c.x / 1000) * 100}%`,
+              left: `${(animatedX / 1000) * 100}%`,
               top: `${(c.y / 1000) * 100}%`,
+              marginLeft: -200 * charScale,
               width: 400 * charScale,
               height: 660 * charScale,
               marginLeft: -200 * charScale,
@@ -234,8 +238,12 @@ const CartoonScene: React.FC<{
       <TransitionOverlay kind={scene.transition} t={t} W={W} H={H} entering />
       <TransitionOverlay kind={scene.transition} t={exitT} W={W} H={H} entering={false} />
 
-      {/* narration audio */}
-      {n && n.audioUrl && <Audio src={mediaSrc(n.audioUrl)} startFrom={0} />}
+      {/* Narration starts after the intentional lead-in; word timings are relative to the audio. */}
+      {n && n.audioUrl && (
+        <Sequence from={Math.round(LEAD * fps)}>
+          <Audio src={mediaSrc(n.audioUrl)} startFrom={0} />
+        </Sequence>
+      )}
     </AbsoluteFill>
   );
 };

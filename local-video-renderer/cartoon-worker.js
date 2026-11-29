@@ -38,22 +38,10 @@ let lastClaimError = null;
 const { synthesizeLine, getAudioMimeType, getAudioExtension } = await import('../lib/podcastTTS.js');
 const { normalizeAudio } = await import('../lib/whiteboard/audio.js');
 const { generateStoryboard } = await import('../cartoon/server/storyboard.ts');
+const { wordsFor, countWords } = await import('./cartoon-timing.js');
+const { failureDisposition } = await import('./cartoon-job-policy.js');
 
 function log(...args) { console.log('[cartoon-worker]', ...args); }
-function wordsFor(text, duration, lead = 0.25) {
-  const words = String(text || '').trim().split(/\\s+/).filter(Boolean);
-  if (!words.length) return [];
-  const span = Math.max(0.4, duration - lead - 0.1);
-  const weights = words.map(w => Math.max(2, w.replace(/[^\\w]/g, '').length) + 1.2);
-  const total = weights.reduce((a, b) => a + b, 0);
-  let t = lead;
-  return words.map((word, i) => {
-    const d = span * weights[i] / total;
-    const item = { word, start: Number(t.toFixed(3)), end: Number((t + d).toFixed(3)) };
-    t += d;
-    return item;
-  });
-}
 function wavDuration(buffer) {
   try {
     if (buffer.length < 44 || buffer.toString('latin1', 0, 4) !== 'RIFF') return null;
@@ -80,9 +68,9 @@ function probeDuration(file, text, buffer) {
     child.on('close', code => {
       clearTimeout(timer);
       const n = code === 0 ? Number.parseFloat(out.trim()) : NaN;
-      resolve(Number.isFinite(n) && n > 0 ? n : Math.max(1.6, String(text).split(/\\s+/).filter(Boolean).length / 2.6 + 0.5));
+      resolve(Number.isFinite(n) && n > 0 ? n : Math.max(1.6, countWords(text) / 2.6 + 0.5));
     });
-    child.on('error', () => { clearTimeout(timer); resolve(Math.max(1.6, String(text).split(/\\s+/).filter(Boolean).length / 2.6 + 0.5)); });
+    child.on('error', () => { clearTimeout(timer); resolve(Math.max(1.6, countWords(text) / 2.6 + 0.5)); });
   });
 }
 function assertLease(job) {
@@ -122,19 +110,23 @@ async function setStage(job, stage, progress, message) {
 }
 async function failJob(job, error) {
   const message = String(error?.message || error || 'Unknown Cartoon worker error').slice(0, 1800);
-  const { data: failedJob, error: failError } = await supabase.from('cartoon_jobs').update({
-    status: 'failed', stage: 'failed', stage_message: 'Job failed',
+  const disposition = failureDisposition(job);
+  const { canRetry, nextStatus, nextStage, nextMessage } = disposition;
+  const { data: ownedJob, error: failError } = await supabase.from('cartoon_jobs').update({
+    status: nextStatus, stage: nextStage, stage_message: nextMessage,
     error_message: message, claim_token: null, worker_id: null,
     claimed_at: null, heartbeat_at: null, updated_at: new Date().toISOString(),
   }).eq('id', job.id).eq('claim_token', job.claim_token).select('id').maybeSingle();
   if (failError) log('could not record job failure:', failError.message);
   // A worker whose lease was reclaimed must never overwrite the newer worker's project state.
-  if (!failedJob) return;
+  if (!ownedJob) return;
   await supabase.from('cartoon_projects').update({
-    status: 'failed', stage: 'failed', stage_message: 'Production failed',
+    status: canRetry ? 'queued' : 'failed',
+    stage: nextStage,
+    stage_message: canRetry ? nextMessage : 'Production failed after retries.',
     error_message: message, updated_at: new Date().toISOString(),
   }).eq('id', job.project_id);
-  log('job failed:', job.id, message);
+  log(canRetry ? 'job requeued for retry:' : 'job failed permanently:', job.id, message);
 }
 async function loadProject(job) {
   const { data, error } = await supabase.from('cartoon_projects').select('*').eq('id', job.project_id).maybeSingle();
@@ -278,7 +270,8 @@ async function narrateScenes(job, project, spec) {
     existing[scene.id] = {
       sceneId: scene.id, audioUrl: publicData.publicUrl,
       storagePath, durationSeconds: Number(durationSeconds.toFixed(3)),
-      words: wordsFor(scene.narration, durationSeconds),
+      // Keep timing origin identical to CartoonVideo's LEAD silence before the audio starts.
+      words: wordsFor(scene.narration, durationSeconds, 0),
     };
     assertLease(job);
     const { error: saveError } = await supabase.from('cartoon_projects')
@@ -338,6 +331,12 @@ async function renderVideo(job, project) {
 }
 async function registerVideo(job, project, rendered) {
   if (!project.knowledge_asset_id) throw new Error('Project is missing its Knowledge Asset link.');
+  const maxVideoBytes = Math.max(1, Number(process.env.CARTOON_MAX_VIDEO_BYTES || 50 * 1024 * 1024));
+  if (rendered.buffer.length > maxVideoBytes) {
+    const actualMiB = (rendered.buffer.length / (1024 * 1024)).toFixed(1);
+    const limitMiB = (maxVideoBytes / (1024 * 1024)).toFixed(1);
+    throw new Error(`Rendered cartoon is ${actualMiB} MiB, exceeding the configured ${limitMiB} MiB upload limit. Reduce the target duration/bitrate or raise the lesson-videos bucket limit before retrying.`);
+  }
   await setStage(job, 'uploading', 96, 'Uploading the video and registering it in the SBA content library...');
   const slug = String(project.title || 'cartoon').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'cartoon';
   const storagePath = `cartoon/${project.id}/${slug}.mp4`;

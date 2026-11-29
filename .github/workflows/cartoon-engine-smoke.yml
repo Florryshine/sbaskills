@@ -8,6 +8,10 @@ on:
       - 'remotion/Root.jsx'
       - 'remotion/index.js'
       - 'local-video-renderer/cartoon-worker.js'
+      - 'local-video-renderer/cartoon-timing.js'
+      - 'local-video-renderer/cartoon-timing.test.js'
+      - 'local-video-renderer/cartoon-job-policy.js'
+      - 'local-video-renderer/cartoon-job-policy.test.js'
       - 'app/api/admin/cartoon-studio/**'
       - 'app/api/admin/visual-assets/**'
       - 'package.json'
@@ -36,3 +40,5 @@ jobs:
         run: npx remotion compositions remotion/index.js
       - name: Verify Cartoon worker JavaScript syntax
         run: node --check local-video-renderer/cartoon-worker.js
+      - name: Test Cartoon narration timing, motion bounds and retry policy
+        run: node --test cartoon/engine/cartoon-motion.test.js local-video-renderer/cartoon-timing.test.js local-video-renderer/cartoon-job-policy.test.js
