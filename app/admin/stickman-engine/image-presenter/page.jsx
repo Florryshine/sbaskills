@@ -99,7 +99,8 @@ export default function StickmanImagePresenterPage() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-semibold">Script or lesson beats <span className="font-normal text-gray-500">(optional)</span></label>
-            <textarea value={script} onChange={e => { setScript(e.target.value); setVisualBeats([]); }} rows={9} maxLength={12000} placeholder={'Generate a script or paste your own narration. For comparisons, use one clear explanation per paragraph.'} className="w-full rounded-lg border px-3 py-2 text-sm" />\n            {scriptProvider && <p className="mt-1 text-xs text-gray-500">Generated with {scriptProvider}. Editing the script clears the generated visual map; the planner will then use your edited narration.</p>}
+            <textarea value={script} onChange={e => { setScript(e.target.value); setVisualBeats([]); }} rows={9} maxLength={12000} placeholder={'Generate a script or paste your own narration. For comparisons, use one clear explanation per paragraph.'} className="w-full rounded-lg border px-3 py-2 text-sm" />
+            {scriptProvider && <p className="mt-1 text-xs text-gray-500">Generated with {scriptProvider}. Editing the script clears the generated visual map; the planner will then use your edited narration.</p>}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-semibold">Production mode
@@ -117,7 +118,7 @@ export default function StickmanImagePresenterPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button disabled={!topic.trim() || !!busy} onClick={() => run('generate-script')} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === 'generate-script' ? 'Writing lesson…' : 'Generate lesson script'}</button>
-            <button disabled={!topic.trim() || !!busy} onClick={() => run('plan') className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy === 'plan' ? 'Planning…' : 'Build scene plan'}</button>
+            <button disabled={!topic.trim() || !!busy} onClick={() => run('plan')} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy === 'plan' ? 'Planning…' : 'Build scene plan'}</button>
             <button disabled={!topic.trim() || !!busy} onClick={() => run('acquire')} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === 'acquire' ? 'Finding and saving images…' : 'Acquire images'}</button>
           </div>
           <p className="text-xs text-gray-500">Script generation uses the existing shared AI fallback chain. Scene planning is deterministic; image acquisition uses the existing free/keyless providers and stores successful downloads in the existing Supabase lesson-videos bucket.</p>
