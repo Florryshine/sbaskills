@@ -1,0 +1,32 @@
+name: Music Studio 2 GPU worker validation
+
+on:
+  push:
+    branches: [main, master, feat/music-studio-2-phase-2]
+    paths:
+      - 'music-gpu-worker/**'
+      - 'supabase/migrations/*music_studio_2_phase2*'
+      - '.github/workflows/music-gpu-worker.yml'
+  pull_request:
+    paths:
+      - 'music-gpu-worker/**'
+      - 'supabase/migrations/*music_studio_2_phase2*'
+      - '.github/workflows/music-gpu-worker.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install worker dependencies
+        run: pip install -r music-gpu-worker/requirements.txt
+      - name: Compile Python worker
+        run: python -m py_compile music-gpu-worker/worker.py music-gpu-worker/test_worker.py
+      - name: Run worker contract tests
+        run: python -m unittest discover -s music-gpu-worker -p 'test_*.py' -v
