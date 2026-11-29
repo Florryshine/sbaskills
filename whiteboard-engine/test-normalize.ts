@@ -49,7 +49,7 @@ describe('Whiteboard DSL recovery', () => {
       'narration: A force can change motion.',
       'scene diagram',
       'narration: Forces can act in different directions.',
-      'arrow: label:force',
+      'arrow: broken',
       'scene summary',
       'narration: Direction is part of a force description.',
     ].join('\n');
