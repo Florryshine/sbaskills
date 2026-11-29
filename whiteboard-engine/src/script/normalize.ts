@@ -65,8 +65,17 @@ export function normalizeWhiteboardDsl(source) {
       const from = raw.match(/(?:^|\s)from:([^\s]+)/i)?.[1];
       const to = raw.match(/(?:^|\s)to:([^\s]+)/i)?.[1];
       if (!validPoint(from) || !validPoint(to)) {
-        lines[i] = '// recovery: omitted malformed arrow without explicit valid from/to coordinates';
-        repairs.push({ line: i + 1, type: 'dropped-malformed-arrow' });
+        const label = raw.match(/(?:^|\\s)label:([^\\s]+)/i)?.[1];
+        const sync = raw.match(/(?:^|\\s)sync:(.+)$/i)?.[1]?.trim();
+        const fallbackText = label || sync;
+        if (fallbackText) {
+          const syncPart = sync ? ' sync:' + sync : '';
+          lines[i] = 'callout: ' + fallbackText + syncPart;
+          repairs.push({ line: i + 1, type: 'arrow-to-callout' });
+        } else {
+          lines[i] = '// recovery: omitted malformed arrow without explicit valid from/to coordinates';
+          repairs.push({ line: i + 1, type: 'dropped-malformed-arrow' });
+        }
       }
     }
   }
