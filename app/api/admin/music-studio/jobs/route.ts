@@ -48,9 +48,22 @@ export async function POST(req: NextRequest) {
   const contentAssetId = typeof body.contentAssetId === 'string' ? body.contentAssetId : '';
   const title = typeof body.title === 'string' ? body.title.trim().slice(0, 160) : '';
   const topic = typeof body.topic === 'string' ? body.topic.trim().slice(0, 240) : '';
+  if (body.generationMode != null && !['procedural', 'ace_step'].includes(String(body.generationMode))) {
+    return NextResponse.json({ error: 'Unsupported music generation mode.' }, { status: 400 });
+  }
   const generationMode = body.generationMode === 'ace_step' ? 'ace_step' : 'procedural';
-  if (generationMode === 'ace_step' && process.env.MUSIC_STUDIO_NEURAL_ENABLED !== 'true') {
-    return NextResponse.json({ error: 'ACE-Step neural generation is not enabled yet. The GPU worker must be deployed and healthy first.' }, { status: 503 });
+  if (generationMode === 'ace_step') {
+    if (process.env.MUSIC_STUDIO_NEURAL_ENABLED !== 'true') {
+      return NextResponse.json({ error: 'ACE-Step neural generation is not enabled yet. The GPU worker must be deployed and healthy first.' }, { status: 503 });
+    }
+    const { data: gpuWorkers, error: workerError } = await supabase.from('music_render_workers')
+      .select('worker_id,info')
+      .gt('last_seen_at', new Date(Date.now() - 90000).toISOString());
+    if (workerError) return NextResponse.json({ error: workerError.message }, { status: 500 });
+    const gpuOnline = (gpuWorkers ?? []).some((worker) =>
+      (worker.info as Record<string, unknown> | null)?.pool === 'gpu_music'
+    );
+    if (!gpuOnline) return NextResponse.json({ error: 'The ACE-Step GPU worker is offline. Start the worker and confirm its ACE-Step API health before queueing.' }, { status: 503 });
   }
   if (!isRecord(spec) || !isRecord(settings) || !contentAssetId || !title || !topic) {
     return NextResponse.json({ error: 'A saved script, SongSpec, Studio settings, title and topic are required.' }, { status: 400 });
@@ -68,13 +81,16 @@ export async function POST(req: NextRequest) {
   }
 
   const { data: activeJob, error: activeError } = await supabase.from('music_render_jobs')
-    .select('id,title,status,stage,progress,created_at')
+    .select('id,title,status,stage,progress,created_at,generation_mode')
     .eq('content_asset_id', contentAssetId)
     .in('status', ['queued', 'processing'])
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (activeError) return NextResponse.json({ error: activeError.message }, { status: 500 });
+  if (activeJob && activeJob.generation_mode && activeJob.generation_mode !== generationMode) {
+    return NextResponse.json({ error: 'A different audio engine is already processing this song. Wait for it to finish before starting another render.' }, { status: 409 });
+  }
   if (activeJob) return NextResponse.json({ success: true, existing: true, job: activeJob }, { status: 202 });
 
   const { data, error } = await supabase.from('music_render_jobs').insert({
