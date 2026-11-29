@@ -49,11 +49,11 @@ export default function AudioProductionPanel({ contentAssetId, title, topic }: {
         .filter((media: any) => media.media_type === 'audio' && media.storage_path)
         .map((media: any) => ({ id: media.id, title: media.role || 'Saved song audio', storage_path: media.storage_path, duration_seconds: media.duration_seconds }));
       setAudioSources(sources);
-      if (sources.length && !audioId) setAudioId(sources[0].id);
+      setAudioId(sources[0]?.id ?? '');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally { setLoading(false); }
-  }, [contentAssetId, audioId]);
+  }, [contentAssetId]);
 
   useEffect(() => { if (contentAssetId) void loadSources(); }, [contentAssetId, loadSources]);
 
