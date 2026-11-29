@@ -43,7 +43,7 @@ begin
       claim_token=null,worker_id=null,claimed_at=null,heartbeat_at=null,updated_at=now()
   where worker_pool=p_worker_pool
     and status='processing'
-    and heartbeat_at < now()-interval '5 minutes'
+    and (heartbeat_at is null or heartbeat_at < now()-interval '5 minutes')
     and attempt_count>=max_attempts;
 
   return query
@@ -52,7 +52,7 @@ begin
     from public.music_render_jobs
     where worker_pool=p_worker_pool
       and (
-        status='queued'
+        (status='queued' and attempt_count<max_attempts)
         or (status='processing'
             and (heartbeat_at is null or heartbeat_at<now()-interval '5 minutes')
             and attempt_count<max_attempts)
