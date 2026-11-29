@@ -35,5 +35,7 @@ jobs:
       - name: Engine deps (same as Dockerfile)
         working-directory: whiteboard-engine
         run: bun install --frozen-lockfile --production
+      - name: Whiteboard DSL unit tests
+        run: bun test whiteboard-engine/test-normalize.ts whiteboard-engine/test-planner-prompt.ts
       - name: Worker scenarios (fake Supabase, stub TTS, stub renderer)
         run: ./local-video-renderer/tests/run-all.sh
