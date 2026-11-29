@@ -168,8 +168,7 @@ async function runEngine(job, dir, ttsBank) {
       return await window.__SBA_MUSIC_RENDER__();
     });
     const wavBase64 = await page.evaluate(() => window.__SBA_MUSIC_RESULT__?.wavBase64 || '');
-    if (!wavBase64) throw new Error('Audio engine returned an empty WAV.');
-    await writeFile(path.join(dir, 'audio.wav'), Buffer.from(wavBase64, 'base64'));
+    if (wavBase64) await writeFile(path.join(dir, 'audio.wav'), Buffer.from(wavBase64, 'base64'));
     const framesDir = path.join(dir, 'frames'); await mkdir(framesDir, { recursive: true });
     const batchSize = 24;
     for (let start = 0; start < summary.frameCount; start += batchSize) {
@@ -243,6 +242,11 @@ async function processJob(job) {
     await mkdir(TMP,{recursive:true});
     const ttsBank = await synthesizeTtsBank(job);
     const summary=await runEngine(job,TMP,ttsBank);
+    if (job.generated_audio_storage_path) {
+      await downloadGeneratedAudio(job, path.join(TMP, 'audio.wav'));
+    } else if (!(await readFile(path.join(TMP, 'audio.wav')).catch(() => null))) {
+      throw new Error('Audio engine returned no WAV output.');
+    }
     await stage(job,'encoding',87,'Encoding synchronized MP4 video');
     const videoPath=await muxVideo(TMP,summary);
     await stage(job,'uploading',93,'Uploading audio and video to SBA media storage');
