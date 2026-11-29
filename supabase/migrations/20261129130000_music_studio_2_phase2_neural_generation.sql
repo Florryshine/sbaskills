@@ -85,11 +85,13 @@ create or replace function public.music_render_jobs_dispatch_trigger()
 returns trigger
 language plpgsql security definer set search_path=public,pg_temp as $$
 begin
-  if new.status='queued' and new.worker_pool='cpu_render'
-     and (tg_op='INSERT' or old.status is distinct from new.status) then
-    perform public.music_render_dispatch_renderer(
-      case when tg_op='INSERT' then 'job-created' else 'job-requeued' end
-    );
+  if tg_op='INSERT' then
+    if new.status='queued' and new.worker_pool='cpu_render' then
+      perform public.music_render_dispatch_renderer('job-created');
+    end if;
+  elsif new.status='queued' and old.status is distinct from new.status
+        and new.worker_pool='cpu_render' then
+    perform public.music_render_dispatch_renderer('job-requeued');
   end if;
   return new;
 end;
