@@ -79,9 +79,9 @@ export function validateImagePresenterProject(
       add(`${path}.type`, 'invalid-value', 'Unknown Image Presenter scene type.');
       return;
     }
-    if (scene.type !== project.mode) {
-      add(`${path}.type`, 'invalid-value', 'Scene type must match the selected production mode.');
-    }
+    // A project mode describes the lesson's primary intent. Individual scenes may
+    // use different visual treatments (for example, comparison followed by a
+    // multi-image feature sequence) in one coherent storyboard.
     if (!isNonEmpty(scene.id)) add(`${path}.id`, 'required', 'Scene id is required.');
     if (!isNonEmpty(scene.title)) add(`${path}.title`, 'required', 'Scene title is required.');
     if (!isNonEmpty(scene.narration)) add(`${path}.narration`, 'required', 'Scene narration is required.');

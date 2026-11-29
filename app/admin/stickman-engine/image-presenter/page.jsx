@@ -20,6 +20,8 @@ async function readJson(response) {
 export default function StickmanImagePresenterPage() {
   const [topic, setTopic] = useState('');
   const [script, setScript] = useState('');
+  const [visualBeats, setVisualBeats] = useState([]);
+  const [scriptProvider, setScriptProvider] = useState('');
   const [mode, setMode] = useState('auto');
   const [aspectRatio, setAspectRatio] = useState('9:16');
   const [plan, setPlan] = useState(null);
@@ -36,17 +38,19 @@ export default function StickmanImagePresenterPage() {
     try {
       const response = await fetch('/api/admin/stickman-image-presenter', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, topic, script, mode, aspectRatio, ...(action === 'acquire' && plan ? { plan } : {}) }),
+        body: JSON.stringify({ action, topic, script, visualBeats, mode, aspectRatio, ...(action === 'acquire' && plan ? { plan } : {}) }),
       });
       const data = await readJson(response);
       if (!response.ok || !data.success) throw new Error(data.error || 'Request failed.');
-      setPlan(data.plan);
-      if (action === 'acquire') {
-        setAssets(data.assets || {});
-        setWarnings(data.warnings || []);
-        setNotice(`Acquisition finished: ${Object.keys(data.assets || {}).length} of ${data.plan.scenes.reduce((n, scene) => n + scene.imageNeeds.length, 0)} image needs resolved. Images are stored in the existing lesson-videos bucket.`);
+      if (action === 'generate-script') {
+        setScript(data.script || ''); setVisualBeats(data.visualBeats || []); setScriptProvider(data.usedProvider || 'AI');
+        setPlan(null); setAssets({}); setWarnings([]);
+        setNotice('Lesson script generated. Review or edit it, then build the visual storyboard. Provider: ' + (data.usedProvider || 'AI'));
+      } else if (action === 'acquire') {
+        setPlan(data.plan); setAssets(data.assets || {}); setWarnings(data.warnings || []);
+        setNotice('Acquisition finished: ' + Object.keys(data.assets || {}).length + ' of ' + data.plan.scenes.reduce((n, scene) => n + scene.imageNeeds.length, 0) + ' image needs resolved. Images are stored in the existing lesson-videos bucket.');
       } else {
-        setAssets({}); setWarnings(data.plan.warnings || []);
+        setPlan(data.plan); setAssets({}); setWarnings(data.plan.warnings || []);
         setNotice('Scene plan created. Review the beats and image searches before acquiring images.');
       }
     } catch (err) { setError(err.message || 'Something went wrong.'); }
@@ -66,7 +70,7 @@ export default function StickmanImagePresenterPage() {
         const base = { id: scene.id, title: scene.title, narration: scene.narration, caption: { text: scene.caption || scene.narration }, presenter: cue, durationSeconds: 4.5, transitionIn: 'fade' };
         if (scene.type === 'single-image') return { ...base, type: scene.type, image: assetFor(scene.imageNeeds[0]) };
         if (scene.type === 'two-image-comparison') { const left = scene.imageNeeds.find(n => n.role === 'left'); const right = scene.imageNeeds.find(n => n.role === 'right'); return { ...base, type: scene.type, left: { label: left.subject, image: assetFor(left) }, right: { label: right.subject, image: assetFor(right) }, activeSide: 'both' }; }
-        if (scene.type === 'multi-image-sequence') return { ...base, type: scene.type, items: scene.imageNeeds.map((need, index) => ({ id: need.id, narration: need.subject, caption: { text: String(index + 1) + '. ' + need.subject }, image: assetFor(need), durationSeconds: 3 })) };
+        if (scene.type === 'multi-image-sequence') return { ...base, type: scene.type, items: scene.imageNeeds.map((need, index) => ({ id: need.id, narration: need.narration || need.subject, caption: { text: String(index + 1) + '. ' + need.subject }, image: assetFor(need), durationSeconds: 3 })) };
         return { ...base, type: 'diagram-explanation', image: assetFor(scene.imageNeeds[0]), annotations: scene.annotations || [] };
       }) };
       const response = await fetch('/api/admin/stickman-image-presenter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'enqueue', topic, subject: 'general', project, autoPublish: false }) });
@@ -82,7 +86,7 @@ export default function StickmanImagePresenterPage() {
         <div>
           <Link href="/admin/stickman-engine" className="text-sm text-blue-600 hover:underline">← Original Stickman Studio</Link>
           <h1 className="mt-2 text-2xl font-bold">Stickman 2 · Image Presenter</h1>
-          <p className="mt-1 max-w-3xl text-sm text-gray-600">Create presenter-led lessons around real images, comparisons, ordered visual steps or labelled diagrams. This is an additional mode; the original Stickman workflow remains unchanged.</p>
+          <p className="mt-1 max-w-3xl text-sm text-gray-600">Generate a lesson script, then build a visual storyboard with supporting images, comparisons, ordered visual steps and labelled diagrams. This is an additional mode; the original Stickman workflow remains unchanged.</p>
         </div>
         <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">New production mode</span>
       </header>
@@ -95,7 +99,8 @@ export default function StickmanImagePresenterPage() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-semibold">Script or lesson beats <span className="font-normal text-gray-500">(optional)</span></label>
-            <textarea value={script} onChange={e => setScript(e.target.value)} rows={7} maxLength={12000} placeholder={'Paste a script, one idea per line, or numbered steps. Leave blank to create a topic-based starter plan.'} className="w-full rounded-lg border px-3 py-2 text-sm" />
+            <textarea value={script} onChange={e => { setScript(e.target.value); setVisualBeats([]); }} rows={9} maxLength={12000} placeholder={'Generate a script or paste your own narration. For comparisons, use one clear explanation per paragraph.'} className="w-full rounded-lg border px-3 py-2 text-sm" />
+            {scriptProvider && <p className="mt-1 text-xs text-gray-500">Generated with {scriptProvider}. Editing the script clears the generated visual map; the planner will then use your edited narration.</p>}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-semibold">Production mode
@@ -112,21 +117,22 @@ export default function StickmanImagePresenterPage() {
             </label>
           </div>
           <div className="flex flex-wrap gap-2">
+            <button disabled={!topic.trim() || !!busy} onClick={() => run('generate-script')} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === 'generate-script' ? 'Writing lesson…' : 'Generate lesson script'}</button>
             <button disabled={!topic.trim() || !!busy} onClick={() => run('plan')} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy === 'plan' ? 'Planning…' : 'Build scene plan'}</button>
             <button disabled={!topic.trim() || !!busy} onClick={() => run('acquire')} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === 'acquire' ? 'Finding and saving images…' : 'Acquire images'}</button>
           </div>
-          <p className="text-xs text-gray-500">Planning is deterministic and uses no AI credits. Image acquisition uses the existing free/keyless providers and stores successful downloads in the existing Supabase lesson-videos bucket.</p>
+          <p className="text-xs text-gray-500">Script generation uses the existing shared AI fallback chain. Scene planning is deterministic; image acquisition uses the existing free/keyless providers and stores successful downloads in the existing Supabase lesson-videos bucket.</p>
         </div>
 
         <aside className="rounded-xl border bg-slate-50 p-4">
           <h2 className="font-semibold">What happens next</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-gray-600">
-            <li>Choose a mode or let the planner infer it from your topic/script.</li>
-            <li>Review scene beats and search subjects.</li>
+            <li>Generate or paste a lesson script.</li>
+            <li>Build and review the storyboard; comparisons include supporting visuals after the side-by-side view.</li>
             <li>Acquire images; each result keeps its source, creator and licence details.</li>
             <li>Check image coverage and provenance before rendering integration.</li>
           </ol>
-          <p className="mt-4 rounded-lg border bg-white p-3 text-xs text-gray-600">Phase 6 connects the planning and acquisition workflow to a usable Studio screen. Final Remotion image-track rendering and export remain Phase 7 work.</p>
+          <p className="mt-4 rounded-lg border bg-white p-3 text-xs text-gray-600">The existing Stickman worker handles narration, timeline compilation and Remotion rendering. Review every generated fact and image before queueing.</p>
         </aside>
       </section>
 
