@@ -130,8 +130,14 @@ export function planImagePresenter(input: ImagePresenterPlannerInput): ImagePres
   const mode = inferMode(input, topic + '\\n' + script);
   const rawBeats = splitBeats(script);
   const maxScenes = Math.max(1, Math.min(12, Math.floor(input.maxScenes ?? 6)));
-  if (mode === 'two-image-comparison' && input.visualBeats?.length) {
-    return comparisonPlan(topic, input.visualBeats.slice(0, 9), input.aspectRatio ?? '9:16', input.presenterId ?? 'prof');
+  if (mode === 'two-image-comparison') {
+    const visualBeats = input.visualBeats?.length ? input.visualBeats.slice(0, 9) : rawBeats.slice(0, 9).map((narration, index) => ({
+      title: titleCase(narration.split(/[.!?:]/)[0].slice(0, 60) || 'Supporting detail ' + (index + 1)),
+      narration,
+      visualSubject: narration.split(/[.!?]/)[0].slice(0, 90),
+      visualRole: index === 0 ? 'comparison' as const : 'supporting' as const,
+    }));
+    return comparisonPlan(topic, visualBeats, input.aspectRatio ?? '9:16', input.presenterId ?? 'prof');
   }
   const beats = mode === 'multi-image-sequence'
     ? [rawBeats.length ? rawBeats.join(' ') : topic]
