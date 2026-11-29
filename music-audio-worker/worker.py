@@ -114,7 +114,7 @@ def process_track(source: Path, target: Path, settings: dict[str, Any], target_b
         stretch_ratio = target_bpm / detected_bpm
         if not 0.85 <= stretch_ratio <= 1.18:
             raise ValueError("Requested tempo match exceeds the safe 18% stretch range.")
-        audio = librosa.effects.time_stretch(audio, rate=1.0 / stretch_ratio)
+        audio = librosa.effects.time_stretch(audio, rate=stretch_ratio)
 
     pitch = float(settings.get("pitch_shift_semitones", 0) or 0)
     if pitch:
@@ -141,6 +141,8 @@ def process_track(source: Path, target: Path, settings: dict[str, Any], target_b
         audio = np.pad(audio, ((0, 0), (round(sr * offset_ms / 1000), 0)))
     elif offset_ms < 0:
         audio = audio[:, min(audio.shape[-1], round(sr * abs(offset_ms) / 1000)):]
+    if audio.shape[-1] == 0:
+        raise ValueError('Track offset removes the entire source audio.')
 
     peak = float(np.max(np.abs(audio))) if audio.size else 0.0
     if peak > 0.999:
@@ -199,8 +201,9 @@ def master_audio(source: Path, wav_out: Path, mp3_out: Path) -> dict[str, Any]:
 
 def upload(path: Path, storage_path: str, content_type: str) -> str:
     url = f"{SUPABASE_URL}/storage/v1/object/{quote(OUTPUT_BUCKET, safe='')}/{quote(storage_path, safe='/')}"
-    response = HTTP.post(url, headers={**HEADERS, "Content-Type": content_type, "x-upsert": "true"},
-                         data=path.open("rb"), timeout=300)
+    with path.open('rb') as handle:
+        response = HTTP.post(url, headers={**HEADERS, "Content-Type": content_type, "x-upsert": "true"},
+                             data=handle, timeout=300)
     response.raise_for_status()
     return f"{SUPABASE_URL}/storage/v1/object/public/{quote(OUTPUT_BUCKET, safe='')}/{quote(storage_path, safe='/')}"
 
@@ -224,6 +227,7 @@ def run_job(job: dict[str, Any]) -> None:
             if not isinstance(track, dict):
                 raise ValueError("Each track must be an object.")
             role = str(track.get("role") or f"track-{index + 1}")[:40]
+            role = ''.join(ch if ch.isalnum() or ch in '-_' else '-' for ch in role).strip('-_') or f'track-{index + 1}'
             source = root / f"source-{index}.audio"
             stem = root / f"stem-{index}.wav"
             download_track(track, source)
