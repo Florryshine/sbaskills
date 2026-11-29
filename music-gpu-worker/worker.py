@@ -368,10 +368,13 @@ def check_ace_step() -> None:
 
 
 def main() -> None:
-    check_ace_step()
-    LOG.info("SBA ACE-Step GPU worker started: %s (model=%s)", WORKER_ID, ACE_STEP_MODEL)
+    last_health_check = 0.0
+    LOG.info("SBA ACE-Step GPU worker starting: %s (model=%s)", WORKER_ID, ACE_STEP_MODEL)
     while True:
         try:
+            if time.monotonic() - last_health_check >= 60:
+                check_ace_step()
+                last_health_check = time.monotonic()
             register_worker()
             job = claim_job()
             if not job:
