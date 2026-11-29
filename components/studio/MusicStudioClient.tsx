@@ -125,6 +125,8 @@ export default function StudioPage() {
   const [mp4Ready, setMp4Ready] = useState(false);
   const [backgroundJobs, setBackgroundJobs] = useState<Array<{ id: string; title: string; status: string; stage: string; stage_message: string | null; progress: number; video_url: string | null; audio_url: string | null; error_message: string | null; created_at: string }>>([]);
   const [queueBusy, setQueueBusy] = useState(false);
+  const [generationMode, setGenerationMode] = useState<'procedural' | 'ace_step'>('procedural');
+  const [neuralEnabled, setNeuralEnabled] = useState(false);
 
   const audioUrlRef = useRef<string | null>(null);
   const timelineRef = useRef<Parameters<typeof StagePlayer>[0]['timeline']>(null);
@@ -335,7 +337,7 @@ export default function StudioPage() {
     try {
       const res = await fetch('/api/admin/music-studio/jobs', { cache: 'no-store' });
       const json = await res.json();
-      if (res.ok) setBackgroundJobs(json.jobs ?? []);
+      if (res.ok) {\n        setBackgroundJobs(json.jobs ?? []);\n        setNeuralEnabled(Boolean(json.capabilities?.neuralEnabled));\n      }
     } catch { /* A temporary polling failure must not interrupt studio work. */ }
   }, []);
 
@@ -385,18 +387,19 @@ export default function StudioPage() {
           topic: topic || rawSpec.topic || 'Learning song',
           spec: rawSpec,
           settings,
+          generationMode,
         }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Could not queue background rendering.');
       await loadBackgroundJobs();
-      toast({ title: 'Background render queued', description: 'You can close this page. The song will continue rendering on the server.' });
+      toast({ title: generationMode === 'ace_step' ? 'Neural song queued' : 'Background render queued', description: generationMode === 'ace_step' ? 'ACE-Step will generate the vocals and accompaniment on the GPU, then the CPU renderer will create the synchronized video. Review the audio before publishing.' : 'You can close this page. The song will continue rendering on the server.' });
     } catch (e) {
       toast({ title: 'Could not start background render', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
     } finally {
       setQueueBusy(false);
     }
-  }, [rawSpec, queueBusy, currentScriptId, saveScript, topic, settings, loadBackgroundJobs, toast]);
+  }, [rawSpec, queueBusy, currentScriptId, saveScript, topic, settings, generationMode, loadBackgroundJobs, toast]);
 
   const openScript = (row: ScriptRow) => {
     const spec = row.metadata?.spec;
@@ -843,6 +846,15 @@ export default function StudioPage() {
                 </Button>
                 <Button size="sm" variant="secondary" onClick={doExportWebm} disabled={!songReady || exporting || publishing}>Video WebM</Button>
                 <Button size="sm" variant="secondary" onClick={doExportWav} disabled={!songReady || exporting || publishing}>Audio WAV</Button>
+                <select
+                  aria-label="Background audio engine"
+                  value={generationMode}
+                  onChange={(event) => setGenerationMode(event.target.value as 'procedural' | 'ace_step')}
+                  className="h-9 rounded-md border border-[#C8DDF5] bg-white px-2 text-xs text-[#12345B]"
+                >
+                  <option value="procedural">SBA Procedural (CPU)</option>
+                  <option value="ace_step" disabled={!neuralEnabled}>ACE-Step Neural {neuralEnabled ? '(GPU)' : '(GPU worker offline)'}</option>
+                </select>
                 <Button size="sm" onClick={() => void startBackgroundRender()} disabled={!lyricsReady || queueBusy || savingScript} className="bg-[#0B5BC1] text-white hover:bg-[#084A9E]">
                   <UploadCloud className="h-4 w-4 mr-1.5" /> {queueBusy ? 'Queueing…' : 'Render in background'}
                 </Button>
