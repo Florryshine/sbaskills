@@ -80,7 +80,7 @@ export async function POST(req) {
       ];
       return NextResponse.json({
         success: true,
-        script: visualBeats.map(beat => beat.narration).join('\\n\\n'),
+        script: visualBeats.map(beat => beat.narration).join('\n\n'),
         visualBeats,
         title: result.title || topic,
         usedProvider: generated.usedProvider,
