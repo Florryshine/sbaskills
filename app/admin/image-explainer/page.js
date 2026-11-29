@@ -208,7 +208,7 @@ export default function ImageExplainerStudioPage() {
   }
 
   useEffect(() => {
-    if (job?.status !== 'narrating') return;
+    if (!job?.id || !['narrating', 'rendering'].includes(job.status)) return;
     const timer = setInterval(() => { openProject(job.id); loadJobs(); }, 12000);
     return () => clearInterval(timer);
   }, [job?.id, job?.status]);
@@ -318,6 +318,13 @@ export default function ImageExplainerStudioPage() {
           </aside>
 
           <section className="min-w-0 space-y-5">
+            {job?.status === 'ready' && job.video_url && <section className="rounded-2xl border border-emerald-800/70 bg-slate-900 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Render complete</p><h2 className="mt-1 text-xl font-bold">Your explainer video is ready</h2><p className="mt-1 text-sm text-slate-400">Preview the finished MP4 below or open/download the original file.</p></div><a href={job.video_url} target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-400 px-4 py-2.5 text-sm font-bold text-slate-950">Open / download MP4 ↗</a></div>
+              <video key={job.video_url} src={job.video_url} controls playsInline preload="metadata" className="mt-4 aspect-video w-full rounded-xl bg-black" />
+              <p className="mt-2 break-all text-xs text-slate-500">{job.storage_path || 'Saved in lesson-videos'}</p>
+            </section>}
+            {job?.status === 'rendering' && <section className="rounded-2xl border border-sky-900/60 bg-sky-950/30 p-4"><p className="font-semibold text-sky-200">Video rendering in progress</p><p className="mt-1 text-sm text-slate-300">{job.stage_message || 'The GitHub Actions worker is rendering your approved timeline.'}</p><p className="mt-1 text-xs text-slate-500">This panel checks for completion automatically.</p></section>}
+            {job?.status === 'ready' && !job.video_url && <section className="rounded-xl border border-amber-800 bg-amber-950/30 p-4 text-sm text-amber-200"><strong>Render marked ready, but the video URL is missing from this project response.</strong> Refresh the project. If it remains missing, check the saved render record.</section>}
             <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><h2 className="text-lg font-semibold">Visual region review</h2><p className="mt-1 text-sm text-slate-400">Select a numbered region to edit its name, explanation and exact bounding box.</p></div>
