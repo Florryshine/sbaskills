@@ -12,6 +12,7 @@ import os
 import socket
 import subprocess
 import tempfile
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -208,6 +209,31 @@ def upload(path: Path, storage_path: str, content_type: str) -> str:
     return f"{SUPABASE_URL}/storage/v1/object/public/{quote(OUTPUT_BUCKET, safe='')}/{quote(storage_path, safe='/')}"
 
 
+def keep_lease_alive(job: dict[str, Any], stop: threading.Event) -> None:
+    # Long DSP operations can take several minutes. Keep the existing lease
+    # and worker registry fresh independently of the processing thread.
+    session = requests.Session()
+    while not stop.wait(25):
+        try:
+            now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            response = session.post(rest("rpc/music_render_heartbeat"), headers={**HEADERS, "Content-Type": "application/json"},
+                                    json={"p_job_id": job["id"], "p_claim_token": job["claim_token"],
+                                          "p_stage": "audio_processing", "p_progress": None,
+                                          "p_message": "Audio DSP is processing source tracks"}, timeout=20)
+            response.raise_for_status()
+            if response.json() is not True:
+                LOG.error("Audio worker lease was lost for job %s", job["id"])
+                return
+            session.post(rest("music_render_workers?on_conflict=worker_id"),
+                         headers={**HEADERS, "Content-Type": "application/json",
+                                  "Prefer": "resolution=merge-duplicates,return=minimal"},
+                         json={"worker_id": WORKER_ID, "last_seen_at": now, "current_job_id": job["id"],
+                               "info": {"runtime": "python+ffmpeg+librosa", "pool": "cpu_audio"}},
+                         timeout=20).raise_for_status()
+        except Exception:
+            LOG.exception("Audio worker keepalive failed for job %s", job["id"])
+
+
 def run_job(job: dict[str, Any]) -> None:
     payload = job.get("payload") or {}
     tracks = payload.get("tracks") or []
@@ -284,10 +310,16 @@ def main() -> None:
             result = rpc("claim_music_render_job", {"p_worker_id": WORKER_ID, "p_worker_pool": "cpu_audio"})
             job = result[0] if isinstance(result, list) and result else result if isinstance(result, dict) and result.get("id") else None
             if job:
+                stop = threading.Event()
+                keeper = threading.Thread(target=keep_lease_alive, args=(job, stop), daemon=True)
+                keeper.start()
                 try:
                     run_job(job)
                 except Exception as exc:
                     fail_job(job, exc)
+                finally:
+                    stop.set()
+                    keeper.join(timeout=2)
             else:
                 time.sleep(POLL_SECONDS)
         except Exception:
