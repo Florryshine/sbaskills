@@ -14,7 +14,7 @@ export async function GET() {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('music_render_jobs')
-    .select('id,title,topic,status,stage,stage_message,progress,attempt_count,max_attempts,audio_url,video_url,error_message,created_at,updated_at,completed_at,content_asset_id,generation_mode,worker_pool,generated_audio_url,generation_metadata')
+    .select('id,title,topic,status,stage,stage_message,progress,attempt_count,max_attempts,audio_url,video_url,error_message,created_at,updated_at,completed_at,content_asset_id,generation_mode,worker_pool,generated_audio_url,generation_metadata,audio_stems,audio_exports,audio_mastering_metadata')
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
