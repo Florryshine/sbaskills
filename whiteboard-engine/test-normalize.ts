@@ -76,5 +76,6 @@ describe('Whiteboard DSL recovery', () => {
     const result = normalizeWhiteboardDsl(input);
     expect(result.script).toContain('arrow: from:300,500 to:900,500');
     expect(result.repairs).toHaveLength(0);
+    expect(() => parseScript(result.script)).not.toThrow();
   });
 });
