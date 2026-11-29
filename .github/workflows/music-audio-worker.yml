@@ -1,0 +1,31 @@
+name: Music Studio 2 Phase 3 audio worker validation
+
+on:
+  push:
+    branches:
+      - feat/music-studio-2-phase-3-audio-production
+  pull_request:
+    branches:
+      - feat/music-studio-2-phase-2
+      - feat/music-studio-2-phase-3-audio-production
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg libsndfile1
+      - name: Install worker dependencies
+        working-directory: music-audio-worker
+        run: python -m pip install -r requirements.txt
+      - name: Compile worker
+        run: python -m py_compile music-audio-worker/worker.py music-audio-worker/test_worker.py
+      - name: Run audio production tests
+        working-directory: music-audio-worker
+        run: python -m unittest -v
