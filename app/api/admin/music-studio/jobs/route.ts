@@ -14,11 +14,21 @@ export async function GET() {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('music_render_jobs')
-    .select('id,title,topic,status,stage,stage_message,progress,attempt_count,max_attempts,audio_url,video_url,error_message,created_at,updated_at,completed_at,content_asset_id')
+    .select('id,title,topic,status,stage,stage_message,progress,attempt_count,max_attempts,audio_url,video_url,error_message,created_at,updated_at,completed_at,content_asset_id,generation_mode,worker_pool,generated_audio_url,generation_metadata')
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ jobs: data ?? [] });
+  const neuralEnabledByConfig = process.env.MUSIC_STUDIO_NEURAL_ENABLED === 'true';
+  const { data: workers } = await supabase.from('music_render_workers')
+    .select('worker_id,last_seen_at,info')
+    .gt('last_seen_at', new Date(Date.now() - 90000).toISOString());
+  const gpuWorkerOnline = (workers ?? []).some((worker) =>
+    (worker.info as Record<string, unknown> | null)?.pool === 'gpu_music'
+  );
+  return NextResponse.json({
+    jobs: data ?? [],
+    capabilities: { neuralEnabled: neuralEnabledByConfig && gpuWorkerOnline, gpuWorkerOnline },
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -38,6 +48,10 @@ export async function POST(req: NextRequest) {
   const contentAssetId = typeof body.contentAssetId === 'string' ? body.contentAssetId : '';
   const title = typeof body.title === 'string' ? body.title.trim().slice(0, 160) : '';
   const topic = typeof body.topic === 'string' ? body.topic.trim().slice(0, 240) : '';
+  const generationMode = body.generationMode === 'ace_step' ? 'ace_step' : 'procedural';
+  if (generationMode === 'ace_step' && process.env.MUSIC_STUDIO_NEURAL_ENABLED !== 'true') {
+    return NextResponse.json({ error: 'ACE-Step neural generation is not enabled yet. The GPU worker must be deployed and healthy first.' }, { status: 503 });
+  }
   if (!isRecord(spec) || !isRecord(settings) || !contentAssetId || !title || !topic) {
     return NextResponse.json({ error: 'A saved script, SongSpec, Studio settings, title and topic are required.' }, { status: 400 });
   }
@@ -68,12 +82,14 @@ export async function POST(req: NextRequest) {
     title,
     topic,
     payload: { spec, settings },
+    generation_mode: generationMode,
+    worker_pool: generationMode === 'ace_step' ? 'gpu_music' : 'cpu_render',
     status: 'queued',
     stage: 'queued',
     stage_message: 'Waiting for a background renderer',
     progress: 0,
     attempt_count: 0,
-    max_attempts: 3,
+    max_attempts: generationMode === 'ace_step' ? 5 : 3,
   }).select('id,title,status,stage,progress,created_at').single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true, job: data }, { status: 202 });
