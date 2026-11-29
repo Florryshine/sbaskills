@@ -240,7 +240,7 @@ async function processJob(job) {
     if(!job.payload?.spec||!job.payload?.settings) throw new Error('Job is missing SongSpec or Studio settings.');
     await stage(job,'preparing',5,'Preparing independent music renderer');
     await mkdir(TMP,{recursive:true});
-    const ttsBank = await synthesizeTtsBank(job);
+    const ttsBank = job.generated_audio_storage_path ? {} : await synthesizeTtsBank(job);
     const summary=await runEngine(job,TMP,ttsBank);
     if (job.generated_audio_storage_path) {
       await downloadGeneratedAudio(job, path.join(TMP, 'audio.wav'));
