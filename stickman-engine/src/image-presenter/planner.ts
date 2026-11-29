@@ -139,6 +139,16 @@ export function planImagePresenter(input: ImagePresenterPlannerInput): ImagePres
     }));
     return comparisonPlan(topic, visualBeats, input.aspectRatio ?? '9:16', input.presenterId ?? 'prof');
   }
+  if (mode === 'single-image' && input.visualBeats?.length) {
+    const scenes = input.visualBeats.slice(0, maxScenes).map((beat, index) => {
+      const scene = makeScene('single-image', index, beat.narration, topic);
+      scene.title = beat.title || scene.title;
+      scene.imageNeeds[0].subject = beat.visualSubject || topic;
+      scene.imageNeeds[0].searchQuery = beat.visualSubject || topic;
+      return scene;
+    });
+    return { version: 1, title: topic, subject: topic, mode, aspectRatio: input.aspectRatio ?? '9:16', presenterId: input.presenterId ?? 'prof', scenes, warnings: [] };
+  }
   const beats = mode === 'multi-image-sequence'
     ? [rawBeats.length ? rawBeats.join(' ') : topic]
     : (rawBeats.length ? rawBeats : [topic]).slice(0, maxScenes);
