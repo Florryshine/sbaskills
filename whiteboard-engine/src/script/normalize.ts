@@ -65,7 +65,7 @@ export function normalizeWhiteboardDsl(source) {
       const from = raw.match(/(?:^|\s)from:([^\s]+)/i)?.[1];
       const to = raw.match(/(?:^|\s)to:([^\s]+)/i)?.[1];
       if (!validPoint(from) || !validPoint(to)) {
-        const label = raw.match(/(?:^|\\s)label:([^\\s]+)/i)?.[1];
+        const label = raw.match(/(?:^|\s)label:([^\s]+)/i)?.[1];
         const sync = raw.match(/(?:^|\\s)sync:(.+)$/i)?.[1]?.trim();
         const fallbackText = label || sync;
         if (fallbackText) {
