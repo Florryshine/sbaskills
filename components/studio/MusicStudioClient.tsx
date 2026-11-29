@@ -337,7 +337,10 @@ export default function StudioPage() {
     try {
       const res = await fetch('/api/admin/music-studio/jobs', { cache: 'no-store' });
       const json = await res.json();
-      if (res.ok) {\n        setBackgroundJobs(json.jobs ?? []);\n        setNeuralEnabled(Boolean(json.capabilities?.neuralEnabled));\n      }
+      if (res.ok) {
+        setBackgroundJobs(json.jobs ?? []);
+        setNeuralEnabled(Boolean(json.capabilities?.neuralEnabled));
+      }
     } catch { /* A temporary polling failure must not interrupt studio work. */ }
   }, []);
 
