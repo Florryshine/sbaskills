@@ -4,7 +4,7 @@ import 'dotenv/config';
 import {createClient} from '@supabase/supabase-js';
 import {bundle} from '@remotion/bundler';
 import {renderMedia,selectComposition} from '@remotion/renderer';
-import {readFile,writeFile,mkdir,rm,stat} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,rm,stat,cp,access} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -111,8 +111,16 @@ async function processJob(job){
   const vertical=job.timeline.aspect==='9:16',square=job.timeline.aspect==='1:1';
   const dimensions=square?{width:1080,height:1080}:vertical?{width:1080,height:1920}:{width:1920,height:1080};
   const inputProps={sourceImage:`source/source.${ext}`,scenes:renderScenes,title:job.title,aspect:job.timeline.aspect,durationInFrames:job.timeline.total_frames,sourceDimensions:job.timeline.source_dimensions};
+  // Root.jsx registers every Remotion composition. Motion Graphics registers its
+  // fonts at module load, even when this worker selects ImageExplainerVideo.
+  // Stage the shared public font assets into this job's isolated publicDir so
+  // staticFile('fonts/...') resolves inside the GitHub Actions render bundle.
+  const sourceFonts=path.join(root,'public','fonts');
+  const renderFonts=path.join(publicDir,'fonts');
+  await access(path.join(sourceFonts,'Anton-Regular.ttf'));
+  await cp(sourceFonts,renderFonts,{recursive:true,force:true});
+  await update(job,{stage:'render_processing',stage_message:'Bundling Remotion composition with shared font assets.'});
   const entry=path.join(root,'remotion','index.js');
-  await update(job,{stage:'render_processing',stage_message:'Bundling Remotion composition.'});
   const serveUrl=await bundle({entryPoint:entry,publicDir,webpackOverride:c=>c});
   const composition=await selectComposition({serveUrl,id:'ImageExplainerVideo',inputProps});
   await update(job,{stage_message:'Rendering H.264 video with scene animation, callouts, subtitles and narration.'});
