@@ -284,7 +284,9 @@ export function parseScript(source: string): VideoSpec {
           break;
         }
         case 'arrow': {
-          const { opts } = parseInline(value);
+          // Arrow directives have no primary text; prefix a space so parseInline
+          // recognizes the first option (from:) as well as subsequent options.
+          const { opts } = parseInline(' ' + value);
           const from = opts.from ? parsePoint(opts.from, line) : undefined;
           const to = opts.to ? parsePoint(opts.to, line) : undefined;
           if (!from || !to) {
