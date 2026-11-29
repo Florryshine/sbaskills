@@ -44,25 +44,42 @@ function lyricsTextOf(spec: SongSpec | null, fallback: string): string {
   return fallback.slice(0, 20000);
 }
 
-/** Find-or-create the knowledge_assets row every content_assets row needs. */
+/**
+ * content_assets currently links to a Knowledge Asset. Reuse an exact topic
+ * match when present; otherwise create an explicitly DRAFT placeholder.
+ * A song project must never manufacture an empty APPROVED learning asset.
+ */
 async function findOrCreateKnowledgeAsset(supabase: ReturnType<typeof createAdminClient>, topic: string) {
-  const keyword = topic.trim().slice(0, 160) || 'Music studio song';
-  const { data: existing } = await supabase
+  const keyword = topic.trim().slice(0, 160) || 'Untitled music project';
+  const { data: approved, error: approvedError } = await supabase
     .from('knowledge_assets')
-    .select('id')
+    .select('id, status')
     .eq('keyword', keyword)
     .eq('topic_type', 'learning')
+    .eq('status', 'approved')
     .limit(1)
     .maybeSingle();
-  if (existing?.id) return existing.id;
+  if (approvedError) throw new Error(`Could not look up approved Knowledge Assets: ${approvedError.message}`);
+  if (approved?.id) return { id: approved.id as string, knowledgeStatus: approved.status as string };
+
+  const { data: draft, error: draftError } = await supabase
+    .from('knowledge_assets')
+    .select('id, status')
+    .eq('keyword', keyword)
+    .eq('topic_type', 'learning')
+    .eq('status', 'draft')
+    .limit(1)
+    .maybeSingle();
+  if (draftError) throw new Error(`Could not look up draft Knowledge Assets: ${draftError.message}`);
+  if (draft?.id) return { id: draft.id as string, knowledgeStatus: draft.status as string };
 
   const { data: created, error } = await supabase
     .from('knowledge_assets')
     .insert({
       keyword,
       topic_type: 'learning',
-      subject: 'Music',
-      summary: `Learning song produced by the SBA Musical Learning Studio about ${keyword}.`,
+      subject: 'Unclassified',
+      summary: 'Draft placeholder linked to a Music Studio project. Add and verify source material before approving this Knowledge Asset.',
       key_concepts: [],
       definitions: [],
       examples: [],
@@ -70,17 +87,17 @@ async function findOrCreateKnowledgeAsset(supabase: ReturnType<typeof createAdmi
       common_mistakes: [],
       sub_topics: [],
       learning_objectives: [],
-      tags: ['music', 'learning song'],
-      exam_type: ['JAMB'],
+      tags: ['music-studio', 'needs-review'],
+      exam_type: [],
       prerequisite_ids: [],
       related_asset_ids: [],
-      status: 'approved',
-      source: 'music-studio',
+      status: 'draft',
+      source: 'music-studio-placeholder',
     })
-    .select('id')
+    .select('id, status')
     .single();
-  if (error) throw new Error(`Could not create the knowledge asset for this song: ${error.message}`);
-  return created.id;
+  if (error) throw new Error(`Could not create a draft topic link for this song: ${error.message}`);
+  return { id: created.id as string, knowledgeStatus: created.status as string };
 }
 
 export async function GET() {
@@ -126,7 +143,7 @@ export async function POST(req: NextRequest) {
   const supabase = createAdminClient();
 
   try {
-    const knowledgeAssetId = await findOrCreateKnowledgeAsset(supabase, topic);
+    const knowledgeAsset = await findOrCreateKnowledgeAsset(supabase, topic);
     const metadata = {
       topic,
       notes,
@@ -150,6 +167,7 @@ export async function POST(req: NextRequest) {
         const { data, error: updateError } = await supabase
           .from('content_assets')
           .update({
+            knowledge_asset_id: knowledgeAsset.id,
             title: title.slice(0, 160),
             body: lyricsText.slice(0, 20000),
             metadata,
@@ -159,7 +177,7 @@ export async function POST(req: NextRequest) {
           .select('id, title, updated_at')
           .single();
         if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
-        return NextResponse.json({ success: true, script: data });
+        return NextResponse.json({ success: true, script: data, knowledgeStatus: knowledgeAsset.knowledgeStatus });
       }
       // Fall through: the id didn't match a music_video asset — save as new.
     }
@@ -167,7 +185,7 @@ export async function POST(req: NextRequest) {
     const { data, error } = await supabase
       .from('content_assets')
       .insert({
-        knowledge_asset_id: knowledgeAssetId,
+        knowledge_asset_id: knowledgeAsset.id,
         asset_type: ASSET_TYPE,
         platform: null, // format-agnostic video, publishable to any video channel
         format: 'video',
