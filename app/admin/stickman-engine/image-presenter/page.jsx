@@ -42,13 +42,15 @@ export default function StickmanImagePresenterPage() {
       });
       const data = await readJson(response);
       if (!response.ok || !data.success) throw new Error(data.error || 'Request failed.');
-      setPlan(data.plan);
-      if (action === 'acquire') {
-        setAssets(data.assets || {});
-        setWarnings(data.warnings || []);
-        setNotice(`Acquisition finished: ${Object.keys(data.assets || {}).length} of ${data.plan.scenes.reduce((n, scene) => n + scene.imageNeeds.length, 0)} image needs resolved. Images are stored in the existing lesson-videos bucket.`);
+      if (action === 'generate-script') {
+        setScript(data.script || ''); setVisualBeats(data.visualBeats || []); setScriptProvider(data.usedProvider || 'AI');
+        setPlan(null); setAssets({}); setWarnings([]);
+        setNotice('Lesson script generated. Review or edit it, then build the visual storyboard. Provider: ' + (data.usedProvider || 'AI'));
+      } else if (action === 'acquire') {
+        setPlan(data.plan); setAssets(data.assets || {}); setWarnings(data.warnings || []);
+        setNotice('Acquisition finished: ' + Object.keys(data.assets || {}).length + ' of ' + data.plan.scenes.reduce((n, scene) => n + scene.imageNeeds.length, 0) + ' image needs resolved. Images are stored in the existing lesson-videos bucket.');
       } else {
-        setAssets({}); setWarnings(data.plan.warnings || []);
+        setPlan(data.plan); setAssets({}); setWarnings(data.plan.warnings || []);
         setNotice('Scene plan created. Review the beats and image searches before acquiring images.');
       }
     } catch (err) { setError(err.message || 'Something went wrong.'); }
@@ -114,7 +116,8 @@ export default function StickmanImagePresenterPage() {
             </label>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button disabled={!topic.trim() || !!busy} onClick={() => run('plan')} className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy === 'plan' ? 'Planning…' : 'Build scene plan'}</button>
+            <button disabled={!topic.trim() || !!busy} onClick={() => run('generate-script')} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === 'generate-script' ? 'Writing lesson…' : 'Generate lesson script'}</button>
+            <button disabled={!topic.trim() || !!busy} onClick={() => run('plan') className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">{busy === 'plan' ? 'Planning…' : 'Build scene plan'}</button>
             <button disabled={!topic.trim() || !!busy} onClick={() => run('acquire')} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === 'acquire' ? 'Finding and saving images…' : 'Acquire images'}</button>
           </div>
           <p className="text-xs text-gray-500">Script generation uses the existing shared AI fallback chain. Scene planning is deterministic; image acquisition uses the existing free/keyless providers and stores successful downloads in the existing Supabase lesson-videos bucket.</p>
@@ -123,8 +126,8 @@ export default function StickmanImagePresenterPage() {
         <aside className="rounded-xl border bg-slate-50 p-4">
           <h2 className="font-semibold">What happens next</h2>
           <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-gray-600">
-            <li>Choose a mode or let the planner infer it from your topic/script.</li>
-            <li>Review scene beats and search subjects.</li>
+            <li>Generate or paste a lesson script.</li>
+            <li>Build and review the storyboard; comparisons include supporting visuals after the side-by-side view.</li>
             <li>Acquire images; each result keeps its source, creator and licence details.</li>
             <li>Check image coverage and provenance before rendering integration.</li>
           </ol>
