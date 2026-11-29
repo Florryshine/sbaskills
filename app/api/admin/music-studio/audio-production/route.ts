@@ -17,7 +17,7 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 
 function cleanTrack(value: TrackInput, index: number) {
-  const bucket = value.bucket === 'music-studio-beats' || value.bucket === 'music-studio-media'
+  const bucket = value.bucket === 'music-studio-beats' || value.bucket === 'music-studio-media' || value.bucket === 'lesson-videos'
     ? value.bucket : '';
   const storagePath = typeof value.storage_path === 'string' ? value.storage_path.trim() : '';
   if (!bucket || !storagePath || storagePath.startsWith('/') || storagePath.split('/').includes('..')) return null;
