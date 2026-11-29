@@ -162,7 +162,7 @@ async function runEngine(job, dir, ttsBank) {
     });
     await page.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#111"></body></html>');
     await page.addScriptTag({ path: bundlePath });
-    await page.evaluate(({ payload, bank, generatedAudioDurationSec }) => { window.__SBA_MUSIC_JOB__ = { ...payload, generatedAudioDurationSec }; window.__SBA_MUSIC_TTS_BANK__ = bank; }, { payload: job.payload, bank: ttsBank, generatedAudioDurationSec: job.generated_audio_duration_seconds ?? null });
+    await page.evaluate(({ payload, bank, generatedAudioDurationSec }) => { window.__SBA_MUSIC_JOB__ = { ...payload, generatedAudioDurationSec }; window.__SBA_MUSIC_TTS_BANK__ = bank; }, { payload: job.payload, bank: ttsBank, generatedAudioDurationSec: Number(job.generated_audio_duration_seconds) > 0 ? Number(job.generated_audio_duration_seconds) : null });
     const summary = await page.evaluate(async () => {
       if (!window.__SBA_MUSIC_RENDER__) throw new Error('Music renderer bundle did not initialize.');
       return await window.__SBA_MUSIC_RENDER__();
