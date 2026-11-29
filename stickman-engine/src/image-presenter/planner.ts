@@ -65,7 +65,7 @@ function sceneBase(index: number, type: ImagePresenterMode, title: string, narra
   return { id: 'image-scene-' + String(index + 1).padStart(3, '0'), type, title, narration, caption: narration, imageNeeds, layout, presenter: { gesture, position: 'bottom-right' }, rationale };
 }
 function comparisonPlan(topic: string, beats: ImagePresenterVisualBeat[], aspectRatio: ImagePresenterAspectRatio, presenterId: string): ImagePresenterScenePlan {
-  const [left, right] = comparisonSubjects(topic, topic);
+  const [left, right] = comparisonSubjects('', topic);
   const opening = beats[0]?.narration || 'Let us compare ' + left + ' and ' + right + '.';
   const scenes: PlannedImagePresenterScene[] = [
     sceneBase(0, 'two-image-comparison', 'Meet both subjects', opening, [
