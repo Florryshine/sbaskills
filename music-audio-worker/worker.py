@@ -80,7 +80,7 @@ def register_worker(current_job: str | None = None) -> None:
 def download_track(track: dict[str, Any], destination: Path) -> None:
     bucket = str(track.get("bucket") or "")
     storage_path = str(track.get("storage_path") or "")
-    if bucket not in {"music-studio-beats", "music-studio-media"}:
+    if bucket not in {"music-studio-beats", "music-studio-media", "lesson-videos"}:
         raise ValueError("Track bucket is not an approved SBA music bucket.")
     if not storage_path or storage_path.startswith("/") or ".." in Path(storage_path).parts:
         raise ValueError("Track storage path is invalid.")
