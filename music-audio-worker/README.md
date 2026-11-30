@@ -10,6 +10,10 @@ This worker adds a CPU audio-production stage without creating a second queue. I
 - Uses FFmpeg EBU R128 loudness normalization (target -14 LUFS, -1 dBTP ceiling).
 - Writes outputs and metadata back to the same music job row.
 
+## Runtime
+
+Use Python 3.12 or the supplied Dockerfile (`python:3.12-slim`). The pinned librosa 1.0.1 dependency requires Python 3.12+.
+
 ## Deploy
 
 Apply Phase 1, Phase 2, then Phase 3 migrations in order. Deploy this worker on a persistent CPU host with FFmpeg available. Do not run audio processing in Next.js/Vercel functions.
