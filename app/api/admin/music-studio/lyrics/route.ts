@@ -187,7 +187,7 @@ export async function POST(req: NextRequest) {
   const settings = body.settings ?? {};
   const seedMelody = Number(settings.seedMelody) || 20261117;
   const vocalMode = (settings.vocalMode === 'tts' ? 'tts' : 'synth') as 'synth' | 'tts';
-  const vocalStyle = (['bright', 'warm', 'choir'].includes(String(settings.vocalStyle)) ? settings.vocalStyle : 'bright') as string;
+  const vocalStyle = (['bright', 'warm', 'duet', 'choir'].includes(String(settings.vocalStyle)) ? settings.vocalStyle : 'bright') as string;
   const seedArrangement = Number(settings.seedArrangement) || 44401;
 
   let spec: SongSpec;
