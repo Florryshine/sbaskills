@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -5,6 +6,10 @@ from unittest.mock import patch
 
 import numpy as np
 import soundfile as sf
+
+# The worker reads runtime configuration at import time; tests use harmless placeholders.
+os.environ.setdefault('SUPABASE_URL', 'https://example.supabase.co')
+os.environ.setdefault('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key')
 
 import worker
 
