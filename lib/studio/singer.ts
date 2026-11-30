@@ -38,6 +38,7 @@ interface StyleConfig {
 const STYLES: Record<VocalStyle, StyleConfig> = {
   bright: { vibratoHz: 5.6, vibratoCents: 24, sourceGain: 0.62, formantQ: 9, octaveLayer: 0, detuneCents: 0 },
   warm: { vibratoHz: 5.0, vibratoCents: 18, sourceGain: 0.66, formantQ: 6, octaveLayer: 0, detuneCents: 4 },
+  duet: { vibratoHz: 5.2, vibratoCents: 18, sourceGain: 0.58, formantQ: 7, octaveLayer: 0.32, detuneCents: -7 },
   choir: { vibratoHz: 4.8, vibratoCents: 14, sourceGain: 0.58, formantQ: 5, octaveLayer: 0.5, detuneCents: 9 },
 };
 
