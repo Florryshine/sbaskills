@@ -88,7 +88,9 @@ export async function POST(req: NextRequest) {
         supabase.from('music_render_jobs').select('id').eq('generated_audio_storage_path', track.storage_path).limit(1).maybeSingle(),
       ]);
       if (mediaError || generatedError) return NextResponse.json({ error: mediaError?.message || generatedError?.message }, { status: 500 });
-      if (!media && !generated) return NextResponse.json({ error: 'A selected SBA audio source could not be verified.' }, { status: 404 });
+      const sourceExists = track.bucket === 'lesson-videos' ? Boolean(media)
+        : track.bucket === 'music-studio-media' ? Boolean(generated) : false;
+      if (!sourceExists) return NextResponse.json({ error: 'The selected audio source does not belong to the requested SBA storage bucket.' }, { status: 404 });
     }
   }
 
