@@ -213,7 +213,7 @@ export async function POST(req: NextRequest) {
         durationSec: durationSec as 30 | 45 | 60 | 90,
         seedMelody,
         vocalMode,
-        vocalStyle: vocalStyle as 'bright' | 'warm' | 'choir',
+        vocalStyle: vocalStyle as 'bright' | 'warm' | 'duet' | 'choir',
         seedArrangement,
       },
     });
@@ -252,7 +252,7 @@ function brainToSpec(
     durationSec: number;
     seedMelody: number;
     vocalMode: 'synth' | 'tts';
-    vocalStyle: 'bright' | 'warm' | 'choir';
+    vocalStyle: 'bright' | 'warm' | 'duet' | 'choir';
     seedArrangement: number;
     fallbackGenre?: string;
     fallbackMood?: string;
