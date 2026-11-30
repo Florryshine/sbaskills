@@ -24,6 +24,25 @@ export interface MixResult {
   ttsError?: string;
 }
 
+function transposeTimeline(timeline: Timeline, semitones: number): Timeline {
+  return {
+    ...timeline,
+    sections: timeline.sections.map((section) => ({
+      ...section,
+      lines: section.lines.map((line) => ({
+        ...line,
+        words: line.words.map((word) => ({
+          ...word,
+          syllables: word.syllables.map((syllable) => ({
+            ...syllable,
+            midi: Math.max(40, Math.min(88, syllable.midi + semitones)),
+          })),
+        })),
+      })),
+    })),
+  };
+}
+
 export async function renderSong(
   spec: SongSpec,
   timeline: Timeline,
@@ -130,6 +149,24 @@ export async function renderSong(
         }
         if (tts.coverage < 0.98) {
           ttsError = `${Math.round((1 - tts.coverage) * 100)}% of syllables came from the synth fallback voice`;
+        }
+
+        // Reuse the same configured voice bank for pitch-shifted harmony parts.
+        // This is layered harmony, not voice cloning or a separate singer model.
+        const harmonyIntervals = spec.vocal.style === 'duet' ? [7]
+          : spec.vocal.style === 'choir' ? [7, -12] : [];
+        for (const interval of harmonyIntervals) {
+          const harmonyOut = ctx.createGain();
+          harmonyOut.gain.value = spec.vocal.style === 'choir' ? 0.24 : 0.32;
+          harmonyOut.connect(vocalBus);
+          harmonyOut.connect(vocalDelayTap).connect(delaySend);
+          harmonyOut.connect(vocalVerbTap).connect(reverbSend);
+          try {
+            await singViaTts(ctx, harmonyOut, transposeTimeline(timeline, interval), provider);
+          } catch (harmonyError) {
+            ttsError = [ttsError, 'A harmony layer could not be rendered'].filter(Boolean).join('; ');
+            console.warn('[music-studio] harmony layer skipped', harmonyError);
+          }
         }
       } else if (tts.scheduled > 0) {
         ttsError = `The voice engine returned only ${tts.scheduled}/${tts.total} syllables; using the built-in synth singer for consistency`;
