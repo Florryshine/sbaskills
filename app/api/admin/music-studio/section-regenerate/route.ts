@@ -19,8 +19,8 @@ function extractLines(raw: string): Array<{ text: string }> | null {
     const parsed = JSON.parse(cleaned.slice(start, end + 1));
     if (!Array.isArray(parsed.lines)) return null;
     return parsed.lines
-      .filter((line: unknown) => isRecord(line) && typeof line.text === 'string')
-      .map((line: { text: string }) => ({ text: line.text.trim().slice(0, 180) }));
+      .filter((line: unknown): line is { text: string } => isRecord(line) && typeof line.text === 'string')
+      .map((line) => ({ text: line.text.trim().slice(0, 180) }));
   } catch {
     return null;
   }
