@@ -978,7 +978,7 @@ export default function StudioPage() {
               </DialogTrigger>
               <DialogContent className="bg-white border-[#C8DDF5] text-[#12345B] max-w-lg">
                 <DialogHeader>
-                  <DialogTitle>Phase 4 — engine self-test</DialogTitle>
+                  <DialogTitle>Engine self-test</DialogTitle>
                   <DialogDescription className="text-[#526B89]">
                     Mitosis · Periodic table · Newton&apos;s laws · Heart circulation · Classification mnemonic
                   </DialogDescription>
