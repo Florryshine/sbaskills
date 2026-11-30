@@ -45,6 +45,9 @@ export async function POST(req: NextRequest) {
   if (!spec || typeof spec.topic !== 'string' || !Array.isArray(spec.sections) || !sectionId) {
     return NextResponse.json({ error: 'A valid song and section are required.' }, { status: 400 });
   }
+  if (spec.sections.length > 20 || JSON.stringify(spec).length > 30000) {
+    return NextResponse.json({ error: 'The song specification is too large to regenerate safely.' }, { status: 413 });
+  }
   const section = spec.sections.find((item) => item.id === sectionId);
   if (!section || !Array.isArray(section.lines) || section.lines.length < 1 || section.lines.length > 12) {
     return NextResponse.json({ error: 'This section cannot be regenerated.' }, { status: 404 });
