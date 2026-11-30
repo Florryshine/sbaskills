@@ -31,10 +31,10 @@ class AudioProductionTests(unittest.TestCase):
         audio, sr, meta = worker.process_track(
             self.source, stem,
             {"bpm": 100, "gain_db": 0, "offset_ms": 0, "pan": 0},
-            120,
+            115,
         )
-        self.assertAlmostEqual(meta["tempo_ratio"], 1.2, places=3)
-        self.assertLess(audio.shape[-1] / sr, 3.7)
+        self.assertAlmostEqual(meta["tempo_ratio"], 1.15, places=3)
+        self.assertLess(audio.shape[-1] / sr, 3.6)
         self.assertTrue(stem.exists())
 
     def test_manual_pitch_shift_and_gain_are_recorded(self):
@@ -69,7 +69,7 @@ class AudioProductionTests(unittest.TestCase):
 
     def test_unapproved_bucket_is_rejected_before_network_access(self):
         with patch.object(worker.HTTP, "get") as get:
-            with self.assertRaisesRegex(ValueError, "approved SBA music buckets"):
+            with self.assertRaisesRegex(ValueError, "approved SBA music bucket"):
                 worker.download_track({"bucket": "external", "storage_path": "x.mp3"}, self.root / "x")
             get.assert_not_called()
 
