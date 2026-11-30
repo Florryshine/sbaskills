@@ -166,7 +166,6 @@ const CartoonScene: React.FC<{
               marginLeft: -200 * charScale,
               width: 400 * charScale,
               height: 660 * charScale,
-              marginLeft: -200 * charScale,
               marginTop: -620 * charScale,
               transform: `scale(${0.6 + 0.4 * enter})`,
               transformOrigin: "50% 100%",
