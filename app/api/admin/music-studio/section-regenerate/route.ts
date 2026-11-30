@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
   const sourceLines = section.lines.map((line, index) => ({
     line: index + 1,
     current_lyric: line.text,
-    verified_fact_to_preserve: line.fact || null,
+    fact_note_to_preserve: line.fact || null,
   }));
   const prompt = [
     'Rewrite only the selected song section for Shiney Brain Academy.',
