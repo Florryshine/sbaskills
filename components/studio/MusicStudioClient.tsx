@@ -35,6 +35,8 @@ import StagePlayer from '@/components/studio/StagePlayer';
 import LyricsEditor from '@/components/studio/LyricsEditor';
 import SelfTestPanel from '@/components/studio/SelfTestPanel';
 import BeatLibrary from '@/components/studio/BeatLibrary';
+import AudioProductionPanel from '@/components/studio/AudioProductionPanel';
+import AdvancedArrangementPanel from '@/components/studio/AdvancedArrangementPanel';
 import { createBrowserClient } from '@/lib/supabase';
 import {
   DEFAULT_SETTINGS, type AspectId, type BackgroundId, type GenreId, type MoodId,
@@ -720,6 +722,7 @@ export default function StudioPage() {
                   <SelectContent className="bg-white border-[#C8DDF5] text-[#12345B]">
                     <SelectItem value="bright">Bright</SelectItem>
                     <SelectItem value="warm">Warm</SelectItem>
+                    <SelectItem value="duet">Duet (layered harmony)</SelectItem>
                     <SelectItem value="choir">Choir</SelectItem>
                   </SelectContent>
                 </Select>
@@ -933,12 +936,14 @@ export default function StudioPage() {
                 </div>
               )}
             </div>
+            <AudioProductionPanel contentAssetId={currentScriptId} title={rawSpec?.title || topic} topic={topic} />
           </section>
 
           {/* ============ RIGHT: lyrics & notes ============ */}
           <section aria-label="Lyrics and notes" className="space-y-4">
             <LyricsEditor spec={rawSpec} provider={provider} factChecked={factChecked}
               onChange={(s) => setRawSpec(s)} />
+            <AdvancedArrangementPanel spec={rawSpec} onChange={setRawSpec} />
             {creativeNotes && (
               <div className="rounded-xl border border-[#D8E6F5] bg-white p-3">
                 <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-[#0B5BC1]">AI creative notes</p>
@@ -973,7 +978,7 @@ export default function StudioPage() {
               </DialogTrigger>
               <DialogContent className="bg-white border-[#C8DDF5] text-[#12345B] max-w-lg">
                 <DialogHeader>
-                  <DialogTitle>Phase 4 — engine self-test</DialogTitle>
+                  <DialogTitle>Engine self-test</DialogTitle>
                   <DialogDescription className="text-[#526B89]">
                     Mitosis · Periodic table · Newton&apos;s laws · Heart circulation · Classification mnemonic
                   </DialogDescription>
