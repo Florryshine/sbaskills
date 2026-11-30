@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import type { Density, SongSpec } from '@/lib/studio/types';
 
 const DENSITIES: Array<{ value: Density; label: string }> = [
-  { value: 'silence', label: 'Break / silence' },
+  { value: 'silence', label: 'No instrumental backing' },
   { value: 'low', label: 'Soft' },
   { value: 'mid', label: 'Medium groove' },
   { value: 'full', label: 'Full energy' },
