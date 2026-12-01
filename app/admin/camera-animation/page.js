@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DEFAULT_CAMERA_KEYFRAMES, sampleCameraPose } from '@/lib/camera-animation/timeline';
 
 const DURATION = 20;
 const SHOT_SECONDS = 4;
@@ -20,24 +21,14 @@ const cross = (a, b) => vec(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * 
 const norm = (a) => { const m = Math.hypot(a.x, a.y, a.z) || 1; return vec(a.x / m, a.y / m, a.z / m); };
 
 function makeCamera(seconds, width, height, orbitStrength = 1) {
-  const shot = Math.floor(seconds / SHOT_SECONDS);
-  const local = smooth((seconds % SHOT_SECONDS) / SHOT_SECONDS);
-  const angles = [-0.18, 0.72, 1.28, -0.82, 0.08];
-  const from = angles[shot % angles.length];
-  const to = angles[(shot + 1) % angles.length];
-  const angle = mix(from, to, local) * orbitStrength;
-  const nextShot = (shot + 1) % angles.length;
-  const radiusFor = (index) => index % 3 === 1 ? 5.4 : 7.1;
-  const heightFor = (index) => index % 3 === 2 ? 3.1 : 2.45;
-  const focalFor = (index) => Math.min(width, height) * (index % 3 === 1 ? 1.35 : 1.02);
-  const radius = mix(radiusFor(shot), radiusFor(nextShot), local);
-  const cameraY = mix(heightFor(shot), heightFor(nextShot), local);
-  const camera = vec(Math.sin(angle) * radius, cameraY, Math.cos(angle) * radius);
+  const pose = sampleCameraPose(seconds);
+  const angle = pose.angle * orbitStrength;
+  const camera = vec(Math.sin(angle) * pose.radius, pose.height, Math.cos(angle) * pose.radius);
   const target = vec(0, 1.25, 0);
   const forward = norm(sub(target, camera));
   const right = norm(cross(forward, vec(0, 1, 0)));
   const up = norm(cross(right, forward));
-  const focal = mix(focalFor(shot), focalFor(nextShot), local);
+  const focal = Math.min(width, height) * pose.focal;
   return (p) => {
     const rel = sub(p, camera);
     const depth = dot(rel, forward);
@@ -45,7 +36,6 @@ function makeCamera(seconds, width, height, orbitStrength = 1) {
     return { x: width / 2 + (dot(rel, right) * focal) / depth, y: height * 0.53 - (dot(rel, up) * focal) / depth, scale: focal / depth, depth };
   };
 }
-
 function drawScene(canvas, seconds, environment, orbitStrength) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -141,7 +131,7 @@ function drawScene(canvas, seconds, environment, orbitStrength) {
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 19px system-ui'; ctx.fillText('SHINEY BRAIN ACADEMY', 43, h - 45);
   ctx.fillStyle = theme.accent; ctx.fillRect(26, h - 80, 5, 56);
   ctx.fillStyle = 'rgba(20,30,45,.62)'; ctx.font = '13px system-ui';
-  const shotNames = ['Wide establishing shot','Three-quarter orbit','High-angle classroom view','Side profile shot','Return to hero angle'];
+  const shotNames = DEFAULT_CAMERA_KEYFRAMES.slice(0, 5).map((shot) => shot.label);
   ctx.fillText(shotNames[Math.floor(seconds / SHOT_SECONDS) % shotNames.length], w - 260, h - 28);
 }
 
@@ -272,7 +262,7 @@ export default function CameraAnimationStudioPage() {
             {['Wide','3/4 orbit','High angle','Side view','Hero'].map((shot, i) => <div key={shot} className={`rounded-xl border p-3 text-center ${Math.floor(elapsed / 4) === i ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-slate-50'}`}><div className="text-xs font-black text-blue-700">0{i * 4}–{(i + 1) * 4}s</div><div className="mt-1 text-xs font-semibold text-slate-700">{shot}</div></div>)}
           </div>
           <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${elapsed / DURATION * 100}%` }} /></div>
-          <p className="mt-3 text-xs leading-5 text-slate-500">Camera keyframes are interpolated continuously. The teacher is a reusable procedural character; no generated character asset is required for this first test.</p>
+          <p className="mt-3 text-xs leading-5 text-slate-500">Camera positions, orbit radius, height and focal scale are sampled from a reusable, validated keyframe timeline. The teacher remains independent of camera movement.</p>
         </div>
       </section>
 
