@@ -75,8 +75,9 @@ const CartoonScene: React.FC<{
   W: number; H: number;
   index: number;
   subtitles: boolean;
+  audio?: CartoonProjectProps["audio"];
   isLast: boolean;
-}> = ({ scene, dnas, narration, W, H, index, subtitles, isLast }) => {
+}> = ({ scene, dnas, narration, W, H, index, subtitles, audio, isLast }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -299,6 +300,7 @@ export const CartoonVideo: React.FC<CartoonProjectProps> = (props) => {
               H={H}
               index={i}
               subtitles={props.subtitles ?? false}
+              audio={audio}
               isLast={i === spec.scenes.length - 1}
             />
           </Sequence>
