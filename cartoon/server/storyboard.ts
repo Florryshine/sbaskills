@@ -92,7 +92,8 @@ STORY RULES:
 - Narration: warm, playful Nigerian-friendly English, approximately ${wordsPerScene} words per scene. For longer videos, expand the mechanism, examples and implications without filler or repetition. One clear idea per scene.
 - 1-3 characters per scene. Available preset characters: ${presets}. Give them actions and expressions that match the story (examples: hook=wave+excited, journey=run+surprised, recap=point+proud, ending=cheer+happy).
 - onScreenText: optional short spoken-style text shown in a speech bubble above ONE speaking character (max 6 words). Omit for most scenes.
-- choreography: add 1-3 timed beats only when the action changes during a scene. Each beat is seconds from scene start and includes ref, action, expression, x and y. Keep beats in chronological order; use them to make a character walk to a prop, turn, point, react or celebrate.\n- sound effects: add 0-2 sparse cues only when a visible event deserves sound (prop appears, reveal, movement or transition). Use type pop, whoosh, riser, tick, shimmer, impact, glitch or alarm; include at (seconds from scene start) and strength 0.1-0.7.
+- choreography: add 1-3 timed beats only when the action changes during a scene. Each beat is seconds from scene start and includes ref, action, expression, x and y. Keep beats in chronological order; use them to make a character walk to a prop, turn, point, react or celebrate.
+- sound effects: add 0-2 sparse cues only when a visible event deserves sound (prop appears, reveal, movement or transition). Use type pop, whoosh, riser, tick, shimmer, impact, glitch or alarm; include at (seconds from scene start) and strength 0.1-0.7.
 - Choose visualConcept from exactly: ${VISUAL_CONCEPTS.map((c) => `${c} = ${CONCEPT_HINTS[c]}`).join("; ")}.
 - props: 0-3 per scene from exactly: ${PROP_KINDS.join(", ")}. Use props that support the lesson (heart for circulation, leaf for photosynthesis, flask/molecule for chemistry; bed for sleep/health, computer for technology, vehicle for transport, table/plate for food). Do NOT use chair unless a character sits (the engine places chairs automatically).
 - camera: one of none, zoom-in, zoom-out, pan-left, pan-right. transition: one of fade, slide, wipe, iris.
@@ -112,7 +113,8 @@ OUTPUT: ONLY raw JSON exactly in this shape (no markdown, no comments):
     "visualConcept": "park", "layout": "focus-center|focus-left|focus-right|split|journey|diagram",
     "cast": [{ "ref": "a", "action": "wave", "expression": "excited", "x": 500, "y": 810, "scale": 1.1, "speaking": true }],
     "props": [{ "kind": "book", "x": 250, "y": 700, "scale": 0.8, "popAt": 0 }],
-    "beats": [{ "at": 2, "ref": "a", "action": "walk", "expression": "curious", "x": 620, "y": 810 }],\n    "sfx": [{ "type": "pop", "at": 1.2, "strength": 0.35 }],
+    "beats": [{ "at": 2, "ref": "a", "action": "walk", "expression": "curious", "x": 620, "y": 810 }],
+    "sfx": [{ "type": "pop", "at": 1.2, "strength": 0.35 }],
     "camera": "zoom-in", "transition": "fade", "onScreenText": "Hi friends!"
   }, ... ${sceneCount} scenes total]
 }
@@ -186,7 +188,12 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
       })
       .filter(Boolean) as SceneBeat[];
     beats.sort((a, b) => a.at - b.at);
-    const sfxKinds = ["pop", "whoosh", "riser", "tick", "shimmer", "impact", "glitch", "alarm"] as const;\n    const sfx: SceneSfxCue[] = (Array.isArray(sc.sfx) ? sc.sfx : []).slice(0, 2).map((cue) => {\n      const item = (cue || {}) as Record<string, unknown>;\n      return { type: pick(item.type, sfxKinds, "pop"), at: clamp(num(item.at, 0), 0, 300), strength: clamp(num(item.strength, 0.35), 0.1, 0.7) };\n    });\n    const propsIn = Array.isArray(sc.props) ? sc.props : [];
+    const sfxKinds = ["pop", "whoosh", "riser", "tick", "shimmer", "impact", "glitch", "alarm"] as const;
+    const sfx: SceneSfxCue[] = (Array.isArray(sc.sfx) ? sc.sfx : []).slice(0, 2).map((cue) => {
+      const item = (cue || {}) as Record<string, unknown>;
+      return { type: pick(item.type, sfxKinds, "pop"), at: clamp(num(item.at, 0), 0, 300), strength: clamp(num(item.strength, 0.35), 0.1, 0.7) };
+    });
+    const propsIn = Array.isArray(sc.props) ? sc.props : [];
     const props = propsIn.slice(0, 3).map((p, propIndex) => {
       const pp = (p || {}) as Record<string, unknown>;
       const defaults = defaultPropPosition(layout, propIndex, Math.min(3, propsIn.length));
