@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_CHARACTER_CUES, sampleCharacterPose } from '../../../lib/camera-animation/character-animation';
+import StoryDirector from './components/story-director';
 
 const DURATION = 20;
 const SHOT_SECONDS = 4;
@@ -107,7 +108,8 @@ function drawScene(canvas, seconds, environment, orbitStrength, cues = DEFAULT_C
   [vec(-1.85,0,1.25),vec(1.85,0,1.25),vec(-1.85,0,1.95),vec(1.85,0,1.95)].forEach((p) => line3(p,vec(p.x,.92,p.z),'#64452f',7));
 
   // Reusable stylised 3D teacher assembled from projected ellipsoids and articulated limbs.
-  const pose = sampleCharacterPose(seconds, cues, { duration: DURATION });
+  const poseDuration = Math.max(DURATION, ...cues.map((cue) => Number(cue?.end) || 0));
+  const pose = sampleCharacterPose(seconds, cues, { duration: poseDuration });
   const idle = pose.breath;
   const gesture = pose.armRight * .48;
   const leftGesture = pose.armLeft * .48;
@@ -165,6 +167,8 @@ export default function CameraAnimationStudioPage() {
   const [cuesText, setCuesText] = useState(JSON.stringify(DEFAULT_CHARACTER_CUES, null, 2));
   const [narrationUrl, setNarrationUrl] = useState('');
   const [narrationName, setNarrationName] = useState('');
+  const [narrationDuration, setNarrationDuration] = useState(0);
+  const [storyDuration, setStoryDuration] = useState(DURATION);
   const audioRef = useRef(null);
   const [message, setMessage] = useState('Ready to preview. Camera direction changes every 4 seconds.');
 
@@ -188,7 +192,7 @@ export default function CameraAnimationStudioPage() {
     startRef.current = performance.now() - elapsed * 1000;
     const tick = (now) => {
       const audio = audioRef.current;
-      const duration = narrationUrl && audio && Number.isFinite(audio.duration) ? audio.duration : DURATION;
+      const duration = narrationUrl && audio && Number.isFinite(audio.duration) ? audio.duration : storyDuration;
       const next = Math.min(duration, narrationUrl && audio ? audio.currentTime : (now - startRef.current) / 1000);
       paint(next); setElapsed(next);
       if (next >= duration || (narrationUrl && audio?.ended)) {
@@ -198,7 +202,7 @@ export default function CameraAnimationStudioPage() {
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [playing, paint, narrationUrl]);
+  }, [playing, paint, narrationUrl, storyDuration]);
 
   useEffect(() => {
     const onResize = () => paint(elapsed);
@@ -293,7 +297,14 @@ export default function CameraAnimationStudioPage() {
         </div>
       </section>
 
-      <audio ref={audioRef} src={narrationUrl || undefined} preload="metadata" className="hidden" />
+      <audio ref={audioRef} src={narrationUrl || undefined} preload="metadata" className="hidden" onLoadedMetadata={(event) => setNarrationDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)} />
+      <StoryDirector narrationDuration={narrationDuration} onPlanGenerated={(plan) => {
+        setCuesText(JSON.stringify(plan.characterCues, null, 2));
+        setStoryDuration(Number(plan.durationSeconds) || DURATION);
+        setElapsed(0);
+        setMessage('Storyboard applied. Character cues now follow the generated scene timing. Review the scene plan before rendering.');
+      }} />
+
       <section className="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="font-black text-slate-900">Scene controls</h2>
@@ -326,7 +337,8 @@ export default function CameraAnimationStudioPage() {
             setNarrationUrl(URL.createObjectURL(file));
             setNarrationName(file.name);
             setElapsed(0);
-            setMessage('Narration loaded. Preview or record to synchronize the character.');
+            setNarrationDuration(0);
+            setMessage('Narration loaded. Its duration will be read before generating the storyboard.');
           }} />
           {narrationName ? <p className="mt-2 text-xs font-semibold text-emerald-700">Loaded: {narrationName}</p> : <p className="mt-2 text-xs text-slate-500">No narration loaded. The built-in 20-second demo clock will be used.</p>}
         </div>
