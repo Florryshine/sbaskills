@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_CAMERA_KEYFRAMES, sampleCameraPose } from '@/lib/camera-animation/timeline';
+import { getLocalAnimationAsset, listLocalAnimationAssets, saveLocalAnimationAsset } from '@/lib/camera-animation/asset-store';
 
 const DURATION = 20;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -115,6 +116,23 @@ export default function CameraAnimation3DStudio() {
   const [characterName, setCharacterName] = useState('Built-in SBA teacher');
   const [environmentName, setEnvironmentName] = useState('Built-in classroom');
   const [characterReady, setCharacterReady] = useState(false);
+  const [characterAssets, setCharacterAssets] = useState([]);
+  const [environmentAssets, setEnvironmentAssets] = useState([]);
+
+  const refreshAssetLists = useCallback(async () => {
+    try {
+      const [characters, environments] = await Promise.all([
+        listLocalAnimationAssets('character'),
+        listLocalAnimationAssets('environment'),
+      ]);
+      setCharacterAssets(characters);
+      setEnvironmentAssets(environments);
+    } catch (error) {
+      console.warn('SBA local asset library is unavailable:', error);
+    }
+  }, []);
+
+  useEffect(() => { refreshAssetLists(); }, [refreshAssetLists]);
 
   const rememberUrl = (file) => {
     const url = URL.createObjectURL(file);
@@ -265,7 +283,7 @@ export default function CameraAnimation3DStudio() {
     };
   }, []);
 
-  const loadCharacter = useCallback(async (file) => {
+  const loadCharacter = useCallback(async (file, persist = true) => {
     const runtime = runtimeRef.current;
     if (!runtime || !file) return;
     if (!file.name.toLowerCase().endsWith('.glb')) {
@@ -305,14 +323,24 @@ export default function CameraAnimation3DStudio() {
       if (runtime.mixer) runtime.mixer.clipAction(gltf.animations[0]).play();
       setCharacterName(file.name);
       setCharacterReady(true);
-      setStatus(gltf.animations?.length ? '3D character loaded with its first embedded animation.' : '3D character loaded. Camera direction works; add a rigged model with idle/blink clips for more natural movement.');
+      let savedNote = '';
+      if (persist) {
+        try {
+          await saveLocalAnimationAsset({ kind: 'character', name: file.name, blob: file });
+          await refreshAssetLists();
+          savedNote = ' Saved in this browser’s SBA character library.';
+        } catch (storageError) {
+          console.warn('Could not save character to local library:', storageError);
+        }
+      }
+      setStatus((gltf.animations?.length ? '3D character loaded with its first embedded animation.' : '3D character loaded. Camera direction works; add a rigged model with idle/blink clips for more natural movement.') + savedNote);
     } catch (error) {
       console.error('Character GLB load failed:', error);
       setStatus('Character could not be loaded. Check that the GLB is valid and contains its resources.');
     }
-  }, []);
+  }, [refreshAssetLists]);
 
-  const loadEnvironment = useCallback(async (file) => {
+  const loadEnvironment = useCallback(async (file, persist = true) => {
     const runtime = runtimeRef.current;
     if (!runtime || !file) return;
     if (!file.name.toLowerCase().endsWith('.glb')) {
@@ -340,12 +368,34 @@ export default function CameraAnimation3DStudio() {
       runtime.environmentRoot = model;
       runtime.scene.add(model);
       setEnvironmentName(file.name);
-      setStatus('3D environment loaded. Adjust the model origin/scale in your source file if the framing is not ideal.');
+      let savedNote = '';
+      if (persist) {
+        try {
+          await saveLocalAnimationAsset({ kind: 'environment', name: file.name, blob: file });
+          await refreshAssetLists();
+          savedNote = ' Saved in this browser’s SBA environment library.';
+        } catch (storageError) {
+          console.warn('Could not save environment to local library:', storageError);
+        }
+      }
+      setStatus('3D environment loaded. Adjust the model origin/scale in your source file if the framing is not ideal.' + savedNote);
     } catch (error) {
       console.error('Environment GLB load failed:', error);
       setStatus('Environment could not be loaded. Check that the GLB is valid and contains its resources.');
     }
-  }, []);
+  }, [refreshAssetLists]);
+
+  const useSavedAsset = async (id, kind) => {
+    try {
+      const saved = await getLocalAnimationAsset(id);
+      if (!saved) { setStatus('That saved asset is no longer available in this browser.'); return; }
+      const file = new File([saved.blob], saved.name, { type: saved.mimeType || 'model/gltf-binary' });
+      if (kind === 'character') await loadCharacter(file, false);
+      else await loadEnvironment(file, false);
+    } catch (error) {
+      setStatus('Could not reopen this saved asset. Browser storage may have been cleared.');
+    }
+  };
 
   const loadBackground = useCallback((file) => {
     const runtime = runtimeRef.current;
@@ -473,7 +523,8 @@ export default function CameraAnimation3DStudio() {
           <label className="mt-4 flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-blue-200 bg-blue-50 p-5 text-center text-sm font-bold text-blue-900 hover:bg-blue-100">
             <span>＋ Load a 3D character (.glb)<input type="file" accept=".glb,model/gltf-binary" className="sr-only" onChange={(event) => loadCharacter(event.target.files?.[0])} /></span>
           </label>
-          <p className="mt-2 text-xs leading-5 text-slate-500">Self-contained GLB files load directly from your device. Rigged models can play their first embedded animation. Built-in SBA teacher remains available as a fallback.</p>
+          {characterAssets.length > 0 && <select aria-label="Saved characters" defaultValue="" onChange={(event) => event.target.value && useSavedAsset(event.target.value, 'character')} className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Open a saved character from this browser…</option>{characterAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select>}
+          <p className="mt-2 text-xs leading-5 text-slate-500">Self-contained GLB files load directly from your device and are saved in this browser’s local SBA library for reuse. Rigged models can play their first embedded animation.</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="font-black text-slate-900">Environment library</h2>
@@ -484,7 +535,8 @@ export default function CameraAnimation3DStudio() {
           <label className="mt-3 flex cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-sm font-bold text-slate-700 hover:bg-slate-100">
             <span>＋ Or use a background image<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => loadBackground(event.target.files?.[0])} /></span>
           </label>
-          <p className="mt-2 text-xs leading-5 text-slate-500">Use GLB for real 3D sets. A JPG, PNG or WebP can be used as a simple backdrop. Files are processed in-browser and are not uploaded.</p>
+          {environmentAssets.length > 0 && <select aria-label="Saved environments" defaultValue="" onChange={(event) => event.target.value && useSavedAsset(event.target.value, 'environment')} className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Open a saved environment from this browser…</option>{environmentAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select>}
+          <p className="mt-2 text-xs leading-5 text-slate-500">Use GLB for real 3D sets. A JPG, PNG or WebP can be used as a simple backdrop. GLB files are saved locally in this browser for reuse, not uploaded to a third party.</p>
         </div>
       </section>
 
@@ -501,7 +553,7 @@ export default function CameraAnimation3DStudio() {
           <h2 className="font-black text-slate-900">Rendering and privacy</h2>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
             <li>• Three.js and GLTFLoader run locally in the SBASkills page.</li>
-            <li>• Character and environment files stay in the browser; no upload or external generation API.</li>
+            <li>• Character and environment files are saved in this browser’s IndexedDB library; no cloud upload or external generation API.</li>
             <li>• Camera movement is deterministic and driven by the SBA keyframe timeline.</li>
             <li>• Video capture uses the browser MediaRecorder and downloads WebM.</li>
             <li>• Imported rigged models can use embedded animation clips; custom facial and gesture controls are a later stage.</li>
