@@ -18,7 +18,7 @@ const VIDEO_CAPABLE_PLATFORMS = ['facebook', 'instagram', 'telegram', 'linkedin'
 // so char limits and existing platform filters still work, marked via an
 // asset_type prefix instead. This list is only for the generation picker;
 // PLATFORMS above stays the real filter-tab / content_assets.platform list.
-const GENERATE_PLATFORMS = [...PLATFORMS, 'founder'];
+const GENERATE_PLATFORMS = [...PLATFORMS, 'blog', 'founder'];
 
 const VOICE_MODES = [
   { value: 'founder', label: 'Founder' },
@@ -92,6 +92,7 @@ export default function SocialEnginePage() {
   const [editError, setEditError] = useState(null);
   const [voiceMode, setVoiceMode] = useState('founder');
   const [founderContext, setFounderContext] = useState('');
+  const [blogContext, setBlogContext] = useState('');
   const [bgBusyId, setBgBusyId] = useState(null);
   const [bgError, setBgError] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
@@ -239,23 +240,42 @@ export default function SocialEnginePage() {
     setError(null);
     setLastResults(null);
     try {
-      const res = await fetch('/api/content-factory/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          knowledgeAssetId: selectedAssetId,
-          platforms: selectedPlatforms.length > 0 ? selectedPlatforms : undefined,
-          ...(selectedPlatforms.includes('founder') ? { voiceMode, founderContext } : {}),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Generation failed');
-      // runContentFactory() never throws for a failed carousel/hero-image
-      // attach — it records it in results.succeeded[].mediaErrors instead,
-      // by design, so one bad image doesn't block the whole draft. But
-      // nothing was ever surfacing that here, so a draft could come back
-      // with real text and silently no media, with no visible reason why.
-      setLastResults(data.results || null);
+      const results = { succeeded: [], failed: [] };
+      const wantsBlog = selectedPlatforms.includes('blog');
+      // No selection retains the established behaviour: generate every social
+      // platform. Selecting Blog alone creates only a blog draft.
+      const socialPlatforms = selectedPlatforms.length === 0
+        ? undefined
+        : selectedPlatforms.filter((p) => p !== 'blog');
+
+      if (selectedPlatforms.length === 0 || socialPlatforms.length > 0) {
+        const res = await fetch('/api/content-factory/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            knowledgeAssetId: selectedAssetId,
+            platforms: socialPlatforms?.length ? socialPlatforms : undefined,
+            ...(selectedPlatforms.includes('founder') ? { founder: { voiceMode, founderContext } } : {}),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Social generation failed');
+        results.succeeded.push(...(data.results?.succeeded || []));
+        results.failed.push(...(data.results?.failed || []));
+      }
+
+      if (wantsBlog) {
+        const res = await fetch('/api/engines/blog', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ knowledgeAssetId: selectedAssetId, editorialBrief: blogContext }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Blog article generation failed');
+        results.succeeded.push({ platform: 'blog', count: 1, title: data.title, draftId: data.draftId });
+      }
+
+      setLastResults(results);
       await loadDrafts();
     } catch (e) {
       setError(e.message);
@@ -431,14 +451,28 @@ export default function SocialEnginePage() {
                   : 'text-gray-600 border-gray-300 hover:bg-gray-50'
               }`}
             >
-              {p === 'founder' ? 'Founder Post' : p}
+              {p === 'founder' ? 'Founder Post' : p === 'blog' ? 'Blog Article' : p}
             </button>
           ))}
         </div>
         <p className="text-xs text-gray-400 mt-2">
-          Leave all unchecked to generate every platform (Founder Post is opt-in only, never included by default).
+          Leave all unchecked to generate every social platform. Blog Article is opt-in; selecting it alone generates only a blog draft.
         </p>
 
+        {selectedPlatforms.includes('blog') && (
+          <div className="mt-3 bg-emerald-50 border border-emerald-100 rounded-xl p-3 space-y-2">
+            <label className="block text-xs font-bold text-emerald-800">Article direction (optional)</label>
+            <textarea
+              value={blogContext}
+              onChange={(e) => setBlogContext(e.target.value)}
+              placeholder="What should this article achieve? e.g. Target students searching for the 2027 JAMB novel, explain what is verified vs reported, warn against fake summaries, and guide readers to join SBA. Keep the article factual and do not present unconfirmed claims as official."
+              rows={4}
+              maxLength={5000}
+              className="w-full text-sm border border-emerald-200 rounded-lg p-2 font-sans"
+            />
+            <p className="text-xs text-emerald-700">Guide the article purpose, angle, audience and call-to-action. The Knowledge Asset remains the factual source.</p>
+          </div>
+        )}
         {selectedPlatforms.includes('founder') && (
           <div className="mt-3 bg-indigo-50 border border-indigo-100 rounded-xl p-3 space-y-2">
             <div className="flex flex-wrap gap-2 items-center">
@@ -475,6 +509,7 @@ export default function SocialEnginePage() {
               <div key={r.platform} className="text-xs bg-gray-50 border rounded-lg px-3 py-2">
                 <span className="font-semibold text-green-700">✓ {r.platform}</span>
                 <span className="text-gray-500"> — {r.count} row(s) created</span>
+                {r.title && <span className="ml-2 text-gray-600">“{r.title}” · <a href="/admin/blog-drafts" className="text-brand-blue underline">Review blog drafts</a></span>}
                 {r.mediaErrors?.length > 0 && (
                   <div className="mt-1 text-red-600">
                     ⚠ Media failed to attach: {r.mediaErrors.map((m) => m.error).join('; ')}
