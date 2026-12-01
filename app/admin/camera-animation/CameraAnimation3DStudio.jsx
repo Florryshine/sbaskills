@@ -1,0 +1,504 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { DEFAULT_CAMERA_KEYFRAMES, sampleCameraPose } from '@/lib/camera-animation/timeline';
+
+const DURATION = 20;
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+function disposeObject(root) {
+  if (!root) return;
+  root.traverse?.((node) => {
+    node.geometry?.dispose?.();
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    materials.filter(Boolean).forEach((material) => {
+      Object.values(material).forEach((value) => {
+        if (value && value.isTexture) value.dispose();
+      });
+      material.dispose?.();
+    });
+  });
+}
+
+function makeFallbackTeacher(THREE) {
+  const group = new THREE.Group();
+  const material = (color, roughness = 0.78) => new THREE.MeshStandardMaterial({ color, roughness });
+  const skin = material('#986044');
+  const shirt = material('#f1f4f7');
+  const trousers = material('#263b58');
+  const dark = material('#20242c');
+  const white = material('#ffffff');
+  const eye = material('#16191e');
+  const mouth = material('#5d2928');
+  const makeMesh = (geometry, mat, position, parent = group) => {
+    const mesh = new THREE.Mesh(geometry, mat);
+    mesh.position.set(...position);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+  makeMesh(new THREE.CapsuleGeometry(0.23, 0.48, 5, 10), shirt, [0, 1.48, 0]);
+  makeMesh(new THREE.CylinderGeometry(0.12, 0.13, 0.2, 16), skin, [0, 1.86, 0]);
+  makeMesh(new THREE.SphereGeometry(0.32, 24, 18), skin, [0, 2.2, 0]);
+  makeMesh(new THREE.SphereGeometry(0.33, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), dark, [0, 2.31, -0.025]);
+  makeMesh(new THREE.SphereGeometry(0.035, 12, 10), white, [-0.115, 2.22, 0.286]);
+  makeMesh(new THREE.SphereGeometry(0.035, 12, 10), white, [0.115, 2.22, 0.286]);
+  makeMesh(new THREE.SphereGeometry(0.017, 10, 8), eye, [-0.115, 2.22, 0.315]);
+  makeMesh(new THREE.SphereGeometry(0.017, 10, 8), eye, [0.115, 2.22, 0.315]);
+  makeMesh(new THREE.BoxGeometry(0.12, 0.025, 0.018), mouth, [0, 2.045, 0.306]);
+  makeMesh(new THREE.CapsuleGeometry(0.105, 0.54, 4, 8), trousers, [-0.13, 0.65, 0]);
+  makeMesh(new THREE.CapsuleGeometry(0.105, 0.54, 4, 8), trousers, [0.13, 0.65, 0]);
+  makeMesh(new THREE.BoxGeometry(0.25, 0.11, 0.38), dark, [-0.13, 0.12, 0.08]);
+  makeMesh(new THREE.BoxGeometry(0.25, 0.11, 0.38), dark, [0.13, 0.12, 0.08]);
+
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.27, 1.73, 0);
+  group.add(leftArm);
+  const leftUpper = makeMesh(new THREE.CapsuleGeometry(0.075, 0.42, 4, 8), shirt, [0, -0.25, 0], leftArm);
+  leftUpper.rotation.z = -0.25;
+  const leftHand = makeMesh(new THREE.SphereGeometry(0.09, 12, 10), skin, [-0.08, -0.53, 0], leftArm);
+
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.27, 1.73, 0);
+  group.add(rightArm);
+  const rightUpper = makeMesh(new THREE.CapsuleGeometry(0.075, 0.42, 4, 8), shirt, [0, -0.25, 0], rightArm);
+  rightUpper.rotation.z = 0.22;
+  makeMesh(new THREE.SphereGeometry(0.09, 12, 10), skin, [0.12, -0.53, 0], rightArm);
+
+  group.userData.sbaFallback = true;
+  group.userData.leftArm = leftArm;
+  group.userData.rightArm = rightArm;
+  group.userData.head = group.children.find((child) => child.geometry?.type === 'SphereGeometry');
+  return group;
+}
+
+function makeClassroom(THREE) {
+  const group = new THREE.Group();
+  const material = (color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
+  const addBox = (name, size, position, color) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material(color));
+    mesh.name = name;
+    mesh.position.set(...position);
+    mesh.receiveShadow = true;
+    mesh.castShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+  addBox('Classroom floor', [16, 0.18, 16], [0, -0.1, -1], '#b9a58c');
+  addBox('Rear classroom wall', [16, 6, 0.2], [0, 3, -7], '#e8edf2');
+  addBox('Chalkboard frame', [7.4, 2.35, 0.18], [0, 2.65, -6.82], '#574b3c');
+  addBox('Chalkboard', [7.1, 2.05, 0.08], [0, 2.65, -6.69], '#174b45');
+  addBox('Window frame', [2.4, 2.5, 0.16], [5.3, 3.1, -6.8], '#ffffff');
+  addBox('Window glass', [2.15, 2.25, 0.05], [5.3, 3.1, -6.68], '#b9dce9');
+  addBox('Teacher desk top', [3.5, 0.16, 1.3], [0, 1, 1.7], '#936341');
+  [-1.55, 1.55].forEach((x) => [-0.45, 0.45].forEach((z) => addBox('Desk leg', [0.12, 1, 0.12], [x, 0.45, 1.7 + z], '#65452f')));
+  return group;
+}
+
+export default function CameraAnimation3DStudio() {
+  const hostRef = useRef(null);
+  const runtimeRef = useRef(null);
+  const rafRef = useRef(null);
+  const playbackRef = useRef({ playing: false, recording: false, start: 0, elapsed: 0 });
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+  const objectUrlsRef = useRef([]);
+  const orbitStrengthRef = useRef(1);
+  const inspectRef = useRef(false);
+  const [status, setStatus] = useState('Preparing local 3D renderer…');
+  const [elapsed, setElapsed] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [inspect, setInspect] = useState(false);
+  const [orbitStrength, setOrbitStrength] = useState(1);
+  const [characterName, setCharacterName] = useState('Built-in SBA teacher');
+  const [environmentName, setEnvironmentName] = useState('Built-in classroom');
+  const [characterReady, setCharacterReady] = useState(false);
+
+  const rememberUrl = (file) => {
+    const url = URL.createObjectURL(file);
+    objectUrlsRef.current.push(url);
+    return url;
+  };
+
+  useEffect(() => {
+    let disposed = false;
+    let resizeObserver;
+    let THREE;
+    let controls;
+    let mixer = null;
+    let clock;
+    let blinkTargets = [];
+    let characterRoot = null;
+    let environmentRoot = null;
+
+    const boot = async () => {
+      try {
+        const threeModule = await import('three');
+        const [{ GLTFLoader }, { OrbitControls }] = await Promise.all([
+          import('three/addons/loaders/GLTFLoader.js'),
+          import('three/addons/controls/OrbitControls.js'),
+        ]);
+        if (disposed || !hostRef.current) return;
+        THREE = threeModule;
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#dce6ed');
+        const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 250);
+        camera.position.set(0, 2.45, 7.1);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+        renderer.setSize(hostRef.current.clientWidth || 960, hostRef.current.clientHeight || 540);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        renderer.domElement.className = 'block h-full w-full';
+        renderer.domElement.setAttribute('aria-label', 'Interactive 3D character and environment preview');
+        hostRef.current.replaceChildren(renderer.domElement);
+
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x7a8792, 2.1));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+        keyLight.position.set(-4, 8, 6);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.camera.left = -10;
+        keyLight.shadow.camera.right = 10;
+        keyLight.shadow.camera.top = 10;
+        keyLight.shadow.camera.bottom = -10;
+        scene.add(keyLight);
+        const fillLight = new THREE.DirectionalLight(0xffe4c4, 0.8);
+        fillLight.position.set(5, 4, -3);
+        scene.add(fillLight);
+
+        environmentRoot = makeClassroom(THREE);
+        scene.add(environmentRoot);
+        characterRoot = makeFallbackTeacher(THREE);
+        scene.add(characterRoot);
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 1.2, 0);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.enabled = false;
+        clock = new THREE.Clock();
+
+        const runtime = { THREE, scene, camera, renderer, controls, loader: new GLTFLoader(), characterRoot, environmentRoot, mixer: null, blinkTargets: [], backgroundTexture: null };
+        runtimeRef.current = runtime;
+        setCharacterReady(true);
+        setStatus('3D scene ready. Upload a GLB character or environment, or use the built-in teacher and classroom.');
+
+        const resize = () => {
+          if (!hostRef.current || !runtimeRef.current) return;
+          const width = Math.max(320, hostRef.current.clientWidth);
+          const height = Math.max(180, hostRef.current.clientHeight);
+          camera.aspect = width / height;
+          camera.updateProjectionMatrix();
+          renderer.setSize(width, height);
+        };
+        resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(hostRef.current);
+
+        const render = () => {
+          if (disposed) return;
+          const now = performance.now();
+          const playback = playbackRef.current;
+          if (playback.playing) {
+            const next = Math.min(DURATION, (now - playback.start) / 1000);
+            playback.elapsed = next;
+            if (runtime.mixer) runtime.mixer.update(Math.min(clock.getDelta(), 0.05));
+            if (runtime.characterRoot?.userData?.sbaFallback) {
+              const t = next;
+              runtime.characterRoot.position.y = Math.sin(t * 2.1) * 0.025;
+              runtime.characterRoot.userData.leftArm.rotation.z = Math.sin(t * 1.3) * 0.035;
+              runtime.characterRoot.userData.rightArm.rotation.z = -0.15 - Math.max(0, Math.sin((t - 4) * Math.PI / 4)) * 0.45;
+              runtime.characterRoot.userData.head.rotation.x = t > 8 && t < 12 ? Math.sin((t - 8) * Math.PI) * 0.08 : 0;
+            }
+            if (!inspectRef.current) {
+              const pose = sampleCameraPose(next);
+              const angle = pose.angle * orbitStrengthRef.current;
+              camera.position.set(Math.sin(angle) * pose.radius, pose.height, Math.cos(angle) * pose.radius);
+              camera.fov = clamp(50 / pose.focal, 28, 72);
+              camera.updateProjectionMatrix();
+              camera.lookAt(0, 1.2, 0);
+            }
+            if (now - (playback.lastUi || 0) > 90) {
+              playback.lastUi = now;
+              setElapsed(next);
+            }
+            if (next >= DURATION) {
+              playback.playing = false;
+              setPlaying(false);
+              setElapsed(DURATION);
+              if (playback.recording && recorderRef.current?.state === 'recording') recorderRef.current.stop();
+              else setStatus('20-second camera-directed preview complete.');
+            }
+          } else if (runtime.mixer) {
+            runtime.mixer.update(Math.min(clock.getDelta(), 0.05));
+          }
+          runtime.controls.enabled = inspectRef.current && !playback.playing;
+          if (runtime.controls.enabled) runtime.controls.update();
+          renderer.render(scene, camera);
+          rafRef.current = requestAnimationFrame(render);
+        };
+        rafRef.current = requestAnimationFrame(render);
+      } catch (error) {
+        console.error('SBA 3D renderer failed to initialize:', error);
+        setStatus('Could not initialize the local 3D renderer. Check WebGL support and refresh the page.');
+      }
+    };
+
+    boot();
+    return () => {
+      disposed = true;
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      resizeObserver?.disconnect();
+      const runtime = runtimeRef.current;
+      runtime?.controls?.dispose?.();
+      disposeObject(runtime?.scene);
+      runtime?.renderer?.dispose?.();
+      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrlsRef.current = [];
+      runtimeRef.current = null;
+    };
+  }, []);
+
+  const loadCharacter = useCallback(async (file) => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !file) return;
+    if (!file.name.toLowerCase().endsWith('.glb')) {
+      setStatus('For reliable offline loading, use a self-contained .glb character file.');
+      return;
+    }
+    setStatus('Loading 3D character locally…');
+    try {
+      const url = rememberUrl(file);
+      const gltf = await runtime.loader.loadAsync(url);
+      const model = gltf.scene;
+      const bounds = new runtime.THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new runtime.THREE.Vector3());
+      const center = bounds.getCenter(new runtime.THREE.Vector3());
+      const height = Math.max(size.y, 0.001);
+      const scale = 2.7 / height;
+      model.scale.setScalar(scale);
+      model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+      model.traverse((node) => {
+        if (!node.isMesh) return;
+        node.castShadow = true;
+        node.receiveShadow = true;
+        if (node.morphTargetDictionary && node.morphTargetInfluences) {
+          Object.entries(node.morphTargetDictionary).forEach(([name, index]) => {
+            if (/blink|eye.?close/i.test(name)) blinkTargets.push({ mesh: node, index });
+          });
+        }
+      });
+      if (runtime.characterRoot) {
+        runtime.scene.remove(runtime.characterRoot);
+        disposeObject(runtime.characterRoot);
+      }
+      runtime.characterRoot = model;
+      runtime.scene.add(model);
+      runtime.mixer = gltf.animations?.length ? new runtime.THREE.AnimationMixer(model) : null;
+      if (runtime.mixer) runtime.mixer.clipAction(gltf.animations[0]).play();
+      setCharacterName(file.name);
+      setCharacterReady(true);
+      setStatus(gltf.animations?.length ? '3D character loaded with its first embedded animation.' : '3D character loaded. Camera direction works; add a rigged model with idle/blink clips for more natural movement.');
+    } catch (error) {
+      console.error('Character GLB load failed:', error);
+      setStatus('Character could not be loaded. Check that the GLB is valid and contains its resources.');
+    }
+  }, []);
+
+  const loadEnvironment = useCallback(async (file) => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !file) return;
+    if (!file.name.toLowerCase().endsWith('.glb')) {
+      setStatus('For reliable offline loading, use a self-contained .glb environment file.');
+      return;
+    }
+    setStatus('Loading 3D environment locally…');
+    try {
+      const url = rememberUrl(file);
+      const gltf = await runtime.loader.loadAsync(url);
+      const model = gltf.scene;
+      model.traverse((node) => {
+        if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
+      });
+      if (runtime.environmentRoot) {
+        runtime.scene.remove(runtime.environmentRoot);
+        disposeObject(runtime.environmentRoot);
+      }
+      runtime.environmentRoot = model;
+      runtime.scene.add(model);
+      setEnvironmentName(file.name);
+      setStatus('3D environment loaded. Adjust the model origin/scale in your source file if the framing is not ideal.');
+    } catch (error) {
+      console.error('Environment GLB load failed:', error);
+      setStatus('Environment could not be loaded. Check that the GLB is valid and contains its resources.');
+    }
+  }, []);
+
+  const loadBackground = useCallback((file) => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !file) return;
+    const url = rememberUrl(file);
+    new runtime.THREE.TextureLoader().load(url, (texture) => {
+      texture.colorSpace = runtime.THREE.SRGBColorSpace;
+      if (runtime.backgroundTexture) runtime.backgroundTexture.dispose();
+      runtime.backgroundTexture = texture;
+      runtime.scene.background = texture;
+      setEnvironmentName(file.name + ' (image background)');
+      setStatus('Image background loaded locally. The 3D character and camera remain fully interactive.');
+    }, undefined, () => setStatus('Could not read this image background.'));
+  }, []);
+
+  const play = () => {
+    const playback = playbackRef.current;
+    playback.elapsed = 0;
+    playback.start = performance.now();
+    playback.playing = true;
+    playback.recording = false;
+    playback.lastUi = 0;
+    inspectRef.current = false;
+    setInspect(false);
+    setElapsed(0);
+    setPlaying(true);
+    setStatus('Camera director playing the 20-second keyframe sequence…');
+  };
+
+  const record = () => {
+    const runtime = runtimeRef.current;
+    if (!runtime?.renderer?.domElement?.captureStream || typeof MediaRecorder === 'undefined') {
+      setStatus('This browser does not support local WebM recording. Try the latest Chrome.');
+      return;
+    }
+    const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((type) => MediaRecorder.isTypeSupported(type));
+    if (!mime) { setStatus('No supported browser video format was found.'); return; }
+    const stream = runtime.renderer.domElement.captureStream(30);
+    const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 });
+    chunksRef.current = [];
+    recorder.ondataavailable = (event) => { if (event.data.size) chunksRef.current.push(event.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunksRef.current, { type: mime });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'sba-camera-directed-3d.webm';
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      stream.getTracks().forEach((track) => track.stop());
+      playbackRef.current.recording = false;
+      setRecording(false);
+      setPlaying(false);
+      setStatus('Your 3D camera-directed video has been downloaded as WebM.');
+    };
+    recorderRef.current = recorder;
+    recorder.start(250);
+    playbackRef.current.elapsed = 0;
+    playbackRef.current.start = performance.now();
+    playbackRef.current.playing = true;
+    playbackRef.current.recording = true;
+    playbackRef.current.lastUi = 0;
+    inspectRef.current = false;
+    setInspect(false);
+    setElapsed(0);
+    setPlaying(true);
+    setRecording(true);
+    setStatus('Recording locally at 30 FPS. Keep this browser tab open until export finishes.');
+  };
+
+  const reset = () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+    playbackRef.current.playing = false;
+    playbackRef.current.recording = false;
+    playbackRef.current.elapsed = 0;
+    setPlaying(false);
+    setRecording(false);
+    setElapsed(0);
+    setStatus('Preview reset.');
+  };
+
+  const toggleInspect = () => {
+    inspectRef.current = !inspectRef.current;
+    setInspect(inspectRef.current);
+    setStatus(inspectRef.current ? 'Inspection mode: drag to orbit around the 3D character. Press again to return to the directed camera.' : 'Directed camera mode restored.');
+  };
+
+  const updateOrbit = (value) => {
+    orbitStrengthRef.current = value;
+    setOrbitStrength(value);
+  };
+
+  return (
+    <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-black uppercase tracking-[.25em] text-blue-600">SBA ANIMATION LAB · 3D FOUNDATION</p>
+          <h1 className="mt-2 text-3xl font-black text-slate-900 sm:text-4xl">Camera-Directed 3D Animation</h1>
+          <p className="mt-2 max-w-3xl text-sm text-slate-600">Load reusable 3D characters and environments, direct the camera by time, and record locally in your browser. No AI video generation, paid API or external rendering service.</p>
+        </div>
+        <span className="w-fit rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">THREE.JS · LOCAL RENDER</span>
+      </header>
+
+      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3 text-white">
+          <div className="text-sm font-bold">Interactive 3D scene <span className="ml-2 font-normal text-slate-400">16:9 · 30 FPS capture</span></div>
+          <div className="font-mono text-sm text-slate-300">{elapsed.toFixed(1)}s / 20.0s</div>
+        </div>
+        <div className="h-[300px] bg-black sm:h-[480px] lg:h-[560px]">
+          <div ref={hostRef} className="h-full w-full" />
+        </div>
+        <div className="flex flex-wrap items-center gap-3 border-t border-white/10 p-4">
+          <button onClick={play} disabled={playing || recording || !characterReady} className="rounded-xl bg-yellow-400 px-5 py-3 text-sm font-black text-slate-950 hover:bg-yellow-300 disabled:opacity-50">▶ Play camera timeline</button>
+          <button onClick={record} disabled={playing || recording || !characterReady} className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-black text-white hover:bg-emerald-400 disabled:opacity-50">⬇ Record & download</button>
+          <button onClick={toggleInspect} disabled={playing || recording} className="rounded-xl border border-white/20 px-4 py-3 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50">{inspect ? 'Return to directed camera' : 'Inspect 360°'}</button>
+          <button onClick={reset} className="rounded-xl border border-white/20 px-4 py-3 text-sm font-bold text-white hover:bg-white/10">Reset</button>
+          <span className="min-w-[220px] flex-1 text-xs text-slate-400">{status}</span>
+        </div>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="font-black text-slate-900">Reusable character</h2>
+          <p className="mt-1 text-xs text-slate-500">Current: {characterName}</p>
+          <label className="mt-4 flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-blue-200 bg-blue-50 p-5 text-center text-sm font-bold text-blue-900 hover:bg-blue-100">
+            <span>＋ Load a 3D character (.glb)<input type="file" accept=".glb,model/gltf-binary" className="sr-only" onChange={(event) => loadCharacter(event.target.files?.[0])} /></span>
+          </label>
+          <p className="mt-2 text-xs leading-5 text-slate-500">Self-contained GLB files load directly from your device. Rigged models can play their first embedded animation. Built-in SBA teacher remains available as a fallback.</p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="font-black text-slate-900">Environment library</h2>
+          <p className="mt-1 text-xs text-slate-500">Current: {environmentName}</p>
+          <label className="mt-4 flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-emerald-200 bg-emerald-50 p-5 text-center text-sm font-bold text-emerald-900 hover:bg-emerald-100">
+            <span>＋ Load a 3D environment (.glb)<input type="file" accept=".glb,model/gltf-binary" className="sr-only" onChange={(event) => loadEnvironment(event.target.files?.[0])} /></span>
+          </label>
+          <label className="mt-3 flex cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-sm font-bold text-slate-700 hover:bg-slate-100">
+            <span>＋ Or use a background image<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(event) => loadBackground(event.target.files?.[0])} /></span>
+          </label>
+          <p className="mt-2 text-xs leading-5 text-slate-500">Use GLB for real 3D sets. A JPG, PNG or WebP can be used as a simple backdrop. Files are processed in-browser and are not uploaded.</p>
+        </div>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="font-black text-slate-900">Camera director</h2>
+          <label className="mt-4 flex items-center justify-between text-sm font-bold text-slate-700"><span>Orbit strength</span><span>{orbitStrength.toFixed(1)}×</span></label>
+          <input aria-label="Camera orbit strength" type="range" min="0.5" max="1.6" step="0.1" value={orbitStrength} onChange={(event) => updateOrbit(Number(event.target.value))} className="mt-3 w-full accent-blue-700" />
+          <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {DEFAULT_CAMERA_KEYFRAMES.map((shot, index) => <div key={shot.time} className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-center"><div className="text-xs font-black text-blue-700">{shot.time}s</div><div className="mt-1 text-[11px] font-semibold leading-4 text-slate-700">{shot.label}</div></div>)}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="font-black text-slate-900">Rendering and privacy</h2>
+          <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
+            <li>• Three.js and GLTFLoader run locally in the SBASkills page.</li>
+            <li>• Character and environment files stay in the browser; no upload or external generation API.</li>
+            <li>• Camera movement is deterministic and driven by the SBA keyframe timeline.</li>
+            <li>• Video capture uses the browser MediaRecorder and downloads WebM.</li>
+            <li>• Imported rigged models can use embedded animation clips; custom facial and gesture controls are a later stage.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  );
+}
