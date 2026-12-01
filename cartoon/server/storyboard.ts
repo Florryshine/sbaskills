@@ -10,6 +10,7 @@ import {
   ACTIONS, EXPRESSIONS, VISUAL_CONCEPTS, SCENE_LAYOUTS, PROP_KINDS, CONCEPT_LABELS,
 } from "../engine/types";
 import { CHARACTER_PRESETS } from "../engine/characters/presets";
+import { defaultCastPosition, defaultPropPosition, layoutGuidance } from "../engine/scene-composition.js";
 import { generateWithFallback } from "../../lib/llmFallbackChain";
 import { parseJsonFromText } from "../../lib/robustJsonParse";
 
@@ -74,6 +75,7 @@ export function buildPrompt(ka: KALike, customTopic?: string, targetDurationSeco
   try { concepts = (JSON.parse(ka.keyConcepts || "[]") as string[]).slice(0, 8).join(", "); } catch { /* ignore */ }
 
   const presets = Object.entries(CHARACTER_PRESETS).map(([k, v]) => `${k} (${v.name})`).join(", ");
+  const layoutInstructions = SCENE_LAYOUTS.map((layout) => `- ${layout}: ${layoutGuidance(layout)}`).join("\n");
 
   return `You are the creative director of an educational cartoon series for Shiney Brain Academy (Nigerian exam prep, JAMB/WAEC/NECO). Design a cartoon storyboard that teaches: "${topic}" (subject: ${ka.subject}).
 
@@ -93,7 +95,7 @@ STORY RULES:
 - Choose visualConcept from exactly: ${VISUAL_CONCEPTS.map((c) => `${c} = ${CONCEPT_HINTS[c]}`).join("; ")}.
 - props: 0-3 per scene from exactly: ${PROP_KINDS.join(", ")}. Use props that support the lesson (heart for circulation, leaf for photosynthesis, flask/molecule for chemistry; bed for sleep/health, computer for technology, vehicle for transport, table/plate for food). Do NOT use chair unless a character sits (the engine places chairs automatically).
 - camera: one of none, zoom-in, zoom-out, pan-left, pan-right. transition: one of fade, slide, wipe, iris.
-- Positions: x is 0-1000 across the width, y is 0-1000 where y is where the character's FEET stand (ground is usually 780-840). Keep characters inside x=150..850. scale 0.6-1.4 (1.0 default).
+- Layout composition rules (follow the selected layout, not just its label):\n${layoutInstructions}\n- Positions: x is 0-1000 across the width, y is 0-1000 where y is where the character's FEET stand (ground is usually 780-840). Keep characters inside x=150..850. Avoid character overlap; place props in the reserved teaching area. scale 0.6-1.4 (1.0 default).
 - music: "happy" for upbeat topics, "curious" for discovery, "calm" for gentle ones.
 
 OUTPUT: ONLY raw JSON exactly in this shape (no markdown, no comments):
@@ -145,17 +147,19 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
     const narration = typeof sc.narration === "string" && sc.narration.trim()
       ? sc.narration.trim().replace(/\s+/g, " ").slice(0, 1400)
       : `Let us learn something amazing about ${customTopic || ka.keyword}.`;
+    const layout = pick(sc.layout, SCENE_LAYOUTS, "focus-center") as SceneLayout;
     const castIn = Array.isArray(sc.cast) ? sc.cast : [];
     const cast = castIn.slice(0, 3).map((m, j) => {
       const mm = (m || {}) as Record<string, unknown>;
       const ref = typeof mm.ref === "string" && refSet.has(mm.ref) ? mm.ref : characters[j % characters.length].ref;
+      const defaults = defaultCastPosition(layout, j);
       return {
         ref,
         action: pick(mm.action, ACTIONS, j === 0 ? "talk" : "idle") as Action,
         expression: pick(mm.expression, EXPRESSIONS, "happy") as Expression,
-        x: clamp(num(mm.x, 320 + j * 260), 130, 870),
-        y: clamp(num(mm.y, 812), 560, 860),
-        scale: clamp(num(mm.scale, 1), 0.55, 1.5),
+        x: clamp(num(mm.x, defaults.x), 130, 870),
+        y: clamp(num(mm.y, defaults.y), 560, 860),
+        scale: clamp(num(mm.scale, defaults.scale), 0.55, 1.5),
         speaking: j === 0 ? true : mm.speaking === true,
       };
     });
@@ -163,14 +167,15 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
       cast.push({ ref: characters[0].ref, action: "talk", expression: "happy", x: 400, y: 812, scale: 1, speaking: true });
     }
     const propsIn = Array.isArray(sc.props) ? sc.props : [];
-    const props = propsIn.slice(0, 3).map((p) => {
+    const props = propsIn.slice(0, 3).map((p, propIndex) => {
       const pp = (p || {}) as Record<string, unknown>;
+      const defaults = defaultPropPosition(layout, propIndex, Math.min(3, propsIn.length));
       let kind = pick(pp.kind, PROP_KINDS, "book") as PropKind;
       if (kind === "chair") kind = "book"; // chairs are auto-placed; avoid duplicates
       return {
         kind,
-        x: clamp(num(pp.x, 180), 60, 940),
-        y: clamp(num(pp.y, 640), 80, 900),
+        x: clamp(num(pp.x, defaults.x), 60, 940),
+        y: clamp(num(pp.y, defaults.y), 80, 900),
         scale: clamp(num(pp.scale, 0.8), 0.35, 1.8),
         popAt: clamp(num(pp.popAt, 0), 0, 30),
       };
@@ -201,7 +206,7 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
       heading: typeof sc.heading === "string" && sc.heading.trim() ? sc.heading.trim().slice(0, 24) : `Scene ${i + 1}`,
       narration,
       visualConcept: pick(sc.visualConcept, VISUAL_CONCEPTS, "abstract") as VisualConcept,
-      layout: pick(sc.layout, SCENE_LAYOUTS, "focus-center") as SceneLayout,
+      layout,
       cast,
       props,
       customAssets,
