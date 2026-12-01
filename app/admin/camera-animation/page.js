@@ -206,7 +206,7 @@ export default function CameraAnimationStudioPage() {
       stream.getTracks().forEach((track) => track.stop());
       setRecording(false); setPlaying(false); setMessage('Your 20-second animation has been downloaded as WebM.');
     };
-    recorder.start(250); setRecording(true); setPlaying(true);
+    recorder.start(250); setRecording(true); setPlaying(false);
     setMessage('Recording 20-second animation… keep this tab open.');
     startRef.current = performance.now();
     const tick = (now) => {
