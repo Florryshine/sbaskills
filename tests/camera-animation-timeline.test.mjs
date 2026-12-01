@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
-const sourceUrl = pathToFileURL(new URL('../lib/camera-animation/timeline.js', import.meta.url).pathname).href;
 const source = await readFile(new URL('../lib/camera-animation/timeline.js', import.meta.url), 'utf8');
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const timeline = await import(moduleUrl);
