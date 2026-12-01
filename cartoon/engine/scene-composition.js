@@ -45,3 +45,46 @@ export function layoutGuidance(layout) {
   };
   return guidance[layout] || guidance["focus-center"];
 }
+
+
+// Resolve the character's timed state. Positions interpolate between beats;
+// action and expression switch at each beat boundary.
+export function characterStateAt(scene, ref, time) {
+  const member = (scene.cast || []).find((item) => item.ref === ref);
+  if (!member) return null;
+  const beats = (scene.beats || [])
+    .filter((beat) => beat.ref === ref && Number.isFinite(beat.at))
+    .slice()
+    .sort((a, b) => a.at - b.at);
+  if (!beats.length) return { ...member, actionStartAt: 0 };
+
+  let active = null;
+  let next = null;
+  for (let i = 0; i < beats.length; i++) {
+    if (beats[i].at <= time) {
+      active = beats[i];
+      next = beats[i + 1] || null;
+    } else {
+      if (!active) return { ...member, actionStartAt: 0 };
+      next = beats[i];
+      break;
+    }
+  }
+  if (!active) return { ...member, actionStartAt: 0 };
+  const startX = active.x ?? member.x;
+  const startY = active.y ?? member.y;
+  let x = startX;
+  let y = startY;
+  if (next && next.at > active.at) {
+    const p = Math.max(0, Math.min(1, (time - active.at) / (next.at - active.at)));
+    const eased = p * p * (3 - 2 * p);
+    x = startX + ((next.x ?? startX) - startX) * eased;
+    y = startY + ((next.y ?? startY) - startY) * eased;
+  }
+  return {
+    ...member,
+    action: active.action || member.action,
+    expression: active.expression || member.expression,
+    x, y, actionStartAt: active.at,
+  };
+}
