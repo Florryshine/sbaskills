@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DEFAULT_CHARACTER_CUES, sampleCharacterPose } from '../../../lib/camera-animation/character-animation';
 
 const DURATION = 20;
 const SHOT_SECONDS = 4;
@@ -46,7 +47,7 @@ function makeCamera(seconds, width, height, orbitStrength = 1) {
   };
 }
 
-function drawScene(canvas, seconds, environment, orbitStrength) {
+function drawScene(canvas, seconds, environment, orbitStrength, cues = DEFAULT_CHARACTER_CUES) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const w = canvas.width, h = canvas.height;
@@ -106,9 +107,13 @@ function drawScene(canvas, seconds, environment, orbitStrength) {
   [vec(-1.85,0,1.25),vec(1.85,0,1.25),vec(-1.85,0,1.95),vec(1.85,0,1.95)].forEach((p) => line3(p,vec(p.x,.92,p.z),'#64452f',7));
 
   // Reusable stylised 3D teacher assembled from projected ellipsoids and articulated limbs.
-  const idle = Math.sin(seconds * 2.1) * .035;
-  const gesture = Math.max(0, Math.sin((seconds - 4) * Math.PI / 4)) * .38;
-  const nod = seconds > 8 && seconds < 12 ? Math.sin((seconds - 8) * Math.PI) * .13 : 0;
+  const pose = sampleCharacterPose(seconds, cues, { duration: DURATION });
+  const idle = pose.breath;
+  const gesture = pose.armRight * .48;
+  const leftGesture = pose.armLeft * .48;
+  const nod = pose.headPitch;
+  const headX = pose.headYaw * .22;
+  const bodyX = pose.bodySway;
   const hipY = 1.02 + idle;
   const shoulderY = 1.95 + idle;
   const skin = '#8c563d', shirt = '#f4f6f8', trousers = '#263a57';
@@ -118,22 +123,23 @@ function drawScene(canvas, seconds, environment, orbitStrength) {
   sphere(vec(-.28,.09,.13),.2,.09,'#272c35');
   sphere(vec(.28,.09,.13),.2,.09,'#272c35');
   // torso, shoulders and neck
-  sphere(vec(0,1.53+idle,0),.39,.58,shirt,'#d5dce2');
+  sphere(vec(bodyX,1.53+idle,0),.39,.58,shirt,'#d5dce2');
   sphere(vec(0,2.12+idle,0),.16,.19,skin);
   // arms with a gentle teaching gesture on the right
-  line3(vec(-.34,1.92+idle,0),vec(-.57,1.35+idle,0),shirt,15);
-  line3(vec(-.57,1.35+idle,0),vec(-.5,1.13+idle,0),skin,10);
-  line3(vec(.34,1.92+idle,0),vec(.57,1.48+gesture+idle,0),shirt,15);
-  line3(vec(.57,1.48+gesture+idle,0),vec(.78,1.72+gesture+idle,0),skin,10);
-  sphere(vec(.8,1.74+gesture+idle,0),.09,.09,skin);
+  line3(vec(-.34+bodyX,1.92+idle,0),vec(-.57+bodyX,1.35+leftGesture+idle,0),shirt,15);
+  line3(vec(-.57+bodyX,1.35+leftGesture+idle,0),vec(-.5+bodyX,1.13+leftGesture+idle,0),skin,10);
+  line3(vec(.34+bodyX,1.92+idle,0),vec(.57+bodyX,1.48+gesture+idle,0),shirt,15);
+  line3(vec(.57+bodyX,1.48+gesture+idle,0),vec(.78+bodyX,1.72+gesture+idle,0),skin,10);
+  sphere(vec(.8+bodyX,1.74+gesture+idle,0),.09,.09,skin);
   // head and face
-  sphere(vec(0,2.48+idle+nod,0),.34,.43,skin);
-  sphere(vec(0,2.76+idle+nod,0),.36,.2,'#171c24');
-  sphere(vec(-.12,2.52+idle+nod,.285),.035,.045,'#ffffff');
-  sphere(vec(.12,2.52+idle+nod,.285),.035,.045,'#ffffff');
-  sphere(vec(-.12,2.52+idle+nod,.315),.017,.025,'#20242b');
-  sphere(vec(.12,2.52+idle+nod,.315),.017,.025,'#20242b');
-  line3(vec(-.08,2.34+idle+nod,.31),vec(.08,2.34+idle+nod,.31),'#5b2928',2);
+  sphere(vec(headX+bodyX,2.48+idle+nod,0),.34,.43,skin);
+  sphere(vec(headX+bodyX,2.76+idle+nod,0),.36,.2,'#171c24');
+  const eyeHeight = Math.max(.006,.045 * (1 - pose.blink));
+  sphere(vec(headX-.12+bodyX+pose.lookX*.08,2.52+idle+nod,.285),.035,eyeHeight,'#ffffff');
+  sphere(vec(headX+.12+bodyX+pose.lookX*.08,2.52+idle+nod,.285),.035,eyeHeight,'#ffffff');
+  sphere(vec(headX-.12+bodyX+pose.lookX*.08,2.52+idle+nod,.315),.017,Math.max(.003,.025*(1-pose.blink)),'#20242b');
+  sphere(vec(headX+.12+bodyX+pose.lookX*.08,2.52+idle+nod,.315),.017,Math.max(.003,.025*(1-pose.blink)),'#20242b');
+  line3(vec(headX-.08+bodyX,2.34+idle+nod,.31),vec(headX+.08+bodyX,2.34+idle+nod,.31),'#5b2928',2+Math.max(0,pose.smile)*2);
 
   // Small lower-third title card.
   ctx.fillStyle = 'rgba(13,28,48,.78)';
@@ -156,6 +162,10 @@ export default function CameraAnimationStudioPage() {
   const [playing, setPlaying] = useState(false);
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [cuesText, setCuesText] = useState(JSON.stringify(DEFAULT_CHARACTER_CUES, null, 2));
+  const [narrationUrl, setNarrationUrl] = useState('');
+  const [narrationName, setNarrationName] = useState('');
+  const audioRef = useRef(null);
   const [message, setMessage] = useState('Ready to preview. Camera direction changes every 4 seconds.');
 
   const paint = useCallback((seconds) => {
@@ -165,8 +175,11 @@ export default function CameraAnimationStudioPage() {
     const width = Math.max(640, Math.floor(rect.width * Math.min(window.devicePixelRatio || 1, 1.5)));
     const height = Math.round(width * 9 / 16);
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-    drawScene(canvas, seconds, environment, orbitStrength);
-  }, [environment, orbitStrength]);
+    let cues = DEFAULT_CHARACTER_CUES;
+    try { const parsed = JSON.parse(cuesText); if (Array.isArray(parsed)) cues = parsed; }
+    catch (_) { /* Keep built-in cues while the editor contains incomplete JSON. */ }
+    drawScene(canvas, seconds, environment, orbitStrength, cues);
+  }, [environment, orbitStrength, cuesText]);
 
   useEffect(() => { paint(elapsed); }, [paint, elapsed]);
 
@@ -174,14 +187,18 @@ export default function CameraAnimationStudioPage() {
     if (!playing) return;
     startRef.current = performance.now() - elapsed * 1000;
     const tick = (now) => {
-      const next = Math.min(DURATION, (now - startRef.current) / 1000);
+      const audio = audioRef.current;
+      const duration = narrationUrl && audio && Number.isFinite(audio.duration) ? audio.duration : DURATION;
+      const next = Math.min(duration, narrationUrl && audio ? audio.currentTime : (now - startRef.current) / 1000);
       paint(next); setElapsed(next);
-      if (next >= DURATION) { setPlaying(false); setMessage('20-second preview complete.'); return; }
+      if (next >= duration || (narrationUrl && audio?.ended)) {
+        setPlaying(false); setMessage('Preview complete. Character actions followed the narration timeline.'); return;
+      }
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [playing, paint]);
+  }, [playing, paint, narrationUrl]);
 
   useEffect(() => {
     const onResize = () => paint(elapsed);
@@ -189,7 +206,15 @@ export default function CameraAnimationStudioPage() {
     return () => window.removeEventListener('resize', onResize);
   }, [paint, elapsed]);
 
-  const startPreview = () => { setElapsed(0); setMessage('Preview playing — watch the camera change angle every 4 seconds.'); setPlaying(true); };
+  const startPreview = async () => {
+    setElapsed(0);
+    if (audioRef.current && narrationUrl) {
+      audioRef.current.currentTime = 0;
+      try { await audioRef.current.play(); } catch (_) { setMessage('Tap preview again to allow narration playback.'); }
+    }
+    setMessage(narrationUrl ? 'Narration is the master clock for character actions.' : 'Camera and character timelines are running.');
+    setPlaying(true);
+  };
 
   const recordVideo = async () => {
     const canvas = canvasRef.current;
@@ -200,6 +225,8 @@ export default function CameraAnimationStudioPage() {
     if (!mime) { setMessage('No supported browser video format was found.'); return; }
     setElapsed(0); paint(0);
     const stream = canvas.captureStream(30);
+    const audioStream = narrationUrl ? audioRef.current?.captureStream?.() : null;
+    if (audioStream?.getAudioTracks?.().length) stream.addTrack(audioStream.getAudioTracks()[0]);
     const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 });
     recorderRef.current = recorder; chunksRef.current = [];
     recorder.ondataavailable = (event) => { if (event.data.size) chunksRef.current.push(event.data); };
@@ -212,12 +239,15 @@ export default function CameraAnimationStudioPage() {
       setRecording(false); setPlaying(false); setMessage('Your 20-second animation has been downloaded as WebM.');
     };
     recorder.start(250); setRecording(true); setPlaying(false);
-    setMessage('Recording 20-second animation… keep this tab open.');
+    setMessage(narrationUrl ? 'Recording video with narration audio… keep this tab open.' : 'Recording 20-second animation… keep this tab open.');
     startRef.current = performance.now();
+    if (narrationUrl && audioRef.current) { audioRef.current.currentTime = 0; await audioRef.current.play(); }
     const tick = (now) => {
-      const next = Math.min(DURATION, (now - startRef.current) / 1000);
+      const audio = audioRef.current;
+      const duration = narrationUrl && audio && Number.isFinite(audio.duration) ? audio.duration : DURATION;
+      const next = Math.min(duration, narrationUrl && audio ? audio.currentTime : (now - startRef.current) / 1000);
       paint(next); setElapsed(next);
-      if (next >= DURATION) { recorder.stop(); return; }
+      if (next >= duration || (narrationUrl && audio?.ended)) { recorder.stop(); return; }
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
@@ -225,6 +255,7 @@ export default function CameraAnimationStudioPage() {
 
   const reset = () => {
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+    if (audioRef.current) { audioRef.current.pause(); audioRef.current.currentTime = 0; }
     setPlaying(false); setElapsed(0); setMessage('Preview reset. Ready when you are.');
   };
 
@@ -255,6 +286,7 @@ export default function CameraAnimationStudioPage() {
         </div>
       </section>
 
+      <audio ref={audioRef} src={narrationUrl || undefined} preload="metadata" className="hidden" />
       <section className="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="font-black text-slate-900">Scene controls</h2>
@@ -276,8 +308,31 @@ export default function CameraAnimationStudioPage() {
         </div>
       </section>
 
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="font-black text-slate-900">Narration track</h2>
+          <p className="mt-1 text-sm text-slate-600">Upload the finished narration. Its playback time becomes the master clock, so character gestures and expressions follow the spoken story rather than a separate timer.</p>
+          <input type="file" accept="audio/*" className="mt-4 block w-full text-sm" onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (narrationUrl) URL.revokeObjectURL(narrationUrl);
+            setNarrationUrl(URL.createObjectURL(file));
+            setNarrationName(file.name);
+            setElapsed(0);
+            setMessage('Narration loaded. Preview or record to synchronize the character.');
+          }} />
+          {narrationName ? <p className="mt-2 text-xs font-semibold text-emerald-700">Loaded: {narrationName}</p> : <p className="mt-2 text-xs text-slate-500">No narration loaded. The built-in 20-second demo clock will be used.</p>}
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="font-black text-slate-900">Character action cues</h2>
+          <p className="mt-1 text-sm text-slate-600">Cues are timestamped against the narration. Phase 4 will generate this same structure; rendering itself does not call AI.</p>
+          <textarea value={cuesText} onChange={(event) => setCuesText(event.target.value)} spellCheck={false} className="mt-3 min-h-48 w-full rounded-xl border border-slate-300 bg-slate-950 p-3 font-mono text-xs leading-5 text-emerald-100" aria-label="Character cue JSON" />
+          <p className="mt-2 text-xs text-slate-500">Actions: idle, explain, point, emphasize, nod, look-left, look-right, turn-left, turn-right, wave, surprised. Invalid JSON temporarily falls back to built-in cues.</p>
+        </div>
+      </section>
+
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-        <strong>Prototype boundary:</strong> this first milestone uses a lightweight procedural 3D-style scene drawn with the browser canvas and records WebM locally. It proves the camera-direction concept without adding packages or paid services. True imported GLB characters, rigged facial animation, editable scene scripts and MP4 export through SBA’s existing Remotion renderer are the next build stages.
+        <strong>Phase 3 boundary:</strong> this milestone adds narration-timed procedural character actions and a reusable pose runtime. The preview character remains canvas-based; a renderer-neutral rig adapter is included for future GLB skeleton binding. No paid service or AI call is needed to animate or render.
       </div>
     </main>
   );
