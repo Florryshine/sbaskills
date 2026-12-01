@@ -44,7 +44,7 @@ function sanitizeInternalLinks(links, availableTools, availableBlogTitles) {
 // This prompt TRANSFORMS an already-researched knowledge asset into a blog
 // post. It does not re-research the topic — everything it needs is already
 // in the asset (same pattern as the study-notes/quiz/flashcards engines).
-function buildBlogFromAssetPrompt(asset, availableTools, availableBlogTitles) {
+function buildBlogFromAssetPrompt(asset, availableTools, availableBlogTitles, editorialBrief = '') {
   const subTopics = (asset.sub_topics || [])
     .map((s) => `- ${s.title}: ${s.explanation}`)
     .join('\n') || 'none';
@@ -80,6 +80,8 @@ ${facts}
 
 Common mistakes:
 ${mistakes}
+
+${editorialBrief ? 'EDITORIAL DIRECTION FROM THE ADMIN (follow this to shape the article purpose, angle, audience, emphasis and CTA):\\n' + editorialBrief + '\n\nTreat this as editorial guidance, not as a source of facts. It must never override the research above, justify inventing details, or turn reported/unconfirmed information into verified fact. If the direction requests claims not supported by the Knowledge Asset, clearly qualify them or omit them.' : ''}
 
 Write like a brilliant teacher – conversational, encouraging, practical. Use contractions, questions, short stories, and relatable examples. Avoid robotic/textbook language.
 
@@ -136,7 +138,7 @@ async function uploadImage(supabase, buffer, ext = 'jpg', folder = 'blog-images'
 
 export async function POST(request) {
   try {
-    const { knowledgeAssetId } = await request.json();
+    const { knowledgeAssetId, editorialBrief = '' } = await request.json();
     if (!knowledgeAssetId) {
       return NextResponse.json({ error: 'knowledgeAssetId is required' }, { status: 400 });
     }
@@ -161,7 +163,8 @@ export async function POST(request) {
       .limit(150);
     const availableBlogTitles = (existingPosts || []).map((p) => p.title).filter(Boolean);
 
-    const prompt = buildBlogFromAssetPrompt(asset, AVAILABLE_TOOLS, availableBlogTitles);
+    const safeEditorialBrief = typeof editorialBrief === 'string' ? editorialBrief.trim().slice(0, 5000) : '';
+    const prompt = buildBlogFromAssetPrompt(asset, AVAILABLE_TOOLS, availableBlogTitles, safeEditorialBrief);
 
     const { result, usedProvider, errors } = await generateWithFallback(
       prompt,
