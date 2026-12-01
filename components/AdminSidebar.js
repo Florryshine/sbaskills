@@ -53,7 +53,8 @@ const sections = [
       { href: '/admin/generation-jobs', label: 'Generation Jobs' },
       { href: '/admin/blog', label: 'Blog' },
       { href: '/admin/blog-drafts', label: 'Blog Drafts' },
-      { href: '/admin/podcasts', label: 'Podcasts' },
+      { href: '/admin/podcas
+ts', label: 'Podcasts' },
       { href: '/admin/audio', label: 'Audio' },
       { href: '/admin/asset-images', label: 'Image Engine' },
       { href: '/admin/content-engine/upload', label: 'Content Upload' },
@@ -89,9 +90,11 @@ const sections = [
       { href: '/admin/visual-assets', label: 'Shared Visual Asset Library' },
       { href: '/admin/video-studio', label: 'Video Studio' },
       { href: '/admin/camera-animation', label: 'Camera-Directed Animation' },
+      { href: '/admin/character-animation', label: 'Character Animation Studio' },
       { href: '/admin/music-studio', label: 'Music Learning Video' },
       { href: '/admin/text-animations', label: 'Text Animations' },
-      { href: '/admin/affirmations', label: 'Affirmation Studio' },
+      { href: '/admin/af
+firmations', label: 'Affirmation Studio' },
       { href: '/admin/dance-content-studio', label: 'Dance Content Studio' },
       { href: '/admin/overlay-video-studio', label: 'Overlay Video Studio' },
       { href: '/admin/bold-text-video', label: 'Bold Text Video' },
@@ -139,7 +142,8 @@ export default function AdminSidebar() {
         <span className="flex flex-col gap-1" aria-hidden="true">
           <span className="block h-0.5 w-5 rounded-full bg-white" />
           <span className="block h-0.5 w-5 rounded-full bg-white" />
-          <span className="block h-0.5 w-5 rounded-full bg-white" />
+          <span className="block h-0.5 w-5 rounded-full b
+g-white" />
         </span>
       </button>
 
@@ -190,7 +194,8 @@ export default function AdminSidebar() {
                 <button
                   type="button"
                   onClick={() => setExpanded(sectionOpen ? null : section.label)}
-                  className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.18em] transition
+                 
+ className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.18em] transition
                     ${sectionActive ? 'bg-white/10 text-white' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}
                   aria-expanded={sectionOpen}
                 >
