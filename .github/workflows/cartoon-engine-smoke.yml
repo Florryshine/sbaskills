@@ -44,6 +44,8 @@ jobs:
         run: npx remotion compositions remotion/index.js
       - name: Verify Cartoon worker JavaScript syntax
         run: node --check local-video-renderer/cartoon-worker.js
+      - name: Type-check Cartoon storyboard source
+        run: npx tsc --noEmit --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --jsx react-jsx cartoon/server/storyboard.ts
       - name: Test Cartoon timing, composition, audio and retry policies
         run: node --test cartoon/engine/cartoon-motion.test.js cartoon/engine/scene-composition.test.js cartoon/engine/scenes/environment-catalog.test.js local-video-renderer/cartoon-timing.test.js local-video-renderer/cartoon-job-policy.test.js local-video-renderer/cartoon-audio.test.js
 
