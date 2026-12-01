@@ -8,7 +8,7 @@ import 'dotenv/config';
 import { createClient } from '@supabase/supabase-js';
 import { hostname } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -40,6 +40,9 @@ const { normalizeAudio } = await import('../lib/whiteboard/audio.js');
 const { generateStoryboard } = await import('../cartoon/server/storyboard.ts');
 const { wordsFor, countWords } = await import('./cartoon-timing.js');
 const { failureDisposition } = await import('./cartoon-job-policy.js');
+const { buildMusicPlan } = await import('../lib/motion/direction-engine.js');
+const { renderMusicBed } = await import('../lib/motion/audio/music.js');
+const { buildSfxKit } = await import('../lib/motion/audio/sfx.js');
 
 function log(...args) { console.log('[cartoon-worker]', ...args); }
 function wavDuration(buffer) {
@@ -281,17 +284,118 @@ async function narrateScenes(job, project, spec) {
   await rm(workDir, { recursive: true, force: true }).catch(() => {});
   return existing;
 }
+function stableAudioSeed(value) {
+  let hash = 2166136261;
+  for (const char of String(value || 'cartoon')) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+async function uploadCartoonAudio(buffer, storagePath, contentType) {
+  const { error } = await supabase.storage.from(AUDIO_BUCKET)
+    .upload(storagePath, buffer, { contentType, upsert: true });
+  if (error) throw new Error(`Cartoon audio upload failed (${storagePath}): ${error.message}`);
+  const { data } = supabase.storage.from(AUDIO_BUCKET).getPublicUrl(storagePath);
+  if (!data?.publicUrl) throw new Error('Supabase did not return a public Cartoon audio URL.');
+  return data.publicUrl;
+}
+async function encodeCartoonMusicMp3(wavBuffer, workDir, projectId) {
+  const wavPath = path.join(workDir, `${projectId}-music.wav`);
+  const mp3Path = path.join(workDir, `${projectId}-music.mp3`);
+  await writeFile(wavPath, wavBuffer);
+  await new Promise((resolve, reject) => {
+    const child = spawn('ffmpeg', ['-y', '-v', 'error', '-i', wavPath, '-codec:a', 'libmp3lame', '-b:a', '96k', '-ar', '44100', mp3Path]);
+    let stderr = '';
+    child.stderr.on('data', (chunk) => { stderr += chunk.toString(); });
+    child.on('error', reject);
+    child.on('close', (code) => code === 0 ? resolve() : reject(new Error(`ffmpeg music encode failed: ${stderr.slice(-500)}`)));
+  });
+  const encoded = await readFile(mp3Path);
+  await rm(wavPath, { force: true }).catch(() => {});
+  await rm(mp3Path, { force: true }).catch(() => {});
+  return encoded;
+}
+async function prepareCartoonAudio(job, project) {
+  const spec = project.spec;
+  const narration = project.narration || {};
+  const musicStyle = ({ happy: 'bright', calm: 'chill', curious: 'cinematic' })[spec.music];
+  const durations = spec.scenes.map((scene) => 0.8 + Math.max(0.5, Number(narration[scene.id]?.durationSeconds || countWords(scene.narration) / 2.6)));
+  const totalDuration = durations.reduce((sum, duration) => sum + duration, 0);
+  const narrationWindows = [];
+  let cursor = 0;
+  for (let i = 0; i < spec.scenes.length; i++) {
+    const spoken = Math.max(0.5, Number(narration[spec.scenes[i].id]?.durationSeconds || countWords(spec.scenes[i].narration) / 2.6));
+    narrationWindows.push({ start: cursor + 0.35, end: cursor + 0.35 + spoken });
+    cursor += durations[i];
+  }
+  const workDir = path.join(tmpdir(), `sba-cartoon-audio-${project.id}`);
+  await mkdir(workDir, { recursive: true });
+  const audio = { sfx: {} };
+  const seed = stableAudioSeed(project.id);
+  if (musicStyle) {
+    await setStage(job, 'audio', 64, 'Composing an original music bed and balancing narration...');
+    const timingScenes = spec.scenes.map((scene, index) => ({ durationSeconds: durations[index], isOutro: index === spec.scenes.length - 1 }));
+    const musicPlan = buildMusicPlan({
+      direction: { id: project.id, musicKit: musicStyle },
+      scenes: timingScenes, seed, totalDuration, overrideStyle: musicStyle,
+    });
+    const music = renderMusicBed({ musicPlan, totalDuration, narrationWindows, seed });
+    const mp3 = await encodeCartoonMusicMp3(music.wav, workDir, project.id);
+    const musicPath = `audio/${project.id}/music-bed.mp3`;
+    audio.musicUrl = await uploadCartoonAudio(mp3, musicPath, 'audio/mpeg');
+    log('procedural music bed ready:', `${music.durationSeconds.toFixed(1)}s`, `${(mp3.length / 1024).toFixed(0)}KB`);
+  }
+  const cues = spec.scenes.flatMap((scene) => (scene.sfx || []).map((cue, cueIndex) => ({ scene, cue, cueIndex })));
+  if (cues.length) {
+    await setStage(job, 'audio', 67, 'Synthesizing scene sound effects...');
+    const kinds = [...new Set(cues.map(({ cue }) => cue.type))];
+    const kit = buildSfxKit(kinds, seed ^ 0x5f3);
+    const uploaded = new Map();
+    for (const { scene, cue, cueIndex } of cues) {
+      assertLease(job);
+      const sound = kit[cue.type];
+      if (!sound) continue;
+      const key = cue.type;
+      let url = uploaded.get(key);
+      if (!url) {
+        const storagePath = `audio/${project.id}/sfx/${cue.type}.wav`;
+        url = await uploadCartoonAudio(sound.buffer, storagePath, 'audio/wav');
+        uploaded.set(key, url);
+      }
+      (audio.sfx[scene.id] ||= []).push({
+        type: cue.type, url, at: cue.at, strength: cue.strength,
+        durationSeconds: sound.durationSeconds, cueIndex,
+      });
+    }
+    // Preserve cue order so the Remotion scene can match each authored cue.
+    for (const scene of spec.scenes) {
+      audio.sfx[scene.id] = (scene.sfx || []).map((cue) => {
+        const sound = kit[cue.type];
+        return sound ? {
+          type: cue.type, url: uploaded.get(cue.type), at: cue.at,
+          strength: cue.strength, durationSeconds: sound.durationSeconds,
+        } : null;
+      }).filter(Boolean);
+    }
+  }
+  await rm(workDir, { recursive: true, force: true }).catch(() => {});
+  return audio;
+}
 async function renderVideo(job, project) {
   if (!project.spec) throw new Error('Project has no storyboard to render.');
   const orientation = project.orientation || '9:16';
   const dims = orientation === '16:9' ? { width: 1920, height: 1080 } :
     orientation === '1:1' ? { width: 1080, height: 1080 } : { width: 1080, height: 1920 };
+  const audio = await prepareCartoonAudio(job, project);
+  assertLease(job);
   const inputProps = {
     spec: project.spec,
     narration: project.narration || {},
     orientation,
     subtitles: project.subtitles !== false,
     brandLine: 'Shiney Brain Academy',
+    audio,
   };
   const outDir = path.join(tmpdir(), 'sba-cartoon-render');
   await mkdir(outDir, { recursive: true });
