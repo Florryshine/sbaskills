@@ -20,6 +20,7 @@ import { spring } from "remotion";
 import { BRAND } from "./palette";
 import { mediaSrc } from "./mediaSrc";
 import { characterX } from "./cartoon-motion.js";
+import { characterStateAt } from "./scene-composition.js";
 
 // Fonts use the SBA global font stack; no extra font binaries are required.
 const LEAD = 0.35; // silence before narration in each scene
@@ -153,16 +154,27 @@ const CartoonScene: React.FC<{
             fps,
             config: { damping: 15, stiffness: 140, mass: 0.65 },
           });
+          const state = characterStateAt(scene, c.ref, t) || c;
+          const action = state.action || c.action;
+          const expression = state.expression || c.expression;
+          const x = state.x ?? c.x;
+          const y = state.y ?? c.y;
+          const actionStartAt = state.actionStartAt ?? 0;
+          const hasTimedBeats = (scene.beats || []).some((beat) => beat.ref === c.ref);
           const talkOpen = c.speaking ? lipSyncAt(t - LEAD, speakingWords, seedBase + i) : 0;
           const charScale = (c.scale ?? 1) * charBaseScale;
-          const flip = c.x > 500; // characters on the right face left by default
-          // x is the character's centre point; keep the full rig visible at every aspect ratio.
-          const animatedX = characterX({ x: c.x, action: c.action, time: t, duration: dur, width: W, height: H, scale: c.scale ?? 1 });
+          const flip = x > 500; // characters on the right face left by default
+          // Timed beats move the character between authored keyframe positions.
+          const animatedX = characterX({
+            x, action: hasTimedBeats ? "idle" : action, time: Math.max(0, t - actionStartAt),
+            duration: Math.max(0.1, dur - actionStartAt),
+            width: W, height: H, scale: c.scale ?? 1,
+          });
           return (
             <svg key={c.ref} viewBox="0 0 400 660" style={{
               position: "absolute",
               left: `${(animatedX / 1000) * 100}%`,
-              top: `${(c.y / 1000) * 100}%`,
+              top: `${(y / 1000) * 100}%`,
               marginLeft: -200 * charScale,
               width: 400 * charScale,
               height: 660 * charScale,
@@ -174,8 +186,8 @@ const CartoonScene: React.FC<{
             }}>
               <CharacterRig
                 dna={dna}
-                expression={c.expression}
-                action={c.action}
+                expression={expression}
+                action={action}
                 talkOpen={talkOpen}
                 t={t}
                 blinkSeed={seedBase + i}
@@ -204,18 +216,19 @@ const CartoonScene: React.FC<{
           const speakers = scene.cast.filter((c) => c.speaking);
           if (speakers.length !== 1 || !scene.onScreenText) return null;
           const s = speakers[0];
+          const state = characterStateAt(scene, s.ref, t) || s;
           const dna = dnas[s.ref];
           if (!dna) return null;
-          const headY = s.y - 620 * (s.scale ?? 1) * charBaseScale - 40 * charBaseScale;
+          const headY = state.y - 620 * (s.scale ?? 1) * charBaseScale - 40 * charBaseScale;
           return (
             <svg viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible", pointerEvents: "none" }}>
               <SpeechBubble
-                x={(s.x / 1000) * W}
+                x={(state.x / 1000) * W}
                 y={headY}
                 text={scene.onScreenText.slice(0, 60)}
                 t={t}
                 scale={Math.min(1.6, W / 900)}
-                flip={s.x > 500}
+                flip={state.x > 500}
               />
             </svg>
           );

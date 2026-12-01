@@ -127,6 +127,15 @@ export interface SceneCastMember {
   speaking?: boolean; // lip-sync to scene narration
 }
 
+export interface SceneBeat {
+  at: number; // seconds from the start of the scene
+  ref: string; // storyboard character ref
+  action: Action;
+  expression: Expression;
+  x: number; // 0..1000 character centre
+  y: number; // 0..1000 feet position
+}
+
 export interface SceneProp {
   kind: PropKind;
   x: number; // 0..1000 % of width
@@ -156,6 +165,7 @@ export interface StoryboardScene {
   visualConcept: VisualConcept;
   layout: SceneLayout;
   cast: SceneCastMember[];
+  beats?: SceneBeat[]; // optional timed character choreography
   props: SceneProp[];
   customAssets?: SceneAssetProp[]; // Shared Visual Asset Library placements
   camera: CameraMove;
