@@ -7,8 +7,8 @@
 
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame, Audio, staticFile} from 'remotion';
-import {evaluateScene, projectPoint} from '../../../lib/character-engine/resolve';
-import {sceneStart, projectDuration} from '../../../lib/character-engine/schema';
+import {evaluateScene, projectPoint} from '../../lib/character-engine/resolve';
+import {sceneStart, projectDuration} from '../../lib/character-engine/schema';
 import {buildEnvironment, buildCharacter} from './world';
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -43,7 +43,8 @@ function paintPrimitives(prims, cam, width, height) {
           stroke={pr.stroke || 'none'}
           strokeWidth={pr.stroke ? ((pr.lw || 2) * (pts[0].scale + pts[1].scale)) / 2 / 90 : 0}
         />
-      ) });
+    
+  ) });
     } else if (pr.type === 'line') {
       const a = projectPoint(cam, pr.a[0], pr.a[1], pr.a[2], width, height);
       const b = projectPoint(cam, pr.b[0], pr.b[1], pr.b[2], width, height);
@@ -96,7 +97,8 @@ function paintPrimitives(prims, cam, width, height) {
 function paintFace(faceInfo, cam, width, height) {
   const q = projectPoint(cam, faceInfo.anchor[0], faceInfo.anchor[1], faceInfo.anchor[2], width, height);
   if (!q) return null;
-  const u = q.scale / 90;
+  const u = q.scale
+ / 90;
   const R = faceInfo.headR * u;
   const f = faceInfo.facing || 1;
   const fc = faceInfo.face || {};
@@ -129,7 +131,8 @@ function paintFace(faceInfo, cam, width, height) {
   } else if (mouth === 'o' || mouthOpen > 0.35) {
     els.push(<ellipse key="m" cx={q.x} cy={my} rx={R * 0.14} ry={R * (0.08 + mouthOpen * 0.18)} fill="#5b2928" />);
   } else if (mouth === 'flat') {
-    els.push(<line key="m" x1={q.x - R * 0.2} y1={my} x2={q.x + R * 0.2} y2={my} stroke="#5b2928" strokeWidth={Math.max(1.4, R * 0.08)} strokeLinecap="round" />);
+    els.push(<line key="m" x1={q.x - R * 0.2} y1={my} x2={q.x + R * 0.2} y2={my
+} stroke="#5b2928" strokeWidth={Math.max(1.4, R * 0.08)} strokeLinecap="round" />);
   } else {
     els.push(<line key="m" x1={q.x - R * 0.2} y1={my} x2={q.x + R * 0.2} y2={my} stroke="#5b2928" strokeWidth={Math.max(1.2, R * 0.07)} strokeLinecap="round" opacity={0.8} />);
   }
@@ -183,7 +186,8 @@ export const CharacterEngineVideo = ({project, audioSrc}) => {
   const sky = env.sky || ['#e8edf2', '#f7f8fa'];
 
   return (
-    <AbsoluteFill style={{background: env.theme ? env.theme.wall2 : '#fff'}}>
+    <AbsoluteFill style
+={{background: env.theme ? env.theme.wall2 : '#fff'}}>
       {audioSrc ? <Audio src={audioSrc.startsWith('http') ? audioSrc : staticFile(audioSrc)} /> : null}
       <AbsoluteFill style={{opacity, transform: `scale(${scale})`, clipPath: clip, transformOrigin: 'center'}}>
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} style={{display: 'block'}}>
@@ -216,7 +220,8 @@ export const CharacterEngineVideo = ({project, audioSrc}) => {
                   <g key={`ar${i}-${j}`} opacity={0.95}>
                     <line x1={b.x} y1={b.y} x2={a.x} y2={a.y} stroke={ar.color || '#c9455b'} strokeWidth={5} markerEnd="url(#ceArrow)" />
                     {ar.label ? (
-                      <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 12} fill={ar.color || '#c9455b'} fontSize={Math.min(width, height) * 0.024} fontWeight={700} textAnchor="middle" fontFamily="Poppins, sans-serif">{ar.label}</text>
+            
+          <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 12} fill={ar.color || '#c9455b'} fontSize={Math.min(width, height) * 0.024} fontWeight={700} textAnchor="middle" fontFamily="Poppins, sans-serif">{ar.label}</text>
                     ) : null}
                   </g>
                 );
@@ -261,7 +266,8 @@ export const CharacterEngineVideo = ({project, audioSrc}) => {
               fontFamily: 'Poppins, sans-serif', fontSize: Math.min(width, height) * 0.03,
               textAlign: 'center',
             }}
-          >
+  
+        >
             <span style={{color: who ? who.shirt : '#f3c84b', fontWeight: 700}}>{name}: </span>
             {d.text}
           </div>
