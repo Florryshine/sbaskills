@@ -129,7 +129,6 @@ export default function CameraAnimation3DStudio() {
     let controls;
     let mixer = null;
     let clock;
-    let blinkTargets = [];
     let characterRoot = null;
     let environmentRoot = null;
 
@@ -275,6 +274,7 @@ export default function CameraAnimation3DStudio() {
       const url = rememberUrl(file);
       const gltf = await runtime.loader.loadAsync(url);
       const model = gltf.scene;
+      runtime.blinkTargets = [];
       const bounds = new runtime.THREE.Box3().setFromObject(model);
       const size = bounds.getSize(new runtime.THREE.Vector3());
       const center = bounds.getCenter(new runtime.THREE.Vector3());
@@ -288,7 +288,7 @@ export default function CameraAnimation3DStudio() {
         node.receiveShadow = true;
         if (node.morphTargetDictionary && node.morphTargetInfluences) {
           Object.entries(node.morphTargetDictionary).forEach(([name, index]) => {
-            if (/blink|eye.?close/i.test(name)) blinkTargets.push({ mesh: node, index });
+            if (/blink|eye.?close/i.test(name)) runtime.blinkTargets.push({ mesh: node, index });
           });
         }
       });
