@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'cartoon/engine/**'
+      - 'cartoon/server/storyboard.ts'
       - 'cartoon/server/**'
       - 'remotion/Root.jsx'
       - 'remotion/index.js'

@@ -204,6 +204,25 @@ export function Prop({ kind, t, seed = "p" }: { kind: PropKind; t: number; seed?
           <circle cx={-7} cy={-7} r={4} fill="#fff" opacity={0.7} />
         </g>
       );
+    case "table":
+      return <g><rect x={-78} y={-30} width={156} height={20} rx={8} fill="#a66b42" stroke="#54351f" strokeWidth={6}/><path d="M -62 -10 L -72 62 M 62 -10 L 72 62" stroke="#70472e" strokeWidth={10} strokeLinecap="round"/></g>;
+    case "bed":
+      return <g><rect x={-88} y={-8} width={176} height={52} rx={12} fill="#8b5e3c" stroke="#4d3324" strokeWidth={6}/><rect x={-82} y={-40} width={164} height={40} rx={12} fill="#e9f0f7" stroke="#9aaebe" strokeWidth={5}/><rect x={-78} y={-36} width={55} height={28} rx={9} fill="#9ed0e8"/><path d="M -72 44 V 66 M 72 44 V 66" stroke="#70472e" strokeWidth={9}/></g>;
+    case "sofa":
+      return <g><rect x={-88} y={-32} width={176} height={72} rx={18} fill="#4d8ca6" stroke="#245267" strokeWidth={6}/><rect x={-78} y={-58} width={156} height={48} rx={18} fill="#6ca6ba" stroke="#245267" strokeWidth={6}/><rect x={-92} y={-24} width={22} height={66} rx={10} fill="#39758e"/><rect x={70} y={-24} width={22} height={66} rx={10} fill="#39758e"/></g>;
+    case "computer":
+    case "monitor":
+      return <g><rect x={-70} y={-62} width={140} height={96} rx={10} fill="#34495e" stroke="#1d2b38" strokeWidth={6}/><rect x={-60} y={-52} width={120} height={76} rx={5} fill="#9cdbef"/><path d="M -42 4 L -12 -20 L 8 -2 L 38 -34 L 56 -12" stroke="#47a58a" strokeWidth={7} fill="none"/><path d="M 0 34 V 54 M -32 58 H 32" stroke="#596c7a" strokeWidth={10} strokeLinecap="round"/></g>;
+    case "vehicle":
+      return <g><path d="M -82 18 L -66 -24 Q -60 -40 -42 -40 H 42 Q 60 -40 66 -24 L 82 18 V 42 H -82 Z" fill="#e85c4a" stroke="#702b28" strokeWidth={7}/><path d="M -48 -28 H -4 V 8 H -64 Z M 8 -28 H 46 L 62 8 H 8 Z" fill="#bde6f4" stroke="#426879" strokeWidth={5}/><circle cx={-48} cy={42} r={16} fill="#30343b" stroke="#e6e6e6" strokeWidth={5}/><circle cx={48} cy={42} r={16} fill="#30343b" stroke="#e6e6e6" strokeWidth={5}/></g>;
+    case "door":
+      return <g><rect x={-62} y={-92} width={124} height={184} rx={8} fill="#a66b42" stroke="#54351f" strokeWidth={8}/><rect x={-45} y={-74} width={90} height={70} rx={5} fill="#d9a36e" stroke="#70472e" strokeWidth={5}/><rect x={-45} y={10} width={90} height={62} rx={5} fill="#d9a36e" stroke="#70472e" strokeWidth={5}/><circle cx={42} cy={2} r={7} fill="#f5d16a"/></g>;
+    case "window":
+      return <g><rect x={-82} y={-72} width={164} height={144} rx={8} fill="#9ed7f0" stroke="#fff" strokeWidth={10}/><path d="M 0 -68 V 68 M -78 0 H 78" stroke="#fff" strokeWidth={9}/></g>;
+    case "cabinet":
+      return <g><rect x={-70} y={-92} width={140} height={184} rx={10} fill="#b17b51" stroke="#65452d" strokeWidth={7}/><path d="M 0 -88 V 88" stroke="#65452d" strokeWidth={5}/><rect x={-60} y={-76} width={52} height={148} rx={5} fill="#d6a477"/><rect x={8} y={-76} width={52} height={148} rx={5} fill="#d6a477"/><circle cx={-18} cy={0} r={5} fill="#f5d16a"/><circle cx={18} cy={0} r={5} fill="#f5d16a"/></g>;
+    case "plate":
+      return <g><ellipse cx={0} cy={0} rx={78} ry={52} fill="#fff" stroke="#9ba9b5" strokeWidth={7}/><ellipse cx={0} cy={0} rx={56} ry={34} fill="#f5f2e9" stroke="#d6dce0" strokeWidth={4}/><circle cx={-18} cy={-2} r={12} fill="#e8a64d"/><circle cx={18} cy={-5} r={13} fill="#62a56b"/><circle cx={2} cy={14} r={11} fill="#d95d52"/></g>;
     default:
       return null;
   }
@@ -214,4 +233,6 @@ export const PROP_RENDER_SIZE: Record<PropKind, number> = {
   star: 0.8, sun: 1.2, cloud: 1.4, "blood-cell": 0.8, magnifier: 0.9, bulb: 0.9,
   trophy: 1.0, blackboard: 1.6, droplet: 0.8, rocket: 1.1, backpack: 0.9,
   ruler: 1.1, globe: 0.9, chair: 1.5, "speech-plant": 1.2, "oxygen-bubble": 0.7, "co2-bubble": 0.6,
+  table: 1.25, bed: 1.7, sofa: 1.7, computer: 1, monitor: 1,
+  vehicle: 1.35, door: 1.35, window: 1.35, cabinet: 1.3, plate: 0.9,
 };
