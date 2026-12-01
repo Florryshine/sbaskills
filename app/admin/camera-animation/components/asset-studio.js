@@ -76,6 +76,9 @@ export default function AssetStudio() {
   const [editingId, setEditingId] = useState('');
   const [draft, setDraft] = useState(null);
   const [search, setSearch] = useState('');
+  const [providerQuery, setProviderQuery] = useState('');
+  const [providerResults, setProviderResults] = useState([]);
+  const [providerBusy, setProviderBusy] = useState(false);
 
   const refresh = async () => {
     try {
@@ -92,6 +95,25 @@ export default function AssetStudio() {
     const q = search.trim().toLowerCase();
     return q ? assets.filter((asset) => [asset.name, asset.category, asset.tags, asset.source].join(' ').toLowerCase().includes(q)) : assets;
   }, [assets, search]);
+
+  const searchPolyHaven = async () => {
+    if (providerQuery.trim().length < 2) {
+      setStatus('Enter at least two letters to search Poly Haven.');
+      return;
+    }
+    setProviderBusy(true);
+    try {
+      const response = await fetch(`/api/admin/camera-animation/assets/search?q=${encodeURIComponent(providerQuery)}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Model search failed.');
+      setProviderResults(result.results || []);
+      setStatus(`Found ${result.results?.length || 0} matching Poly Haven model(s). These assets are CC0.`);
+    } catch (error) {
+      setStatus(error.message || 'Could not search Poly Haven.');
+    } finally {
+      setProviderBusy(false);
+    }
+  };
 
   const importFile = async (file) => {
     if (!file) return;
@@ -205,6 +227,23 @@ export default function AssetStudio() {
         <a href="https://polyhaven.com/models" target="_blank" rel="noreferrer" className="rounded-xl border border-slate-200 p-3 hover:border-violet-400"><strong className="block text-sm">Poly Haven</strong><span className="text-xs text-slate-500">CC0 models, textures and HDRIs</span></a>
         <a href="https://sketchfab.com/features/free-3d-models" target="_blank" rel="noreferrer" className="rounded-xl border border-slate-200 p-3 hover:border-violet-400"><strong className="block text-sm">Sketchfab</strong><span className="text-xs text-slate-500">Large catalogue · per-model licence</span></a>
         <a href="https://kenney.nl/assets" target="_blank" rel="noreferrer" className="rounded-xl border border-slate-200 p-3 hover:border-violet-400"><strong className="block text-sm">Kenney</strong><span className="text-xs text-slate-500">Free game asset packs</span></a>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h3 className="font-black text-slate-900">Search real models inside SBA</h3><p className="text-xs text-slate-600">Search Poly Haven's live catalogue. Its models are CC0; download a suitable model from its page, then import the GLB below.</p></div>
+          <span className="text-[10px] font-black uppercase text-emerald-800">Powered by Poly Haven</span>
+        </div>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <input value={providerQuery} onChange={(event) => setProviderQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') searchPolyHaven(); }} placeholder="Search: chair, tree, house, vehicle…" className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+          <button onClick={searchPolyHaven} disabled={providerBusy || providerQuery.trim().length < 2} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{providerBusy ? 'Searching…' : 'Search models'}</button>
+        </div>
+        {providerResults.length > 0 ? <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {providerResults.map((item) => <a key={item.id} href={item.url} target="_blank" rel="noreferrer" className="flex gap-3 rounded-lg border border-slate-200 bg-white p-2 hover:border-emerald-500">
+            {item.thumbnail ? <img src={item.thumbnail} alt="" className="h-16 w-16 rounded-md bg-slate-100 object-cover" /> : <div className="h-16 w-16 rounded-md bg-slate-100" />}
+            <span className="min-w-0"><strong className="block text-xs text-slate-900">{item.name}</strong><span className="mt-1 block text-[10px] text-slate-500">{item.category || '3D model'} · CC0</span><span className="mt-1 block text-[10px] font-bold text-emerald-700">Open model page ↗</span></span>
+          </a>)}
+        </div> : null}
       </div>
 
       <div className="mt-4 rounded-xl border-2 border-dashed border-violet-200 bg-violet-50/50 p-5">
