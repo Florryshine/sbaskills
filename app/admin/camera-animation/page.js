@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_CHARACTER_CUES, sampleCharacterPose } from '../../../lib/camera-animation/character-animation';
 import StoryDirector from './components/story-director';
+import AssetStudio from './components/asset-studio';
 
 const DURATION = 20;
 const SHOT_SECONDS = 4;
@@ -306,6 +307,8 @@ export default function CameraAnimationStudioPage() {
         setElapsed(0);
         setMessage('Storyboard applied. Character cues now follow the generated scene timing. Review the scene plan before rendering.');
       }} />
+
+      <AssetStudio />
 
       <section className="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
