@@ -88,6 +88,7 @@ const sections = [
       { href: '/admin/image-explainer', label: 'Image-to-Explainer Studio' },
       { href: '/admin/visual-assets', label: 'Shared Visual Asset Library' },
       { href: '/admin/video-studio', label: 'Video Studio' },
+      { href: '/admin/camera-animation', label: 'Camera-Directed Animation' },
       { href: '/admin/music-studio', label: 'Music Learning Video' },
       { href: '/admin/text-animations', label: 'Text Animations' },
       { href: '/admin/affirmations', label: 'Affirmation Studio' },
