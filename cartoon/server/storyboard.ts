@@ -97,7 +97,7 @@ STORY RULES:
 - props: 0-3 per scene from exactly: ${PROP_KINDS.join(", ")}. Use props that support the lesson (heart for circulation, leaf for photosynthesis, flask/molecule for chemistry; bed for sleep/health, computer for technology, vehicle for transport, table/plate for food). Do NOT use chair unless a character sits (the engine places chairs automatically).
 - camera: one of none, zoom-in, zoom-out, pan-left, pan-right. transition: one of fade, slide, wipe, iris.
 - Layout composition rules (follow the selected layout, not just its label):\n${layoutInstructions}\n- Positions: x is 0-1000 across the width, y is 0-1000 where y is where the character's FEET stand (ground is usually 780-840). Keep characters inside x=150..850. Avoid character overlap; place props in the reserved teaching area. scale 0.6-1.4 (1.0 default).
-- music: "happy" for upbeat topics, "curious" for discovery, "calm" for gentle ones.
+- music: "happy" for upbeat topics, "curious" for discovery, "calm" for gentle ones, or "none" only when silence is intentional.
 
 OUTPUT: ONLY raw JSON exactly in this shape (no markdown, no comments):
 {
@@ -105,7 +105,7 @@ OUTPUT: ONLY raw JSON exactly in this shape (no markdown, no comments):
   "description": "1-2 sentence description",
   "caption": "social media caption with a hook (max 200 chars)",
   "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4"],
-  "music": "happy|calm|curious",
+  "music": "happy|calm|curious|none",
   "characters": [{ "ref": "a", "name": "Tobi", "presetKey": "tobi" }],
   "scenes": [{
     "id": "s1", "heading": "max 22 chars", "narration": "approximately ${wordsPerScene} words, matching the requested target duration",
