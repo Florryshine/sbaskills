@@ -55,6 +55,11 @@ const CONCEPT_HINTS: Record<VisualConcept, string> = {
   farm: "farm with crops and barn",
   stage: "presentation stage with curtains and spotlights",
   abstract: "colourful abstract shapes world",
+  bedroom: "cosy bedroom with bed, bedside table and window",
+  office: "modern office with desk, computer and shelves",
+  hospital: "clean hospital room with patient bed and monitor",
+  "living-room": "comfortable living room with sofa and coffee table",
+  restaurant: "friendly restaurant with dining tables and food",
 };
 
 export function buildPrompt(ka: KALike, customTopic?: string, targetDurationSeconds = 120): string {
@@ -86,7 +91,7 @@ STORY RULES:
 - 1-3 characters per scene. Available preset characters: ${presets}. Give them actions and expressions that match the story (examples: hook=wave+excited, journey=run+surprised, recap=point+proud, ending=cheer+happy).
 - onScreenText: optional short spoken-style text shown in a speech bubble above ONE speaking character (max 6 words). Omit for most scenes.
 - Choose visualConcept from exactly: ${VISUAL_CONCEPTS.map((c) => `${c} = ${CONCEPT_HINTS[c]}`).join("; ")}.
-- props: 0-3 per scene from exactly: ${PROP_KINDS.join(", ")}. Use props that support the lesson (heart for circulation, leaf for photosynthesis, flask/molecule for chemistry...). Do NOT use chair unless a character sits (the engine places chairs automatically).
+- props: 0-3 per scene from exactly: ${PROP_KINDS.join(", ")}. Use props that support the lesson (heart for circulation, leaf for photosynthesis, flask/molecule for chemistry; bed for sleep/health, computer for technology, vehicle for transport, table/plate for food). Do NOT use chair unless a character sits (the engine places chairs automatically).
 - camera: one of none, zoom-in, zoom-out, pan-left, pan-right. transition: one of fade, slide, wipe, iris.
 - Positions: x is 0-1000 across the width, y is 0-1000 where y is where the character's FEET stand (ground is usually 780-840). Keep characters inside x=150..850. scale 0.6-1.4 (1.0 default).
 - music: "happy" for upbeat topics, "curious" for discovery, "calm" for gentle ones.

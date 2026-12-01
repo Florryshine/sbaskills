@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'cartoon/engine/**'
+      - 'cartoon/server/storyboard.ts'
       - 'cartoon/server/**'
       - 'remotion/Root.jsx'
       - 'remotion/index.js'
@@ -41,4 +42,6 @@ jobs:
       - name: Verify Cartoon worker JavaScript syntax
         run: node --check local-video-renderer/cartoon-worker.js
       - name: Test Cartoon narration timing, motion bounds and retry policy
-        run: node --test cartoon/engine/cartoon-motion.test.js local-video-renderer/cartoon-timing.test.js local-video-renderer/cartoon-job-policy.test.js
+        run: node --test cartoon/engine/cartoon-motion.test.js cartoon/engine/scenes/environment-catalog.test.js local-video-renderer/cartoon-timing.test.js local-video-renderer/cartoon-job-policy.test.js
+
+# Phase 4 environment catalogue regression coverage.

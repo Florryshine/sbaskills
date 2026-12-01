@@ -4,6 +4,7 @@
 import React from "react";
 import type { VisualConcept } from "../types";
 import { darken, lighten, seededRand } from "../palette";
+import { Bedroom, Office, Hospital, LivingRoom, Restaurant } from "./interiors";
 
 export interface ConceptProps {
   W: number; H: number; t: number; seed: string; label?: string;
@@ -688,6 +689,11 @@ export const CONCEPT_COMPONENTS: Record<VisualConcept, React.FC<ConceptProps>> =
   farm: Farm,
   stage: Stage,
   abstract: Abstract,
+  bedroom: Bedroom,
+  office: Office,
+  hospital: Hospital,
+  "living-room": LivingRoom,
+  restaurant: Restaurant,
 };
 
 export function VisualConceptBackground({ concept, W, H, t, seed, label }: { concept: VisualConcept } & ConceptProps) {

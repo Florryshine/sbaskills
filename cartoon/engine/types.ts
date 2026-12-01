@@ -63,12 +63,12 @@ export const ACTIONS: Action[] = [
 export type VisualConcept =
   | "classroom" | "park" | "city" | "bloodstream" | "leaf-world"
   | "chemistry-lab" | "space" | "water-cycle" | "ocean" | "farm"
-  | "stage" | "abstract";
+  | "stage" | "abstract" | "bedroom" | "office" | "hospital" | "living-room" | "restaurant";
 
 export const VISUAL_CONCEPTS: VisualConcept[] = [
   "classroom", "park", "city", "bloodstream", "leaf-world",
   "chemistry-lab", "space", "water-cycle", "ocean", "farm",
-  "stage", "abstract",
+  "stage", "abstract", "bedroom", "office", "hospital", "living-room", "restaurant",
 ];
 
 export const CONCEPT_LABELS: Record<VisualConcept, string> = {
@@ -84,6 +84,8 @@ export const CONCEPT_LABELS: Record<VisualConcept, string> = {
   farm: "Farm field",
   stage: "Presentation stage",
   abstract: "Colourful abstract world",
+  bedroom: "Bedroom interior", office: "Office interior", hospital: "Hospital room",
+  "living-room": "Living room", restaurant: "Restaurant interior",
 };
 
 // ---- Props ----
@@ -91,13 +93,15 @@ export type PropKind =
   | "book" | "apple" | "heart" | "leaf" | "flask" | "molecule"
   | "star" | "sun" | "cloud" | "blood-cell" | "magnifier" | "bulb"
   | "trophy" | "blackboard" | "droplet" | "rocket" | "backpack"
-  | "ruler" | "globe" | "chair" | "speech-plant" | "oxygen-bubble" | "co2-bubble";
+  | "ruler" | "globe" | "chair" | "speech-plant" | "oxygen-bubble" | "co2-bubble"
+  | "table" | "bed" | "sofa" | "computer" | "monitor" | "vehicle" | "door" | "window" | "cabinet" | "plate";
 
 export const PROP_KINDS: PropKind[] = [
   "book", "apple", "heart", "leaf", "flask", "molecule",
   "star", "sun", "cloud", "blood-cell", "magnifier", "bulb",
   "trophy", "blackboard", "droplet", "rocket", "backpack",
   "ruler", "globe", "chair", "speech-plant", "oxygen-bubble", "co2-bubble",
+  "table", "bed", "sofa", "computer", "monitor", "vehicle", "door", "window", "cabinet", "plate",
 ];
 
 // ---- Scene layout presets ----
