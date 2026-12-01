@@ -206,6 +206,9 @@ export default function CameraAnimation3DStudio() {
             const next = Math.min(DURATION, (now - playback.start) / 1000);
             playback.elapsed = next;
             if (runtime.mixer) runtime.mixer.update(Math.min(clock.getDelta(), 0.05));
+            const blinkPhase = next % 3.7;
+            const blink = blinkPhase < 0.16 ? Math.sin((blinkPhase / 0.16) * Math.PI) : 0;
+            runtime.blinkTargets?.forEach(({ mesh, index }) => { mesh.morphTargetInfluences[index] = blink; });
             if (runtime.characterRoot?.userData?.sbaFallback) {
               const t = next;
               runtime.characterRoot.position.y = Math.sin(t * 2.1) * 0.025;
@@ -321,6 +324,12 @@ export default function CameraAnimation3DStudio() {
       const url = rememberUrl(file);
       const gltf = await runtime.loader.loadAsync(url);
       const model = gltf.scene;
+      const bounds = new runtime.THREE.Box3().setFromObject(model);
+      const size = bounds.getSize(new runtime.THREE.Vector3());
+      const center = bounds.getCenter(new runtime.THREE.Vector3());
+      const fitScale = Math.min(14 / Math.max(size.x, 0.001), 8 / Math.max(size.y, 0.001), 14 / Math.max(size.z, 0.001), 1);
+      model.scale.setScalar(fitScale);
+      model.position.set(-center.x * fitScale, -bounds.min.y * fitScale, -center.z * fitScale);
       model.traverse((node) => {
         if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
       });
