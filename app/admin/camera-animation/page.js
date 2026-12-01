@@ -247,15 +247,15 @@ export default function CameraAnimationStudioPage() {
       const a = document.createElement('a'); a.href = url; a.download = 'sba-camera-directed-animation.webm'; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       stream.getTracks().forEach((track) => track.stop());
-      setRecording(false); setPlaying(false); setMessage(narrationUrl ? 'Your animation and narration have been downloaded as WebM.' : 'Your 20-second animation has been downloaded as WebM.');
+      setRecording(false); setPlaying(false); setMessage(narrationUrl ? 'Your animation and narration have been downloaded as WebM.' : 'Your animation has been downloaded as WebM.');
     };
     recorder.start(250); setRecording(true); setPlaying(false);
-    setMessage(narrationUrl ? 'Recording video with narration audio… keep this tab open.' : 'Recording 20-second animation… keep this tab open.');
+    setMessage(narrationUrl ? 'Recording video with narration audio… keep this tab open.' : 'Recording animation… keep this tab open.');
     startRef.current = performance.now();
     if (narrationUrl && audioRef.current) { audioRef.current.currentTime = 0; await audioRef.current.play(); }
     const tick = (now) => {
       const audio = audioRef.current;
-      const duration = narrationUrl && audio && Number.isFinite(audio.duration) ? audio.duration : DURATION;
+      const duration = narrationUrl && audio && Number.isFinite(audio.duration) ? audio.duration : storyDuration;
       const next = Math.min(duration, narrationUrl && audio ? audio.currentTime : (now - startRef.current) / 1000);
       paint(next); setElapsed(next);
       if (next >= duration || (narrationUrl && audio?.ended)) { recorder.stop(); return; }
@@ -269,6 +269,8 @@ export default function CameraAnimationStudioPage() {
     if (audioRef.current) { audioRef.current.pause(); audioRef.current.currentTime = 0; }
     setPlaying(false); setElapsed(0); setMessage('Preview reset. Ready when you are.');
   };
+
+  const activeDuration = narrationUrl && narrationDuration > 0 ? narrationDuration : storyDuration;
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
@@ -284,13 +286,13 @@ export default function CameraAnimationStudioPage() {
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3 text-white">
           <div className="text-sm font-bold">Live scene preview <span className="ml-2 font-normal text-slate-400">16:9 · 30 FPS capture</span></div>
-          <div className="font-mono text-sm text-slate-300">{Math.floor(elapsed / 60).toString().padStart(2,'0')}:{Math.floor(elapsed % 60).toString().padStart(2,'0')} / 00:20</div>
+          <div className="font-mono text-sm text-slate-300">{Math.floor(elapsed / 60).toString().padStart(2,'0')}:{Math.floor(elapsed % 60).toString().padStart(2,'0')} / {Math.floor(activeDuration / 60).toString().padStart(2, '0')}:{Math.floor(activeDuration % 60).toString().padStart(2, '0')}</div>
         </div>
         <div className="bg-black p-2 sm:p-4">
           <canvas ref={canvasRef} className="mx-auto block aspect-video w-full max-w-5xl rounded-xl bg-slate-200" aria-label="Animated 3D-style classroom preview" />
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t border-white/10 p-4">
-          <button onClick={startPreview} disabled={recording} className="rounded-xl bg-yellow-400 px-5 py-3 text-sm font-black text-slate-950 hover:bg-yellow-300 disabled:opacity-50">▶ Preview 20 seconds</button>
+          <button onClick={startPreview} disabled={recording} className="rounded-xl bg-yellow-400 px-5 py-3 text-sm font-black text-slate-950 hover:bg-yellow-300 disabled:opacity-50">▶ Preview story</button>
           <button onClick={recordVideo} disabled={recording} className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-black text-white hover:bg-emerald-400 disabled:opacity-50">⬇ Record & download</button>
           <button onClick={reset} className="rounded-xl border border-white/20 px-4 py-3 text-sm font-bold text-white hover:bg-white/10">Reset</button>
           <span className="text-xs text-slate-400">{message}</span>
@@ -317,11 +319,11 @@ export default function CameraAnimationStudioPage() {
           <p className="mt-3 text-xs leading-5 text-slate-500">The camera smoothly changes its position and angle at each shot boundary. Character idle movement and a teaching gesture run independently.</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="font-black text-slate-900">20-second camera timeline</h2>
+          <h2 className="font-black text-slate-900">Camera shot rhythm · 4-second transitions</h2>
           <div className="mt-4 grid grid-cols-5 gap-2">
             {['Wide','3/4 orbit','High angle','Side view','Hero'].map((shot, i) => <div key={shot} className={`rounded-xl border p-3 text-center ${Math.floor(elapsed / 4) === i ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-slate-50'}`}><div className="text-xs font-black text-blue-700">0{i * 4}–{(i + 1) * 4}s</div><div className="mt-1 text-xs font-semibold text-slate-700">{shot}</div></div>)}
           </div>
-          <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${elapsed / DURATION * 100}%` }} /></div>
+          <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${Math.min(100, elapsed / Math.max(1, activeDuration) * 100)}%` }} /></div>
           <p className="mt-3 text-xs leading-5 text-slate-500">Camera keyframes are interpolated continuously. The teacher is a reusable procedural character; no generated character asset is required for this first test.</p>
         </div>
       </section>
