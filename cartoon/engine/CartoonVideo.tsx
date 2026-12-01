@@ -256,13 +256,22 @@ const CartoonScene: React.FC<{
           <Audio src={mediaSrc(n.audioUrl)} startFrom={0} />
         </Sequence>
       )}
+      {(scene.sfx || []).map((cue, cueIndex) => {
+        const sound = audio?.sfx?.[scene.id]?.[cueIndex];
+        if (!sound?.url) return null;
+        return (
+          <Sequence key={`sfx-${scene.id}-${cueIndex}`} from={Math.max(0, Math.round(cue.at * fps))}>
+            <Audio src={mediaSrc(sound.url)} volume={Math.max(0, Math.min(1, cue.strength))} />
+          </Sequence>
+        );
+      })}
     </AbsoluteFill>
   );
 };
 
 // ---------- root ----------
 export const CartoonVideo: React.FC<CartoonProjectProps> = (props) => {
-  const { spec, narration, orientation } = props;
+  const { spec, narration, orientation, audio } = props;
   const { width: W, height: H, fps } = useVideoConfig();
 
   // resolve character DNAs (preset or custom), also referenced by scenes
@@ -273,11 +282,7 @@ export const CartoonVideo: React.FC<CartoonProjectProps> = (props) => {
   const durations = spec.scenes.map((s) => sceneDuration(s, narration));
   const total = durations.reduce((a, b) => a + b, 0);
 
-  // background music (staticFile works in Player AND server render bundle)
-  // SBA master does not yet contain the source branch music files. Keep the
-  // render deterministic and avoid broken staticFile references until a
-  // licensed/shared music pack is added to the production public directory.
-  const musicFile = null;
+  const musicUrl = audio?.musicUrl;
 
   return (
     <AbsoluteFill style={{ background: BRAND.paper }}>
@@ -300,13 +305,13 @@ export const CartoonVideo: React.FC<CartoonProjectProps> = (props) => {
         );
       })}
 
-      {/* background music, looped quietly */}
-      {musicFile && (
-        <Audio src={musicFile} loop volume={(f) => {
+      {/* Procedural music is already ducked under narration by the worker. */}
+      {musicUrl && (
+        <Audio src={mediaSrc(musicUrl)} loop volume={(f) => {
           const tt = f / fps;
           const fadeIn = interpolate(tt, [0, 1.2], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
           const fadeOut = interpolate(tt, [total - 1.2, total], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-          return 0.14 * Math.min(fadeIn, fadeOut);
+          return 0.32 * Math.min(fadeIn, fadeOut);
         }} />
       )}
     </AbsoluteFill>
