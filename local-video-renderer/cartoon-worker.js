@@ -319,7 +319,7 @@ async function encodeCartoonMusicMp3(wavBuffer, workDir, projectId) {
 async function prepareCartoonAudio(job, project) {
   const spec = project.spec;
   const narration = project.narration || {};
-  const musicStyle = ({ happy: 'bright', calm: 'chill', curious: 'cinematic' })[spec.music];
+  const musicStyle = spec.music === 'none' ? null : (({ happy: 'bright', calm: 'chill', curious: 'cinematic' })[spec.music] || 'bright');
   const durations = spec.scenes.map((scene) => 0.8 + Math.max(0.5, Number(narration[scene.id]?.durationSeconds || countWords(scene.narration) / 2.6)));
   const totalDuration = durations.reduce((sum, duration) => sum + duration, 0);
   const narrationWindows = [];
@@ -370,10 +370,13 @@ async function prepareCartoonAudio(job, project) {
     }
     // Preserve cue order so the Remotion scene can match each authored cue.
     for (const scene of spec.scenes) {
+      const sceneIndex = spec.scenes.indexOf(scene);
+      const maxAt = Math.max(0, (durations[sceneIndex] || 1) - 0.2);
       audio.sfx[scene.id] = (scene.sfx || []).map((cue) => {
         const sound = kit[cue.type];
         return sound ? {
-          type: cue.type, url: uploaded.get(cue.type), at: cue.at,
+          type: cue.type, url: uploaded.get(cue.type),
+          at: Math.max(0, Math.min(Number(cue.at) || 0, maxAt)),
           strength: cue.strength, durationSeconds: sound.durationSeconds,
         } : null;
       }).filter(Boolean);
