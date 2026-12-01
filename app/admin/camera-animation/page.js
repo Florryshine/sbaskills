@@ -26,13 +26,18 @@ function makeCamera(seconds, width, height, orbitStrength = 1) {
   const from = angles[shot % angles.length];
   const to = angles[(shot + 1) % angles.length];
   const angle = mix(from, to, local) * orbitStrength;
-  const radius = shot % 3 === 1 ? 5.4 : 7.1;
-  const camera = vec(Math.sin(angle) * radius, shot % 3 === 2 ? 3.1 : 2.45, Math.cos(angle) * radius);
+  const nextShot = (shot + 1) % angles.length;
+  const radiusFor = (index) => index % 3 === 1 ? 5.4 : 7.1;
+  const heightFor = (index) => index % 3 === 2 ? 3.1 : 2.45;
+  const focalFor = (index) => Math.min(width, height) * (index % 3 === 1 ? 1.35 : 1.02);
+  const radius = mix(radiusFor(shot), radiusFor(nextShot), local);
+  const cameraY = mix(heightFor(shot), heightFor(nextShot), local);
+  const camera = vec(Math.sin(angle) * radius, cameraY, Math.cos(angle) * radius);
   const target = vec(0, 1.25, 0);
   const forward = norm(sub(target, camera));
   const right = norm(cross(forward, vec(0, 1, 0)));
   const up = norm(cross(right, forward));
-  const focal = Math.min(width, height) * (shot % 3 === 1 ? 1.35 : 1.02);
+  const focal = mix(focalFor(shot), focalFor(nextShot), local);
   return (p) => {
     const rel = sub(p, camera);
     const depth = dot(rel, forward);
