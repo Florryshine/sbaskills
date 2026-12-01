@@ -13,6 +13,9 @@ on:
       - 'local-video-renderer/cartoon-timing.test.js'
       - 'local-video-renderer/cartoon-job-policy.js'
       - 'local-video-renderer/cartoon-job-policy.test.js'
+      - 'local-video-renderer/cartoon-audio.test.js'
+      - 'lib/motion/audio/**'
+      - 'lib/motion/direction-engine.js'
       - 'app/api/admin/cartoon-studio/**'
       - 'app/api/admin/visual-assets/**'
       - 'package.json'
@@ -41,7 +44,7 @@ jobs:
         run: npx remotion compositions remotion/index.js
       - name: Verify Cartoon worker JavaScript syntax
         run: node --check local-video-renderer/cartoon-worker.js
-      - name: Test Cartoon narration timing, motion bounds and retry policy
-        run: node --test cartoon/engine/cartoon-motion.test.js cartoon/engine/scene-composition.test.js cartoon/engine/scenes/environment-catalog.test.js local-video-renderer/cartoon-timing.test.js local-video-renderer/cartoon-job-policy.test.js
+      - name: Test Cartoon timing, composition, audio and retry policies
+        run: node --test cartoon/engine/cartoon-motion.test.js cartoon/engine/scene-composition.test.js cartoon/engine/scenes/environment-catalog.test.js local-video-renderer/cartoon-timing.test.js local-video-renderer/cartoon-job-policy.test.js local-video-renderer/cartoon-audio.test.js
 
 # Phase 5 scene composition and Phase 4 environment catalogue regression coverage.
