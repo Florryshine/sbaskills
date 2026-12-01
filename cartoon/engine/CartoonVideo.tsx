@@ -160,12 +160,13 @@ const CartoonScene: React.FC<{
           const x = state.x ?? c.x;
           const y = state.y ?? c.y;
           const actionStartAt = state.actionStartAt ?? 0;
+          const hasTimedBeats = (scene.beats || []).some((beat) => beat.ref === c.ref);
           const talkOpen = c.speaking ? lipSyncAt(t - LEAD, speakingWords, seedBase + i) : 0;
           const charScale = (c.scale ?? 1) * charBaseScale;
           const flip = x > 500; // characters on the right face left by default
           // Timed beats move the character between authored keyframe positions.
           const animatedX = characterX({
-            x, action, time: Math.max(0, t - actionStartAt),
+            x, action: hasTimedBeats ? "idle" : action, time: Math.max(0, t - actionStartAt),
             duration: Math.max(0.1, dur - actionStartAt),
             width: W, height: H, scale: c.scale ?? 1,
           });
