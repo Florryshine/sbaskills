@@ -27,3 +27,21 @@ test("every layout has useful storyboard guidance and unknown layouts fall back 
   assert.equal(defaultCastPosition("unknown", 0).x, 500);
   assert.match(layoutGuidance("unknown"), /centre/);
 });
+
+
+test("timed character beats switch actions and interpolate positions", async () => {
+  const { characterStateAt } = await import("./scene-composition.js");
+  const scene = {
+    cast: [{ ref: "a", action: "talk", expression: "happy", x: 300, y: 810 }],
+    beats: [
+      { ref: "a", at: 2, action: "walk", expression: "curious", x: 500, y: 810 },
+      { ref: "a", at: 4, action: "point", expression: "proud", x: 700, y: 810 },
+    ],
+  };
+  assert.equal(characterStateAt(scene, "a", 1).action, "talk");
+  assert.equal(characterStateAt(scene, "a", 2).action, "walk");
+  assert.equal(characterStateAt(scene, "a", 3).x, 600);
+  assert.equal(characterStateAt(scene, "a", 4).action, "point");
+  assert.equal(characterStateAt(scene, "a", 4).expression, "proud");
+  assert.equal(characterStateAt(scene, "missing", 3), null);
+});
