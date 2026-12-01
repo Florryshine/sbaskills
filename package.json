@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:whiteboard-sync": "node --test lib/whiteboard/syncValidation.test.mjs"
+    "test:whiteboard-sync": "node --test lib/whiteboard/syncValidation.test.mjs lib/whiteboard/syncRecovery.test.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
