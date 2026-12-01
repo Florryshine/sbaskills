@@ -206,6 +206,8 @@ export default function CameraAnimationStudioPage() {
     return () => window.removeEventListener('resize', onResize);
   }, [paint, elapsed]);
 
+  useEffect(() => () => { if (narrationUrl) URL.revokeObjectURL(narrationUrl); }, [narrationUrl]);
+
   const startPreview = async () => {
     setElapsed(0);
     if (audioRef.current && narrationUrl) {
@@ -226,6 +228,11 @@ export default function CameraAnimationStudioPage() {
     setElapsed(0); paint(0);
     const stream = canvas.captureStream(30);
     const audioStream = narrationUrl ? audioRef.current?.captureStream?.() : null;
+    if (narrationUrl && !audioStream?.getAudioTracks?.().length) {
+      stream.getTracks().forEach((track) => track.stop());
+      setMessage('This browser cannot capture the narration audio track. Use a current Chrome-based browser to export video with sound.');
+      return;
+    }
     if (audioStream?.getAudioTracks?.().length) stream.addTrack(audioStream.getAudioTracks()[0]);
     const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 });
     recorderRef.current = recorder; chunksRef.current = [];
@@ -236,7 +243,7 @@ export default function CameraAnimationStudioPage() {
       const a = document.createElement('a'); a.href = url; a.download = 'sba-camera-directed-animation.webm'; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       stream.getTracks().forEach((track) => track.stop());
-      setRecording(false); setPlaying(false); setMessage('Your 20-second animation has been downloaded as WebM.');
+      setRecording(false); setPlaying(false); setMessage(narrationUrl ? 'Your animation and narration have been downloaded as WebM.' : 'Your 20-second animation has been downloaded as WebM.');
     };
     recorder.start(250); setRecording(true); setPlaying(false);
     setMessage(narrationUrl ? 'Recording video with narration audio… keep this tab open.' : 'Recording 20-second animation… keep this tab open.');
