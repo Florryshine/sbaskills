@@ -136,6 +136,14 @@ export interface SceneBeat {
   y: number; // 0..1000 feet position
 }
 
+export type SceneSfxKind = "pop" | "whoosh" | "riser" | "tick" | "shimmer" | "impact" | "glitch" | "alarm";
+
+export interface SceneSfxCue {
+  type: SceneSfxKind;
+  at: number; // seconds from the start of the scene
+  strength: number; // 0..1 render volume
+}
+
 export interface SceneProp {
   kind: PropKind;
   x: number; // 0..1000 % of width
@@ -166,6 +174,7 @@ export interface StoryboardScene {
   layout: SceneLayout;
   cast: SceneCastMember[];
   beats?: SceneBeat[]; // optional timed character choreography
+  sfx?: SceneSfxCue[]; // optional timed sound effects
   props: SceneProp[];
   customAssets?: SceneAssetProp[]; // Shared Visual Asset Library placements
   camera: CameraMove;
@@ -210,4 +219,8 @@ export interface CartoonProjectProps {
   orientation: Orientation;
   brandLine?: string;
   subtitles?: boolean;
+  audio?: {
+    musicUrl?: string;
+    sfx?: Record<string, Array<{ type: SceneSfxKind; url: string; at: number; strength: number; durationSeconds: number }>>;
+  };
 }
