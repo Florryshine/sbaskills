@@ -255,7 +255,7 @@ export default function SocialEnginePage() {
           body: JSON.stringify({
             knowledgeAssetId: selectedAssetId,
             platforms: socialPlatforms?.length ? socialPlatforms : undefined,
-            ...(selectedPlatforms.includes('founder') ? { founder: { voiceMode, founderContext } } : {}),
+            ...(selectedPlatforms.includes('founder') ? { voiceMode, founderContext } : {}),
           }),
         });
         const data = await res.json();
