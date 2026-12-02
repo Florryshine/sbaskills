@@ -175,3 +175,22 @@ test('humanoid rig mapper finds Mixamo bones and applies deterministic gesture p
   assert.equal(smileMesh.morphTargetInfluences[0], 0.65);
   assert.equal(smileMesh.morphTargetInfluences[1], 1);
 });
+
+
+test('walk and run cues stop their gait at the end of the cue', () => {
+  const project = engine.normalizeProject({
+    characters: [{ id: 'teacher1', name: 'Teacher' }],
+    scenes: [{
+      id: 'walk-scene',
+      duration: 6,
+      cast: [{ charId: 'teacher1', x: 0, z: 0, facing: 1 }],
+      actions: [{ charId: 'teacher1', do: 'walk', from: 0, to: 2, at: 1, dur: 2 }],
+      camera: [{ do: 'shot', shot: 'wide', at: 0, dur: 6 }],
+    }],
+  });
+  const during = engine.evaluateScene(project, project.scenes[0], 2);
+  const after = engine.evaluateScene(project, project.scenes[0], 4);
+  assert.ok(during.cast[0].pose.walkPhase >= 0);
+  assert.equal(after.cast[0].pose.walkPhase, -1);
+  assert.equal(after.cast[0].x, 2);
+});
