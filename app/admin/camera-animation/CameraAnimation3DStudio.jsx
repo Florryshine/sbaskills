@@ -269,7 +269,12 @@ export default function CameraAnimation3DStudio() {
             });
             if (!inspectRef.current) {
               const directed = sceneState.camera;
-              camera.position.set(directed.pos.x, directed.pos.y, directed.pos.z);
+              const strength = orbitStrengthRef.current;
+              camera.position.set(
+                directed.target.x + (directed.pos.x - directed.target.x) * strength,
+                directed.target.y + (directed.pos.y - directed.target.y) * strength,
+                directed.target.z + (directed.pos.z - directed.target.z) * strength,
+              );
               camera.fov = clamp(50 / (directed.focal || 1), 28, 72);
               camera.updateProjectionMatrix();
               camera.lookAt(directed.target.x, directed.target.y, directed.target.z);
@@ -316,7 +321,7 @@ export default function CameraAnimation3DStudio() {
     };
   }, []);
 
-  const loadCharacter = useCallback(async (file, persist = true) => {
+  const loadCharacter = useCallback(async (file, persist = true, existingAssetId = null) => {
     const runtime = runtimeRef.current;
     if (!runtime || !file) return;
     if (!file.name.toLowerCase().endsWith('.glb')) {
@@ -350,7 +355,7 @@ export default function CameraAnimation3DStudio() {
         mixer.clipAction(gltf.animations[0]).play();
         runtime.mixers.push({ id: actorId, mixer });
       }
-      let assetId = null;
+      let assetId = existingAssetId;
       let savedNote = '';
       if (persist) {
         try {
@@ -381,7 +386,7 @@ export default function CameraAnimation3DStudio() {
     }
   }, [refreshAssetLists]);
 
-  const loadEnvironment = useCallback(async (file, persist = true) => {
+  const loadEnvironment = useCallback(async (file, persist = true, existingAssetId = null) => {
     const runtime = runtimeRef.current;
     if (!runtime || !file) return;
     if (!file.name.toLowerCase().endsWith('.glb')) {
@@ -394,6 +399,7 @@ export default function CameraAnimation3DStudio() {
       const gltf = await runtime.loader.loadAsync(url);
       const model = gltf.scene;
       const fit = fitGLTFModel(runtime.THREE, model, { maxDimension: 14 });
+      runtime.environmentFit = fit;
       model.traverse((node) => {
         if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
       });
@@ -403,7 +409,7 @@ export default function CameraAnimation3DStudio() {
       }
       runtime.environmentRoot = model;
       runtime.scene.add(model);
-      runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, environment: { ...scene.environment, assetName: file.name, assetId: null } } : scene) });
+      runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, environment: { ...scene.environment, assetName: file.name, assetId: existingAssetId } } : scene) });
       setEnvironmentName(file.name);
       let savedNote = '';
       if (persist) {
@@ -423,7 +429,7 @@ export default function CameraAnimation3DStudio() {
     }
   }, [refreshAssetLists]);
 
-  const loadProp = useCallback(async (file, persist = true) => {
+  const loadProp = useCallback(async (file, persist = true, existingAssetId = null) => {
     const runtime = runtimeRef.current;
     if (!runtime || !file) return;
     if (!file.name.toLowerCase().endsWith('.glb')) {
@@ -444,7 +450,7 @@ export default function CameraAnimation3DStudio() {
       const z = 1.5 + Math.floor(runtime.propMap.size / 3) * 1.2;
       const propGroup = createPropContainer(runtime.THREE, model, { id: propId, name: file.name, x, y: 0, z });
       runtime.propsRoot.add(propGroup);
-      let assetId = null;
+      let assetId = existingAssetId;
       let savedNote = '';
       if (persist) {
         try {
@@ -477,9 +483,9 @@ export default function CameraAnimation3DStudio() {
       const saved = await getLocalAnimationAsset(id);
       if (!saved) { setStatus('That saved asset is no longer available in this browser.'); return; }
       const file = new File([saved.blob], saved.name, { type: saved.mimeType || 'model/gltf-binary' });
-      if (kind === 'character') await loadCharacter(file, false);
-      else if (kind === 'prop') await loadProp(file, false);
-      else await loadEnvironment(file, false);
+      if (kind === 'character') await loadCharacter(file, false, id);
+      else if (kind === 'prop') await loadProp(file, false, id);
+      else await loadEnvironment(file, false, id);
     } catch (error) {
       setStatus('Could not reopen this saved asset. Browser storage may have been cleared.');
     }
