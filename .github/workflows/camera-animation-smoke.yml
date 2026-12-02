@@ -23,5 +23,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Test deterministic camera timeline
-        run: node --test tests/camera-animation-timeline.test.mjs
+      - name: Test deterministic camera timeline and shared character engine contract
+        run: node --test tests/camera-animation-timeline.test.mjs tests/character-engine-contract.test.mjs
