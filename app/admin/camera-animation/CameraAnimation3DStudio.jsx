@@ -370,10 +370,7 @@ export default function CameraAnimation3DStudio() {
       const actorGroup = createActorContainer(runtime.THREE, model, { id: actorId, name: file.name, x: actorX });
       runtime.charactersRoot.add(actorGroup);
       const mixer = gltf.animations?.length ? new runtime.THREE.AnimationMixer(model) : null;
-      if (mixer) {
-        mixer.clipAction(gltf.animations[0]).play();
-        runtime.mixers.push({ id: actorId, mixer });
-      }
+      if (mixer) runtime.mixers.push({ id: actorId, mixer });
       let assetId = existingAssetId;
       let savedNote = '';
       if (persist) {
@@ -548,6 +545,7 @@ export default function CameraAnimation3DStudio() {
     runtime.charactersRoot.remove(actor.group);
     disposeObject(actor.group);
     runtime.actorMap.delete(id);
+    if (selectedCharacterId === id) setSelectedCharacterId('teacher1');
     runtime.project = normalizeProject({
       ...runtime.project,
       characters: runtime.project.characters.filter((character) => character.id !== id),
