@@ -15,14 +15,14 @@ test('creates short, subtopic-specific searches rather than repeating the parent
   assert.equal(buildSceneAssetQuery({
     headline: 'Pulmonary artery',
     visual: { asset_search: [] },
-  }, subject), 'pulmonary artery');
+  }, subject), 'pulmonary artery anatomy');
 });
 
 test('keeps a parent-subject query when the scene itself explains the parent topic', () => {
   assert.equal(buildSceneAssetQuery({
     headline: 'Heart overview',
     visual: { asset_search: [] },
-  }, 'Human heart'), 'heart diagram');
+  }, 'Human heart'), 'heart anatomy');
 });
 
 test('does not turn narration sentences into long search queries', () => {
@@ -32,6 +32,6 @@ test('does not turn narration sentences into long search queries', () => {
     narration: 'The aorta carries oxygenated blood from the left ventricle to the rest of the body.',
     visual: { asset_search: [] },
   }, 'Human heart');
-  assert.equal(query, 'aorta diagram');
+  assert.equal(query, 'aorta anatomy');
   assert.ok(query.split(/\\s+/).length <= 5);
 });
