@@ -46,13 +46,13 @@ test('only explicitly approved and licence-verified assets enter the scene timel
 
 test('scene-specific matching rejects parent-topic images even when the search query matched',()=>{
  const directed={...script,scenes:[
-  {...script.scenes[0],id:'aorta-scene',headline:'The aorta',visual:{...script.scenes[0].visual,asset_search:['aorta anatomy']}},
-  {...script.scenes[1],id:'other-scene'}
+  {...script.scenes[0],id:'s1',headline:'The aorta',visual:{...script.scenes[0].visual,asset_search:['aorta anatomy']}},
+  {...script.scenes[1],id:'s2'}
  ]};
  const candidates=[
-  {id:'wrong-parent',scene_id:'aorta-scene',title:'Human heart anatomy',query:'aorta anatomy',tags:'heart',media_type:'image',media_url:'https://images.pexels.com/wrong.jpg',review_status:'approved',license_verified:true},
+  {id:'wrong-parent',scene_id:'s1',title:'Human heart anatomy',query:'aorta anatomy',tags:'heart',media_type:'image',media_url:'https://images.pexels.com/wrong.jpg',review_status:'approved',license_verified:true},
   {id:'right-part',scene_id:'aorta-scene',title:'Aorta anatomical illustration',query:'aorta anatomy',tags:'aorta artery',media_type:'image',media_url:'https://images.pexels.com/right.jpg',review_status:'approved',license_verified:true},
-  {id:'wrong-scene',scene_id:'other-scene',title:'Aorta anatomy diagram',query:'aorta anatomy',tags:'aorta',media_type:'image',media_url:'https://images.pexels.com/other.jpg',review_status:'approved',license_verified:true},
+  {id:'wrong-scene',scene_id:'s2',title:'Aorta anatomy diagram',query:'aorta anatomy',tags:'aorta',media_type:'image',media_url:'https://images.pexels.com/other.jpg',review_status:'approved',license_verified:true},
  ];
  const t=buildExplainerTimeline({script:directed,narrationManifest:manifest,imageDimensions:{width:1000,height:800},components,approvedAssets:candidates});
  assert.deepEqual(t.scenes[0].supporting_assets.map(asset=>asset.id),['right-part']);
