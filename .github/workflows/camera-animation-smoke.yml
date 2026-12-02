@@ -1,0 +1,27 @@
+name: Camera Animation Timeline Smoke
+
+on:
+  pull_request:
+    paths:
+      - 'lib/camera-animation/**'
+      - 'app/admin/camera-animation/**'
+      - 'tests/camera-animation-timeline.test.mjs'
+      - '.github/workflows/camera-animation-smoke.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'lib/camera-animation/**'
+      - 'app/admin/camera-animation/**'
+      - 'tests/camera-animation-timeline.test.mjs'
+      - '.github/workflows/camera-animation-smoke.yml'
+
+jobs:
+  camera-timeline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test deterministic camera timeline
+        run: node --test tests/camera-animation-timeline.test.mjs
