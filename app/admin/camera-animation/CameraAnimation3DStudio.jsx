@@ -1,10 +1,22 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DEFAULT_CAMERA_KEYFRAMES, sampleCameraPose } from '@/lib/camera-animation/timeline';
 import { getLocalAnimationAsset, listLocalAnimationAssets, saveLocalAnimationAsset } from '@/lib/camera-animation/asset-store';
+import { normalizeProject, sampleProject, projectDuration } from '@/lib/character-engine/schema';
+import { evaluateScene } from '@/lib/character-engine/resolve';
+import { fitGLTFModel, inspectGLTFModel, createActorContainer, createPropContainer, applyActorSceneState } from '@/lib/character-engine/three-runtime';
 
-const DURATION = 20;
+const SAMPLE = sampleProject();
+const INITIAL_PROJECT = normalizeProject({
+  ...SAMPLE,
+  characters: SAMPLE.characters.filter((character) => character.id === 'teacher1'),
+  scenes: SAMPLE.scenes.map((scene) => ({
+    ...scene,
+    cast: scene.cast.filter((member) => member.charId === 'teacher1'),
+    actions: scene.actions.filter((action) => action.charId === 'teacher1'),
+  })),
+});
+const DURATION = projectDuration(INITIAL_PROJECT);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 function disposeObject(root) {
@@ -118,15 +130,21 @@ export default function CameraAnimation3DStudio() {
   const [characterReady, setCharacterReady] = useState(false);
   const [characterAssets, setCharacterAssets] = useState([]);
   const [environmentAssets, setEnvironmentAssets] = useState([]);
+  const [propAssets, setPropAssets] = useState([]);
+  const [loadedCharacters, setLoadedCharacters] = useState([]);
+  const [loadedProps, setLoadedProps] = useState([]);
+  const [modelDetails, setModelDetails] = useState(null);
 
   const refreshAssetLists = useCallback(async () => {
     try {
-      const [characters, environments] = await Promise.all([
+      const [characters, environments, props] = await Promise.all([
         listLocalAnimationAssets('character'),
         listLocalAnimationAssets('environment'),
+        listLocalAnimationAssets('prop'),
       ]);
       setCharacterAssets(characters);
       setEnvironmentAssets(environments);
+      setPropAssets(props);
     } catch (error) {
       console.warn('SBA local asset library is unavailable:', error);
     }
@@ -191,8 +209,15 @@ export default function CameraAnimation3DStudio() {
 
         environmentRoot = makeClassroom(THREE);
         scene.add(environmentRoot);
+        const charactersRoot = new THREE.Group();
+        charactersRoot.name = 'SBA Characters';
+        scene.add(charactersRoot);
+        const propsRoot = new THREE.Group();
+        propsRoot.name = 'SBA Props';
+        scene.add(propsRoot);
         characterRoot = makeFallbackTeacher(THREE);
-        scene.add(characterRoot);
+        characterRoot.name = 'Built-in SBA teacher';
+        charactersRoot.add(characterRoot);
         controls = new OrbitControls(camera, renderer.domElement);
         controls.target.set(0, 1.2, 0);
         controls.enableDamping = true;
@@ -200,7 +225,8 @@ export default function CameraAnimation3DStudio() {
         controls.enabled = false;
         clock = new THREE.Clock();
 
-        const runtime = { THREE, scene, camera, renderer, controls, loader: new GLTFLoader(), characterRoot, environmentRoot, mixer: null, blinkTargets: [], backgroundTexture: null };
+        const actorMap = new Map([['teacher1', { id: 'teacher1', name: 'Built-in SBA teacher', group: characterRoot, mixer: null, blinkTargets: [], builtIn: true }]]);
+        const runtime = { THREE, scene, camera, renderer, controls, loader: new GLTFLoader(), characterRoot, environmentRoot, charactersRoot, propsRoot, actorMap, propMap: new Map(), mixers: [], project: INITIAL_PROJECT, backgroundTexture: null };
         runtimeRef.current = runtime;
         setCharacterReady(true);
         setStatus('3D scene ready. Upload a GLB character or environment, or use the built-in teacher and classroom.');
@@ -223,10 +249,11 @@ export default function CameraAnimation3DStudio() {
           if (playback.playing) {
             const next = Math.min(DURATION, (now - playback.start) / 1000);
             playback.elapsed = next;
-            if (runtime.mixer) runtime.mixer.update(Math.min(clock.getDelta(), 0.05));
+            const delta = Math.min(clock.getDelta(), 0.05);
+            runtime.mixers.forEach((entry) => entry.mixer.update(delta));
             const blinkPhase = next % 3.7;
             const blink = blinkPhase < 0.16 ? Math.sin((blinkPhase / 0.16) * Math.PI) : 0;
-            runtime.blinkTargets?.forEach(({ mesh, index }) => { mesh.morphTargetInfluences[index] = blink; });
+            runtime.actorMap.forEach((entry) => entry.blinkTargets?.forEach(({ mesh, index }) => { mesh.morphTargetInfluences[index] = blink; }));
             if (runtime.characterRoot?.userData?.sbaFallback) {
               const t = next;
               runtime.characterRoot.position.y = Math.sin(t * 2.1) * 0.025;
@@ -234,13 +261,18 @@ export default function CameraAnimation3DStudio() {
               runtime.characterRoot.userData.rightArm.rotation.z = -0.15 - Math.max(0, Math.sin((t - 4) * Math.PI / 4)) * 0.45;
               runtime.characterRoot.userData.head.rotation.x = t > 8 && t < 12 ? Math.sin((t - 8) * Math.PI) * 0.08 : 0;
             }
+            const activeScene = runtime.project.scenes[0];
+            const sceneState = evaluateScene(runtime.project, activeScene, Math.min(next, activeScene.duration));
+            sceneState.cast.forEach((member) => {
+              const actor = runtime.actorMap.get(member.charId);
+              if (actor) applyActorSceneState(actor.group, member);
+            });
             if (!inspectRef.current) {
-              const pose = sampleCameraPose(next);
-              const angle = pose.angle * orbitStrengthRef.current;
-              camera.position.set(Math.sin(angle) * pose.radius, pose.height, Math.cos(angle) * pose.radius);
-              camera.fov = clamp(50 / pose.focal, 28, 72);
+              const directed = sceneState.camera;
+              camera.position.set(directed.pos.x, directed.pos.y, directed.pos.z);
+              camera.fov = clamp(50 / (directed.focal || 1), 28, 72);
               camera.updateProjectionMatrix();
-              camera.lookAt(0, 1.2, 0);
+              camera.lookAt(directed.target.x, directed.target.y, directed.target.z);
             }
             if (now - (playback.lastUi || 0) > 90) {
               playback.lastUi = now;
@@ -253,8 +285,9 @@ export default function CameraAnimation3DStudio() {
               if (playback.recording && recorderRef.current?.state === 'recording') recorderRef.current.stop();
               else setStatus('20-second camera-directed preview complete.');
             }
-          } else if (runtime.mixer) {
-            runtime.mixer.update(Math.min(clock.getDelta(), 0.05));
+          } else {
+            const delta = Math.min(clock.getDelta(), 0.05);
+            runtime.mixers.forEach((entry) => entry.mixer.update(delta));
           }
           runtime.controls.enabled = inspectRef.current && !playback.playing;
           if (runtime.controls.enabled) runtime.controls.update();
