@@ -98,3 +98,32 @@ test('GLTF inspector extracts rig, mesh, morph target and animation metadata', (
   assert.equal(metadata.animationClips[0].name, 'Idle');
   assert.equal(metadata.animationClips[0].tracks, 2);
 });
+
+
+test('Three.js actor and prop containers preserve scene identity and transforms', () => {
+  const threeRuntime = require('../lib/character-engine/three-runtime.js');
+  class Group {
+    constructor() {
+      this.position = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } };
+      this.rotation = { y: 0 };
+      this.scale = { value: 1, setScalar(value) { this.value = value; } };
+      this.userData = {};
+      this.children = [];
+    }
+    add(child) { this.children.push(child); }
+  }
+  const THREE = { Group };
+  const characterModel = { name: 'Ada model' };
+  const actor = threeRuntime.createActorContainer(THREE, characterModel, { id: 'actor-1', name: 'Ada', x: -2, z: 1 });
+  assert.equal(actor.userData.sbaAsset.kind, 'character');
+  assert.equal(actor.children[0], characterModel);
+  assert.deepEqual([actor.position.x, actor.position.y, actor.position.z], [-2, 0, 1]);
+  threeRuntime.applyActorSceneState(actor, { x: 3, z: 2, facing: -1 });
+  assert.deepEqual([actor.position.x, actor.position.z, actor.rotation.y], [3, 2, Math.PI]);
+
+  const propModel = { name: 'Desk model' };
+  const prop = threeRuntime.createPropContainer(THREE, propModel, { id: 'prop-1', name: 'Desk', x: 1, z: 4, rotationY: 0.5, instanceScale: 1.25 });
+  assert.equal(prop.userData.sbaAsset.kind, 'prop');
+  assert.equal(prop.children[0], propModel);
+  assert.deepEqual([prop.position.x, prop.position.z, prop.rotation.y, prop.scale.value], [1, 4, 0.5, 1.25]);
+});
