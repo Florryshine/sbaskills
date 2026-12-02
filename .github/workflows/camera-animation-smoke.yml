@@ -4,8 +4,10 @@ on:
   pull_request:
     paths:
       - 'lib/camera-animation/**'
+      - 'lib/character-engine/**'
       - 'app/admin/camera-animation/**'
       - 'tests/camera-animation-timeline.test.mjs'
+      - 'tests/character-engine-contract.test.mjs'
       - '.github/workflows/camera-animation-smoke.yml'
   push:
     branches: [master]
