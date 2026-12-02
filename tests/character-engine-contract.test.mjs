@@ -57,3 +57,44 @@ test('camera solver returns finite poses for supported shots', () => {
     for (const value of Object.values(state.target)) assert.ok(Number.isFinite(value), shot);
   }
 });
+
+
+test('canonical project contract stores reusable environment, character and prop asset references', () => {
+  const project = engine.normalizeProject({
+    characters: [{ id: 'actor-a', name: 'Ada', assetId: 'character:ada:1', assetKind: 'character' }],
+    props: [{ id: 'desk-a', name: 'Desk', assetId: 'prop:desk:1', assetKind: 'prop' }],
+    scenes: [{
+      id: 'asset-scene',
+      duration: 5,
+      environment: { type: 'classroom', assetId: 'environment:class:1' },
+      cast: [{ charId: 'actor-a', x: 1.5, z: 0, facing: 1 }],
+      props: [{ propId: 'desk-a', x: 0, y: 0, z: 2, rotationY: 0.4, scale: 1.2 }],
+      actions: [],
+      camera: [{ do: 'shot', shot: 'wide', at: 0, dur: 5 }],
+    }],
+  });
+  const validation = engine.validateProject(project);
+  assert.equal(validation.ok, true, validation.errors.join('\\n'));
+  assert.equal(project.scenes[0].environment.assetId, 'environment:class:1');
+  assert.equal(project.scenes[0].props[0].propId, 'desk-a');
+  assert.equal(project.characters[0].assetId, 'character:ada:1');
+});
+
+test('GLTF inspector extracts rig, mesh, morph target and animation metadata', () => {
+  const threeRuntime = require('../lib/character-engine/three-runtime.js');
+  const nodes = [
+    { isBone: true, name: 'Hips' },
+    { isBone: true, name: 'Head' },
+    { isMesh: true, name: 'Body', morphTargetDictionary: { BlinkLeft: 0, BlinkRight: 1 } },
+    { isMesh: true, name: 'Eyes', morphTargetDictionary: { Smile: 2 } },
+  ];
+  const model = { traverse(callback) { nodes.forEach(callback); } };
+  const metadata = threeRuntime.inspectGLTFModel(model, [{ name: 'Idle', duration: 2, tracks: [{}, {}] }]);
+  assert.deepEqual(metadata.bones, ['Hips', 'Head']);
+  assert.deepEqual(metadata.meshes, ['Body', 'Eyes']);
+  assert.deepEqual(metadata.morphTargets, ['BlinkLeft', 'BlinkRight', 'Smile']);
+  assert.equal(metadata.hasSkeleton, true);
+  assert.equal(metadata.hasMorphTargets, true);
+  assert.equal(metadata.animationClips[0].name, 'Idle');
+  assert.equal(metadata.animationClips[0].tracks, 2);
+});
