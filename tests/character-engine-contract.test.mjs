@@ -51,7 +51,7 @@ test('camera solver returns finite poses for supported shots', () => {
   const scene = project.scenes[0];
   for (const shot of ['wide', 'medium', 'closeUp', 'extremeCloseUp', 'overShoulder', 'highAngle', 'lowAngle', 'twoShot']) {
     const state = engine.solveCamera({ ...scene, camera: [{ do: 'shot', shot, at: 0, dur: 4 }] }, 1, scene.cast, {});
-    assert.ok(state.pos.every(Number.isFinite), shot);
-    assert.ok(state.target.every(Number.isFinite), shot);
+    for (const value of Object.values(state.pos)) assert.ok(Number.isFinite(value), shot);
+    for (const value of Object.values(state.target)) assert.ok(Number.isFinite(value), shot);
   }
 });
