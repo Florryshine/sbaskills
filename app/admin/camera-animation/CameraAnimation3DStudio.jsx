@@ -348,7 +348,7 @@ export default function CameraAnimation3DStudio() {
         }
       });
       const actorX = runtime.actorMap.size === 1 ? -2.4 : (runtime.actorMap.size - 1) * 1.8;
-      const actorGroup = createActorContainer(model, { id: actorId, name: file.name, x: actorX });
+      const actorGroup = createActorContainer(runtime.THREE, model, { id: actorId, name: file.name, x: actorX });
       runtime.charactersRoot.add(actorGroup);
       const mixer = gltf.animations?.length ? new runtime.THREE.AnimationMixer(model) : null;
       if (mixer) {
@@ -448,7 +448,7 @@ export default function CameraAnimation3DStudio() {
       const propId = 'prop-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36));
       const x = (runtime.propMap.size % 3) * 1.4 - 1.4;
       const z = 1.5 + Math.floor(runtime.propMap.size / 3) * 1.2;
-      const propGroup = createPropContainer(model, { id: propId, name: file.name, x, y: 0, z });
+      const propGroup = createPropContainer(runtime.THREE, model, { id: propId, name: file.name, x, y: 0, z });
       runtime.propsRoot.add(propGroup);
       let assetId = existingAssetId;
       let savedNote = '';
