@@ -4,7 +4,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { cleanImageRegion } from '@/lib/image-explainer/regions.mjs';
-import { researchImageExplainer, researchSceneAssets } from '@/lib/image-explainer/research.mjs';
+import { researchImageExplainer, researchSceneAssets, buildSceneAssetQuery } from '@/lib/image-explainer/research.mjs';
 import { generateExplainerPlan } from '@/lib/image-explainer/script.mjs';
 
 export const runtime = 'nodejs';
@@ -272,6 +272,13 @@ export async function PATCH(req) {
           research: current.research_bundle,
           instruction: current.user_instruction || '',
         });
+        generated.plan.scenes = generated.plan.scenes.map((scene) => ({
+          ...scene,
+          visual: {
+            ...scene.visual,
+            asset_search: [buildSceneAssetQuery(scene, current.vision_analysis.subject)].filter(Boolean),
+          },
+        }));
         const sceneMedia = await researchSceneAssets({
           scenes: generated.plan.scenes,
           subject: current.vision_analysis.subject,
