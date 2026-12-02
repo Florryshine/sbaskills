@@ -2,9 +2,10 @@ name: Image Explainer Phases 1–7 Tests
 
 on:
   push:
-    branches: ['feat/image-to-explainer-studio']
+    branches: ['feat/image-to-explainer-studio', 'feat/image-explainer-*']
     paths:
       - 'lib/image-explainer/**'
+      - 'lib/image-search.js'
       - 'app/api/admin/image-explainer/**'
       - 'app/admin/image-explainer/timeline/**'
       - 'tests/image-explainer-*.test.mjs'
