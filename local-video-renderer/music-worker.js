@@ -33,7 +33,7 @@ async function heartbeat(job, stage, progress, message) {
 async function registerWorker() {
   const { error } = await supabase.from('music_render_workers').upsert({
     worker_id: WORKER_ID, last_seen_at: new Date().toISOString(),
-    current_job_id: currentJob?.id ?? null, info: { runtime: 'bun+chromium+ffmpeg' },
+    current_job_id: currentJob?.id ?? null, info: { runtime: 'bun+chromium+ffmpeg', pool: 'cpu_render' },
   });
   if (error) console.warn('[music-worker] liveness update failed:', error.message);
 }
@@ -162,14 +162,13 @@ async function runEngine(job, dir, ttsBank) {
     });
     await page.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#111"></body></html>');
     await page.addScriptTag({ path: bundlePath });
-    await page.evaluate(({ payload, bank }) => { window.__SBA_MUSIC_JOB__ = payload; window.__SBA_MUSIC_TTS_BANK__ = bank; }, { payload: job.payload, bank: ttsBank });
+    await page.evaluate(({ payload, bank, generatedAudioDurationSec }) => { window.__SBA_MUSIC_JOB__ = { ...payload, generatedAudioDurationSec }; window.__SBA_MUSIC_TTS_BANK__ = bank; }, { payload: job.payload, bank: ttsBank, generatedAudioDurationSec: Number(job.generated_audio_duration_seconds) > 0 ? Number(job.generated_audio_duration_seconds) : null });
     const summary = await page.evaluate(async () => {
       if (!window.__SBA_MUSIC_RENDER__) throw new Error('Music renderer bundle did not initialize.');
       return await window.__SBA_MUSIC_RENDER__();
     });
     const wavBase64 = await page.evaluate(() => window.__SBA_MUSIC_RESULT__?.wavBase64 || '');
-    if (!wavBase64) throw new Error('Audio engine returned an empty WAV.');
-    await writeFile(path.join(dir, 'audio.wav'), Buffer.from(wavBase64, 'base64'));
+    if (wavBase64) await writeFile(path.join(dir, 'audio.wav'), Buffer.from(wavBase64, 'base64'));
     const framesDir = path.join(dir, 'frames'); await mkdir(framesDir, { recursive: true });
     const batchSize = 24;
     for (let start = 0; start < summary.frameCount; start += batchSize) {
@@ -210,7 +209,7 @@ async function uploadFile(localPath, storagePath, contentType) {
 async function attachMedia(job, audio, video, summary) {
   if (!job.content_asset_id) return [];
   const rows = [
-    { content_asset_id:job.content_asset_id,media_type:'video',role:'primary',position:0,url:video.url,storage_path:video.path,width:summary.width,height:summary.height,duration_seconds:summary.durationSec+1.6,file_size_bytes:video.size,mime_type:'video/mp4',source:'ai_generated',alt_text:`Learning song video: ${job.title}` },
+    { content_asset_id:job.content_asset_id,media_type:'video',role:'primary',position:0,url:video.url,storage_path:video.path,width:summary.width,height:summary.height,duration_seconds:summary.durationSec,file_size_bytes:video.size,mime_type:'video/mp4',source:'ai_generated',alt_text:`Learning song video: ${job.title}` },
     { content_asset_id:job.content_asset_id,media_type:'audio',role:'audio',position:1,url:audio.url,storage_path:audio.path,duration_seconds:summary.durationSec+1.6,file_size_bytes:audio.size,mime_type:'audio/wav',source:'ai_generated',alt_text:`Learning song audio: ${job.title}` },
   ];
   const ids=[];
@@ -223,14 +222,31 @@ async function attachMedia(job, audio, video, summary) {
   }
   return ids;
 }
+async function downloadGeneratedAudio(job, destination) {
+  if (!job.generated_audio_storage_path) return false;
+  const { data, error } = await supabase.storage.from(BUCKET).download(job.generated_audio_storage_path);
+  if (error || !data) throw new Error(`Could not download ACE-Step audio: ${error?.message || 'empty storage response'}`);
+  const bytes = Buffer.from(await data.arrayBuffer());
+  if (bytes.length < 1024 || bytes.toString('ascii', 0, 4) !== 'RIFF') {
+    throw new Error('Stored ACE-Step audio is not a valid WAV file.');
+  }
+  await writeFile(destination, bytes);
+  return true;
+}
+
 async function processJob(job) {
   currentJob=job; leaseLost=false; await startHeartbeat(job);
   try {
     if(!job.payload?.spec||!job.payload?.settings) throw new Error('Job is missing SongSpec or Studio settings.');
     await stage(job,'preparing',5,'Preparing independent music renderer');
     await mkdir(TMP,{recursive:true});
-    const ttsBank = await synthesizeTtsBank(job);
+    const ttsBank = job.generated_audio_storage_path ? {} : await synthesizeTtsBank(job);
     const summary=await runEngine(job,TMP,ttsBank);
+    if (job.generated_audio_storage_path) {
+      await downloadGeneratedAudio(job, path.join(TMP, 'audio.wav'));
+    } else if (!(await readFile(path.join(TMP, 'audio.wav')).catch(() => null))) {
+      throw new Error('Audio engine returned no WAV output.');
+    }
     await stage(job,'encoding',87,'Encoding synchronized MP4 video');
     const videoPath=await muxVideo(TMP,summary);
     await stage(job,'uploading',93,'Uploading audio and video to SBA media storage');
@@ -266,7 +282,7 @@ async function processJob(job) {
 }
 async function main(){
   await registerWorker();
-  const {data,error}=await supabase.rpc('claim_music_render_job',{p_worker_id:WORKER_ID});
+  const {data,error}=await supabase.rpc('claim_music_render_job',{p_worker_id:WORKER_ID,p_worker_pool:'cpu_render'});
   if(error) throw new Error(`Could not claim music job: ${error.message}`);
   const job=Array.isArray(data)?data[0]:data;
   if(!job){console.log('[music-worker] no queued songs.');return;}
