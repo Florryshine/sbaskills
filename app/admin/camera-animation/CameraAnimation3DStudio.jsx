@@ -393,12 +393,7 @@ export default function CameraAnimation3DStudio() {
       const url = rememberUrl(file);
       const gltf = await runtime.loader.loadAsync(url);
       const model = gltf.scene;
-      const bounds = new runtime.THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new runtime.THREE.Vector3());
-      const center = bounds.getCenter(new runtime.THREE.Vector3());
-      const fitScale = Math.min(14 / Math.max(size.x, 0.001), 8 / Math.max(size.y, 0.001), 14 / Math.max(size.z, 0.001), 1);
-      model.scale.setScalar(fitScale);
-      model.position.set(-center.x * fitScale, -bounds.min.y * fitScale, -center.z * fitScale);
+      const fit = fitGLTFModel(runtime.THREE, model, { maxDimension: 14 });
       model.traverse((node) => {
         if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
       });
@@ -408,11 +403,13 @@ export default function CameraAnimation3DStudio() {
       }
       runtime.environmentRoot = model;
       runtime.scene.add(model);
+      runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, environment: { ...scene.environment, assetName: file.name, assetId: null } } : scene) });
       setEnvironmentName(file.name);
       let savedNote = '';
       if (persist) {
         try {
-          await saveLocalAnimationAsset({ kind: 'environment', name: file.name, blob: file });
+          const assetId = await saveLocalAnimationAsset({ kind: 'environment', name: file.name, blob: file });
+          runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, environment: { ...scene.environment, assetId } } : scene) });
           await refreshAssetLists();
           savedNote = ' Saved in this browser’s SBA environment library.';
         } catch (storageError) {
@@ -426,12 +423,62 @@ export default function CameraAnimation3DStudio() {
     }
   }, [refreshAssetLists]);
 
+  const loadProp = useCallback(async (file, persist = true) => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !file) return;
+    if (!file.name.toLowerCase().endsWith('.glb')) {
+      setStatus('Props must be self-contained .glb files.');
+      return;
+    }
+    setStatus('Loading 3D prop locally…');
+    try {
+      const url = rememberUrl(file);
+      const gltf = await runtime.loader.loadAsync(url);
+      const model = gltf.scene;
+      const fit = fitGLTFModel(runtime.THREE, model, { targetHeight: 1.2 });
+      model.traverse((node) => {
+        if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
+      });
+      const propId = 'prop-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36));
+      const x = (runtime.propMap.size % 3) * 1.4 - 1.4;
+      const z = 1.5 + Math.floor(runtime.propMap.size / 3) * 1.2;
+      const propGroup = createPropContainer(runtime.THREE, model, { id: propId, name: file.name, x, y: 0, z });
+      runtime.propsRoot.add(propGroup);
+      let assetId = null;
+      let savedNote = '';
+      if (persist) {
+        try {
+          assetId = await saveLocalAnimationAsset({ kind: 'prop', name: file.name, blob: file });
+          await refreshAssetLists();
+          savedNote = ' Saved in this browser’s prop library.';
+        } catch (storageError) {
+          console.warn('Could not save prop to local library:', storageError);
+        }
+      }
+      runtime.propMap.set(propId, { id: propId, name: file.name, group: propGroup, assetId, fit });
+      runtime.project = normalizeProject({
+        ...runtime.project,
+        props: [...runtime.project.props, { id: propId, name: file.name, assetId, assetKind: 'prop' }],
+        scenes: runtime.project.scenes.map((scene, index) => index === 0 ? {
+          ...scene,
+          props: [...scene.props, { propId, x, y: 0, z, rotationY: 0, scale: 1 }],
+        } : scene),
+      });
+      setLoadedProps([...runtime.propMap.values()].map(({ id, name }) => ({ id, name })));
+      setStatus(file.name + ' added to the scene as a reusable 3D prop.' + savedNote);
+    } catch (error) {
+      console.error('Prop GLB load failed:', error);
+      setStatus('Prop could not be loaded. Check that the GLB is valid and self-contained.');
+    }
+  }, [refreshAssetLists]);
+
   const useSavedAsset = async (id, kind) => {
     try {
       const saved = await getLocalAnimationAsset(id);
       if (!saved) { setStatus('That saved asset is no longer available in this browser.'); return; }
       const file = new File([saved.blob], saved.name, { type: saved.mimeType || 'model/gltf-binary' });
       if (kind === 'character') await loadCharacter(file, false);
+      else if (kind === 'prop') await loadProp(file, false);
       else await loadEnvironment(file, false);
     } catch (error) {
       setStatus('Could not reopen this saved asset. Browser storage may have been cleared.');
