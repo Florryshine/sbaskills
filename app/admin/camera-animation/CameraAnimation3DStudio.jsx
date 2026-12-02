@@ -328,45 +328,53 @@ export default function CameraAnimation3DStudio() {
       const url = rememberUrl(file);
       const gltf = await runtime.loader.loadAsync(url);
       const model = gltf.scene;
-      runtime.blinkTargets = [];
-      const bounds = new runtime.THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new runtime.THREE.Vector3());
-      const center = bounds.getCenter(new runtime.THREE.Vector3());
-      const height = Math.max(size.y, 0.001);
-      const scale = 2.7 / height;
-      model.scale.setScalar(scale);
-      model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+      const actorId = 'actor-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36));
+      const fit = fitGLTFModel(runtime.THREE, model, { targetHeight: 2.7 });
+      const rig = inspectGLTFModel(model, gltf.animations);
+      const blinkTargets = [];
       model.traverse((node) => {
         if (!node.isMesh) return;
         node.castShadow = true;
         node.receiveShadow = true;
         if (node.morphTargetDictionary && node.morphTargetInfluences) {
           Object.entries(node.morphTargetDictionary).forEach(([name, index]) => {
-            if (/blink|eye.?close/i.test(name)) runtime.blinkTargets.push({ mesh: node, index });
+            if (/blink|eye.?close/i.test(name)) blinkTargets.push({ mesh: node, index });
           });
         }
       });
-      if (runtime.characterRoot) {
-        runtime.scene.remove(runtime.characterRoot);
-        disposeObject(runtime.characterRoot);
+      const actorX = runtime.actorMap.size === 1 ? -2.4 : (runtime.actorMap.size - 1) * 1.8;
+      const actorGroup = createActorContainer(runtime.THREE, model, { id: actorId, name: file.name, x: actorX });
+      runtime.charactersRoot.add(actorGroup);
+      const mixer = gltf.animations?.length ? new runtime.THREE.AnimationMixer(model) : null;
+      if (mixer) {
+        mixer.clipAction(gltf.animations[0]).play();
+        runtime.mixers.push({ id: actorId, mixer });
       }
-      runtime.characterRoot = model;
-      runtime.scene.add(model);
-      runtime.mixer = gltf.animations?.length ? new runtime.THREE.AnimationMixer(model) : null;
-      if (runtime.mixer) runtime.mixer.clipAction(gltf.animations[0]).play();
-      setCharacterName(file.name);
-      setCharacterReady(true);
+      let assetId = null;
       let savedNote = '';
       if (persist) {
         try {
-          await saveLocalAnimationAsset({ kind: 'character', name: file.name, blob: file });
+          assetId = await saveLocalAnimationAsset({ kind: 'character', name: file.name, blob: file });
           await refreshAssetLists();
           savedNote = ' Saved in this browser’s SBA character library.';
         } catch (storageError) {
           console.warn('Could not save character to local library:', storageError);
         }
       }
-      setStatus((gltf.animations?.length ? '3D character loaded with its first embedded animation.' : '3D character loaded. Camera direction works; add a rigged model with idle/blink clips for more natural movement.') + savedNote);
+      runtime.actorMap.set(actorId, { id: actorId, name: file.name, group: actorGroup, mixer, blinkTargets, rig, fit, builtIn: false, assetId });
+      runtime.project = normalizeProject({
+        ...runtime.project,
+        characters: [...runtime.project.characters, { id: actorId, name: file.name, assetId, assetKind: 'character' }],
+        scenes: runtime.project.scenes.map((scene, index) => index === 0 ? {
+          ...scene,
+          cast: [...scene.cast, { charId: actorId, x: actorX, z: 0, facing: 1 }],
+        } : scene),
+      });
+      setLoadedCharacters([...runtime.actorMap.values()].filter((entry) => !entry.builtIn).map(({ id, name, rig: modelRig }) => ({ id, name, rig: modelRig })));
+      setModelDetails({ name: file.name, rig, fit });
+      setCharacterName((runtime.actorMap.size - 1) + ' imported character(s) + SBA teacher');
+      setCharacterReady(true);
+      setStatus(file.name + ' added as a separate 3D character. ' + rig.bones.length + ' bones, ' + rig.animationClips.length + ' animation clips, ' + rig.morphTargets.length + ' morph targets.' + savedNote);
     } catch (error) {
       console.error('Character GLB load failed:', error);
       setStatus('Character could not be loaded. Check that the GLB is valid and contains its resources.');
