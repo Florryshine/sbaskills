@@ -9,8 +9,10 @@ test('canonical default project is valid and has stable output dimensions', () =
   const project = engine.sampleProject();
   const result = engine.validateProject(project);
   assert.equal(result.ok, true, result.errors.join('\n'));
-  assert.deepEqual(engine.outputSize('16:9', '1080p'), { width: 1920, height: 1080 });
-  assert.deepEqual(engine.outputSize('9:16', '720p'), { width: 720, height: 1280 });
+  const landscape = engine.normalizeProject({ orientation: '16:9', resolution: '1080p' });
+  const portrait = engine.normalizeProject({ orientation: '9:16', resolution: '720p' });
+  assert.deepEqual([landscape.width, landscape.height], [1920, 1080]);
+  assert.deepEqual([portrait.width, portrait.height], [720, 1280]);
   assert.equal(engine.projectDuration(project), 13);
 });
 
