@@ -33,5 +33,5 @@ test('does not turn narration sentences into long search queries', () => {
     visual: { asset_search: [] },
   }, 'Human heart');
   assert.equal(query, 'aorta anatomy');
-  assert.ok(query.split(/\\s+/).length <= 5);
+  assert.ok(query.split(/\s+/).length <= 5);
 });
