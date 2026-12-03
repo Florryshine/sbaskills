@@ -211,7 +211,10 @@ export async function POST(req: NextRequest) {
       if (!payload || typeof payload.audio !== 'object' || Array.isArray(payload.audio)) {
         return NextResponse.json({ error: 'The SBA voice engine returned an invalid audio response' }, { status: 502 });
       }
-      return NextResponse.json({ audio: payload.audio, available: true, provider: 'sba-voice-engine' });
+      const normalizedAudio = Object.fromEntries(
+        Object.entries(payload.audio as Record<string, string>).map(([key, value]) => [key.toLowerCase(), value])
+      );
+      return NextResponse.json({ audio: normalizedAudio, available: true, provider: 'sba-voice-engine' });
     } catch {
       return NextResponse.json({ error: 'The SBA voice engine could not be reached', available: false }, { status: 502 });
     } finally {
