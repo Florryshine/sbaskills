@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.vercel.app';
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.com.ng';
 
 export async function GET() {
   const appId = process.env.META_APP_ID;
