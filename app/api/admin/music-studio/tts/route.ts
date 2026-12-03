@@ -200,7 +200,7 @@ export async function POST(req: NextRequest) {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items, voice: body.voice, speed: body.speed }),
+        body: JSON.stringify({ items, voice: body.voice, speed: body.speed, mode: narration ? 'narration' : 'singing' }),
         signal: controller.signal,
         cache: 'no-store',
       });
