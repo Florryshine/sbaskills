@@ -77,7 +77,7 @@ export default async function SchoolPage({ params }) {
     getGallery(school.id),
     getAnnouncements(school.id),
   ]);
-  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`https://shineybrainacademy.vercel.app/school/${school.slug}`)}`;
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(`https://shineybrainacademy.com.ng/school/${school.slug}`)}`;
 
   return (
     <div className="min-h-screen bg-slate-50">
