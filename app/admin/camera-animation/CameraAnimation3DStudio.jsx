@@ -1,10 +1,22 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DEFAULT_CAMERA_KEYFRAMES, sampleCameraPose } from '@/lib/camera-animation/timeline';
 import { getLocalAnimationAsset, listLocalAnimationAssets, saveLocalAnimationAsset } from '@/lib/camera-animation/asset-store';
+import { normalizeProject, sampleProject, projectDuration } from '@/lib/character-engine/schema';
+import { evaluateScene } from '@/lib/character-engine/resolve';
+import { fitGLTFModel, inspectGLTFModel, createActorContainer, createPropContainer, applyActorSceneState } from '@/lib/character-engine/three-runtime';
 
-const DURATION = 20;
+const SAMPLE = sampleProject();
+const INITIAL_PROJECT = normalizeProject({
+  ...SAMPLE,
+  characters: SAMPLE.characters.filter((character) => character.id === 'teacher1'),
+  scenes: SAMPLE.scenes.map((scene) => ({
+    ...scene,
+    cast: scene.cast.filter((member) => member.charId === 'teacher1'),
+    actions: scene.actions.filter((action) => action.charId === 'teacher1'),
+  })),
+});
+const DURATION = projectDuration(INITIAL_PROJECT);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 function disposeObject(root) {
@@ -118,15 +130,21 @@ export default function CameraAnimation3DStudio() {
   const [characterReady, setCharacterReady] = useState(false);
   const [characterAssets, setCharacterAssets] = useState([]);
   const [environmentAssets, setEnvironmentAssets] = useState([]);
+  const [propAssets, setPropAssets] = useState([]);
+  const [loadedCharacters, setLoadedCharacters] = useState([]);
+  const [loadedProps, setLoadedProps] = useState([]);
+  const [modelDetails, setModelDetails] = useState(null);
 
   const refreshAssetLists = useCallback(async () => {
     try {
-      const [characters, environments] = await Promise.all([
+      const [characters, environments, props] = await Promise.all([
         listLocalAnimationAssets('character'),
         listLocalAnimationAssets('environment'),
+        listLocalAnimationAssets('prop'),
       ]);
       setCharacterAssets(characters);
       setEnvironmentAssets(environments);
+      setPropAssets(props);
     } catch (error) {
       console.warn('SBA local asset library is unavailable:', error);
     }
@@ -191,8 +209,15 @@ export default function CameraAnimation3DStudio() {
 
         environmentRoot = makeClassroom(THREE);
         scene.add(environmentRoot);
+        const charactersRoot = new THREE.Group();
+        charactersRoot.name = 'SBA Characters';
+        scene.add(charactersRoot);
+        const propsRoot = new THREE.Group();
+        propsRoot.name = 'SBA Props';
+        scene.add(propsRoot);
         characterRoot = makeFallbackTeacher(THREE);
-        scene.add(characterRoot);
+        characterRoot.name = 'Built-in SBA teacher';
+        charactersRoot.add(characterRoot);
         controls = new OrbitControls(camera, renderer.domElement);
         controls.target.set(0, 1.2, 0);
         controls.enableDamping = true;
@@ -200,7 +225,8 @@ export default function CameraAnimation3DStudio() {
         controls.enabled = false;
         clock = new THREE.Clock();
 
-        const runtime = { THREE, scene, camera, renderer, controls, loader: new GLTFLoader(), characterRoot, environmentRoot, mixer: null, blinkTargets: [], backgroundTexture: null };
+        const actorMap = new Map([['teacher1', { id: 'teacher1', name: 'Built-in SBA teacher', group: characterRoot, mixer: null, blinkTargets: [], builtIn: true }]]);
+        const runtime = { THREE, scene, camera, renderer, controls, loader: new GLTFLoader(), characterRoot, environmentRoot, charactersRoot, propsRoot, actorMap, propMap: new Map(), mixers: [], project: INITIAL_PROJECT, backgroundTexture: null };
         runtimeRef.current = runtime;
         setCharacterReady(true);
         setStatus('3D scene ready. Upload a GLB character or environment, or use the built-in teacher and classroom.');
@@ -223,10 +249,11 @@ export default function CameraAnimation3DStudio() {
           if (playback.playing) {
             const next = Math.min(DURATION, (now - playback.start) / 1000);
             playback.elapsed = next;
-            if (runtime.mixer) runtime.mixer.update(Math.min(clock.getDelta(), 0.05));
+            const delta = Math.min(clock.getDelta(), 0.05);
+            runtime.mixers.forEach((entry) => entry.mixer.update(delta));
             const blinkPhase = next % 3.7;
             const blink = blinkPhase < 0.16 ? Math.sin((blinkPhase / 0.16) * Math.PI) : 0;
-            runtime.blinkTargets?.forEach(({ mesh, index }) => { mesh.morphTargetInfluences[index] = blink; });
+            runtime.actorMap.forEach((entry) => entry.blinkTargets?.forEach(({ mesh, index }) => { mesh.morphTargetInfluences[index] = blink; }));
             if (runtime.characterRoot?.userData?.sbaFallback) {
               const t = next;
               runtime.characterRoot.position.y = Math.sin(t * 2.1) * 0.025;
@@ -234,13 +261,23 @@ export default function CameraAnimation3DStudio() {
               runtime.characterRoot.userData.rightArm.rotation.z = -0.15 - Math.max(0, Math.sin((t - 4) * Math.PI / 4)) * 0.45;
               runtime.characterRoot.userData.head.rotation.x = t > 8 && t < 12 ? Math.sin((t - 8) * Math.PI) * 0.08 : 0;
             }
+            const activeScene = runtime.project.scenes[0];
+            const sceneState = evaluateScene(runtime.project, activeScene, Math.min(next, activeScene.duration));
+            sceneState.cast.forEach((member) => {
+              const actor = runtime.actorMap.get(member.charId);
+              if (actor) applyActorSceneState(actor.group, member);
+            });
             if (!inspectRef.current) {
-              const pose = sampleCameraPose(next);
-              const angle = pose.angle * orbitStrengthRef.current;
-              camera.position.set(Math.sin(angle) * pose.radius, pose.height, Math.cos(angle) * pose.radius);
-              camera.fov = clamp(50 / pose.focal, 28, 72);
+              const directed = sceneState.camera;
+              const strength = orbitStrengthRef.current;
+              camera.position.set(
+                directed.target.x + (directed.pos.x - directed.target.x) * strength,
+                directed.target.y + (directed.pos.y - directed.target.y) * strength,
+                directed.target.z + (directed.pos.z - directed.target.z) * strength,
+              );
+              camera.fov = clamp(50 / (directed.focal || 1), 28, 72);
               camera.updateProjectionMatrix();
-              camera.lookAt(0, 1.2, 0);
+              camera.lookAt(directed.target.x, directed.target.y, directed.target.z);
             }
             if (now - (playback.lastUi || 0) > 90) {
               playback.lastUi = now;
@@ -251,10 +288,11 @@ export default function CameraAnimation3DStudio() {
               setPlaying(false);
               setElapsed(DURATION);
               if (playback.recording && recorderRef.current?.state === 'recording') recorderRef.current.stop();
-              else setStatus('20-second camera-directed preview complete.');
+              else setStatus('Canonical SBA scene timeline preview complete.');
             }
-          } else if (runtime.mixer) {
-            runtime.mixer.update(Math.min(clock.getDelta(), 0.05));
+          } else {
+            const delta = Math.min(clock.getDelta(), 0.05);
+            runtime.mixers.forEach((entry) => entry.mixer.update(delta));
           }
           runtime.controls.enabled = inspectRef.current && !playback.playing;
           if (runtime.controls.enabled) runtime.controls.update();
@@ -283,7 +321,7 @@ export default function CameraAnimation3DStudio() {
     };
   }, []);
 
-  const loadCharacter = useCallback(async (file, persist = true) => {
+  const loadCharacter = useCallback(async (file, persist = true, existingAssetId = null) => {
     const runtime = runtimeRef.current;
     if (!runtime || !file) return;
     if (!file.name.toLowerCase().endsWith('.glb')) {
@@ -295,52 +333,60 @@ export default function CameraAnimation3DStudio() {
       const url = rememberUrl(file);
       const gltf = await runtime.loader.loadAsync(url);
       const model = gltf.scene;
-      runtime.blinkTargets = [];
-      const bounds = new runtime.THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new runtime.THREE.Vector3());
-      const center = bounds.getCenter(new runtime.THREE.Vector3());
-      const height = Math.max(size.y, 0.001);
-      const scale = 2.7 / height;
-      model.scale.setScalar(scale);
-      model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+      const actorId = 'actor-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36));
+      const fit = fitGLTFModel(runtime.THREE, model, { targetHeight: 2.7 });
+      const rig = inspectGLTFModel(model, gltf.animations);
+      const blinkTargets = [];
       model.traverse((node) => {
         if (!node.isMesh) return;
         node.castShadow = true;
         node.receiveShadow = true;
         if (node.morphTargetDictionary && node.morphTargetInfluences) {
           Object.entries(node.morphTargetDictionary).forEach(([name, index]) => {
-            if (/blink|eye.?close/i.test(name)) runtime.blinkTargets.push({ mesh: node, index });
+            if (/blink|eye.?close/i.test(name)) blinkTargets.push({ mesh: node, index });
           });
         }
       });
-      if (runtime.characterRoot) {
-        runtime.scene.remove(runtime.characterRoot);
-        disposeObject(runtime.characterRoot);
+      const actorX = runtime.actorMap.size === 1 ? -2.4 : (runtime.actorMap.size - 1) * 1.8;
+      const actorGroup = createActorContainer(runtime.THREE, model, { id: actorId, name: file.name, x: actorX });
+      runtime.charactersRoot.add(actorGroup);
+      const mixer = gltf.animations?.length ? new runtime.THREE.AnimationMixer(model) : null;
+      if (mixer) {
+        mixer.clipAction(gltf.animations[0]).play();
+        runtime.mixers.push({ id: actorId, mixer });
       }
-      runtime.characterRoot = model;
-      runtime.scene.add(model);
-      runtime.mixer = gltf.animations?.length ? new runtime.THREE.AnimationMixer(model) : null;
-      if (runtime.mixer) runtime.mixer.clipAction(gltf.animations[0]).play();
-      setCharacterName(file.name);
-      setCharacterReady(true);
+      let assetId = existingAssetId;
       let savedNote = '';
       if (persist) {
         try {
-          await saveLocalAnimationAsset({ kind: 'character', name: file.name, blob: file });
+          assetId = await saveLocalAnimationAsset({ kind: 'character', name: file.name, blob: file });
           await refreshAssetLists();
           savedNote = ' Saved in this browser’s SBA character library.';
         } catch (storageError) {
           console.warn('Could not save character to local library:', storageError);
         }
       }
-      setStatus((gltf.animations?.length ? '3D character loaded with its first embedded animation.' : '3D character loaded. Camera direction works; add a rigged model with idle/blink clips for more natural movement.') + savedNote);
+      runtime.actorMap.set(actorId, { id: actorId, name: file.name, group: actorGroup, mixer, blinkTargets, rig, fit, builtIn: false, assetId });
+      runtime.project = normalizeProject({
+        ...runtime.project,
+        characters: [...runtime.project.characters, { id: actorId, name: file.name, assetId, assetKind: 'character' }],
+        scenes: runtime.project.scenes.map((scene, index) => index === 0 ? {
+          ...scene,
+          cast: [...scene.cast, { charId: actorId, x: actorX, z: 0, facing: 1 }],
+        } : scene),
+      });
+      setLoadedCharacters([...runtime.actorMap.values()].filter((entry) => !entry.builtIn).map(({ id, name, rig: modelRig }) => ({ id, name, rig: modelRig })));
+      setModelDetails({ name: file.name, rig, fit });
+      setCharacterName((runtime.actorMap.size - 1) + ' imported character(s) + SBA teacher');
+      setCharacterReady(true);
+      setStatus(file.name + ' added as a separate 3D character. ' + rig.bones.length + ' bones, ' + rig.animationClips.length + ' animation clips, ' + rig.morphTargets.length + ' morph targets.' + savedNote);
     } catch (error) {
       console.error('Character GLB load failed:', error);
       setStatus('Character could not be loaded. Check that the GLB is valid and contains its resources.');
     }
   }, [refreshAssetLists]);
 
-  const loadEnvironment = useCallback(async (file, persist = true) => {
+  const loadEnvironment = useCallback(async (file, persist = true, existingAssetId = null) => {
     const runtime = runtimeRef.current;
     if (!runtime || !file) return;
     if (!file.name.toLowerCase().endsWith('.glb')) {
@@ -352,12 +398,8 @@ export default function CameraAnimation3DStudio() {
       const url = rememberUrl(file);
       const gltf = await runtime.loader.loadAsync(url);
       const model = gltf.scene;
-      const bounds = new runtime.THREE.Box3().setFromObject(model);
-      const size = bounds.getSize(new runtime.THREE.Vector3());
-      const center = bounds.getCenter(new runtime.THREE.Vector3());
-      const fitScale = Math.min(14 / Math.max(size.x, 0.001), 8 / Math.max(size.y, 0.001), 14 / Math.max(size.z, 0.001), 1);
-      model.scale.setScalar(fitScale);
-      model.position.set(-center.x * fitScale, -bounds.min.y * fitScale, -center.z * fitScale);
+      const fit = fitGLTFModel(runtime.THREE, model, { maxDimension: 14 });
+      runtime.environmentFit = fit;
       model.traverse((node) => {
         if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
       });
@@ -367,11 +409,13 @@ export default function CameraAnimation3DStudio() {
       }
       runtime.environmentRoot = model;
       runtime.scene.add(model);
+      runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, environment: { ...scene.environment, assetName: file.name, assetId: existingAssetId } } : scene) });
       setEnvironmentName(file.name);
       let savedNote = '';
       if (persist) {
         try {
-          await saveLocalAnimationAsset({ kind: 'environment', name: file.name, blob: file });
+          const assetId = await saveLocalAnimationAsset({ kind: 'environment', name: file.name, blob: file });
+          runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, environment: { ...scene.environment, assetId } } : scene) });
           await refreshAssetLists();
           savedNote = ' Saved in this browser’s SBA environment library.';
         } catch (storageError) {
@@ -385,16 +429,105 @@ export default function CameraAnimation3DStudio() {
     }
   }, [refreshAssetLists]);
 
+  const loadProp = useCallback(async (file, persist = true, existingAssetId = null) => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !file) return;
+    if (!file.name.toLowerCase().endsWith('.glb')) {
+      setStatus('Props must be self-contained .glb files.');
+      return;
+    }
+    setStatus('Loading 3D prop locally…');
+    try {
+      const url = rememberUrl(file);
+      const gltf = await runtime.loader.loadAsync(url);
+      const model = gltf.scene;
+      const fit = fitGLTFModel(runtime.THREE, model, { targetHeight: 1.2 });
+      model.traverse((node) => {
+        if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
+      });
+      const propId = 'prop-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36));
+      const x = (runtime.propMap.size % 3) * 1.4 - 1.4;
+      const z = 1.5 + Math.floor(runtime.propMap.size / 3) * 1.2;
+      const propGroup = createPropContainer(runtime.THREE, model, { id: propId, name: file.name, x, y: 0, z });
+      runtime.propsRoot.add(propGroup);
+      let assetId = existingAssetId;
+      let savedNote = '';
+      if (persist) {
+        try {
+          assetId = await saveLocalAnimationAsset({ kind: 'prop', name: file.name, blob: file });
+          await refreshAssetLists();
+          savedNote = ' Saved in this browser’s prop library.';
+        } catch (storageError) {
+          console.warn('Could not save prop to local library:', storageError);
+        }
+      }
+      runtime.propMap.set(propId, { id: propId, name: file.name, group: propGroup, assetId, fit });
+      runtime.project = normalizeProject({
+        ...runtime.project,
+        props: [...runtime.project.props, { id: propId, name: file.name, assetId, assetKind: 'prop' }],
+        scenes: runtime.project.scenes.map((scene, index) => index === 0 ? {
+          ...scene,
+          props: [...scene.props, { propId, x, y: 0, z, rotationY: 0, scale: 1 }],
+        } : scene),
+      });
+      setLoadedProps([...runtime.propMap.values()].map(({ id, name }) => ({ id, name })));
+      setStatus(file.name + ' added to the scene as a reusable 3D prop.' + savedNote);
+    } catch (error) {
+      console.error('Prop GLB load failed:', error);
+      setStatus('Prop could not be loaded. Check that the GLB is valid and self-contained.');
+    }
+  }, [refreshAssetLists]);
+
   const useSavedAsset = async (id, kind) => {
     try {
       const saved = await getLocalAnimationAsset(id);
       if (!saved) { setStatus('That saved asset is no longer available in this browser.'); return; }
       const file = new File([saved.blob], saved.name, { type: saved.mimeType || 'model/gltf-binary' });
-      if (kind === 'character') await loadCharacter(file, false);
-      else await loadEnvironment(file, false);
+      if (kind === 'character') await loadCharacter(file, false, id);
+      else if (kind === 'prop') await loadProp(file, false, id);
+      else await loadEnvironment(file, false, id);
     } catch (error) {
       setStatus('Could not reopen this saved asset. Browser storage may have been cleared.');
     }
+  };
+
+  const removeCharacter = (id) => {
+    const runtime = runtimeRef.current;
+    const actor = runtime?.actorMap.get(id);
+    if (!runtime || !actor || actor.builtIn) return;
+    actor.mixer?.stopAllAction?.();
+    runtime.mixers = runtime.mixers.filter((entry) => entry.id !== id);
+    runtime.charactersRoot.remove(actor.group);
+    disposeObject(actor.group);
+    runtime.actorMap.delete(id);
+    runtime.project = normalizeProject({
+      ...runtime.project,
+      characters: runtime.project.characters.filter((character) => character.id !== id),
+      scenes: runtime.project.scenes.map((scene) => ({
+        ...scene,
+        cast: scene.cast.filter((member) => member.charId !== id),
+        actions: scene.actions.filter((action) => action.charId !== id),
+      })),
+    });
+    setLoadedCharacters([...runtime.actorMap.values()].filter((entry) => !entry.builtIn).map(({ id: actorId, name, rig }) => ({ id: actorId, name, rig })));
+    setCharacterName((runtime.actorMap.size - 1) + ' imported character(s) + SBA teacher');
+    setStatus('Character removed from this scene. Its saved library asset remains available for reuse.');
+  };
+
+  const removeProp = (id) => {
+    const runtime = runtimeRef.current;
+    const prop = runtime?.propMap.get(id);
+    if (!runtime || !prop) return;
+    runtime.propsRoot.remove(prop.group);
+    disposeObject(prop.group);
+    runtime.propMap.delete(id);
+    runtime.project = normalizeProject({
+      ...runtime.project,
+      props: runtime.project.props.filter((item) => item.id !== id),
+      scenes: runtime.project.scenes.map((scene) => ({ ...scene, props: scene.props.filter((item) => item.propId !== id) })),
+    });
+    setLoadedProps([...runtime.propMap.values()].map(({ id: propId, name }) => ({ id: propId, name })));
+    setStatus('Prop removed from this scene. Its saved library asset remains available for reuse.');
   };
 
   const loadBackground = useCallback((file) => {
@@ -422,7 +555,7 @@ export default function CameraAnimation3DStudio() {
     setInspect(false);
     setElapsed(0);
     setPlaying(true);
-    setStatus('Camera director playing the 20-second keyframe sequence…');
+    setStatus('Canonical project scene, character placements and camera directives are playing…');
   };
 
   const record = () => {
@@ -502,13 +635,13 @@ export default function CameraAnimation3DStudio() {
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3 text-white">
           <div className="text-sm font-bold">Interactive 3D scene <span className="ml-2 font-normal text-slate-400">16:9 · 30 FPS capture</span></div>
-          <div className="font-mono text-sm text-slate-300">{elapsed.toFixed(1)}s / 20.0s</div>
+          <div className="font-mono text-sm text-slate-300">{elapsed.toFixed(1)}s / {DURATION.toFixed(1)}s</div>
         </div>
         <div className="h-[300px] bg-black sm:h-[480px] lg:h-[560px]">
           <div ref={hostRef} className="h-full w-full" />
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t border-white/10 p-4">
-          <button onClick={play} disabled={playing || recording || !characterReady} className="rounded-xl bg-yellow-400 px-5 py-3 text-sm font-black text-slate-950 hover:bg-yellow-300 disabled:opacity-50">▶ Play camera timeline</button>
+          <button onClick={play} disabled={playing || recording || !characterReady} className="rounded-xl bg-yellow-400 px-5 py-3 text-sm font-black text-slate-950 hover:bg-yellow-300 disabled:opacity-50">▶ Play project timeline</button>
           <button onClick={record} disabled={playing || recording || !characterReady} className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-black text-white hover:bg-emerald-400 disabled:opacity-50">⬇ Record & download</button>
           <button onClick={toggleInspect} disabled={playing || recording} className="rounded-xl border border-white/20 px-4 py-3 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50">{inspect ? 'Return to directed camera' : 'Inspect 360°'}</button>
           <button onClick={reset} className="rounded-xl border border-white/20 px-4 py-3 text-sm font-bold text-white hover:bg-white/10">Reset</button>
@@ -516,7 +649,7 @@ export default function CameraAnimation3DStudio() {
         </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
+      <section className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="font-black text-slate-900">Reusable character</h2>
           <p className="mt-1 text-xs text-slate-500">Current: {characterName}</p>
@@ -524,7 +657,9 @@ export default function CameraAnimation3DStudio() {
             <span>＋ Load a 3D character (.glb)<input type="file" accept=".glb,model/gltf-binary" className="sr-only" onChange={(event) => loadCharacter(event.target.files?.[0])} /></span>
           </label>
           {characterAssets.length > 0 && <select aria-label="Saved characters" defaultValue="" onChange={(event) => event.target.value && useSavedAsset(event.target.value, 'character')} className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Open a saved character from this browser…</option>{characterAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select>}
-          <p className="mt-2 text-xs leading-5 text-slate-500">Self-contained GLB files load directly from your device and are saved in this browser’s local SBA library for reuse. Rigged models can play their first embedded animation.</p>
+          {loadedCharacters.length > 0 && <div className="mt-3 space-y-2">{loadedCharacters.map((actor) => <div key={actor.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs"><span className="min-w-0 truncate font-semibold text-slate-700">{actor.name} <span className="font-normal text-slate-400">· {actor.rig.bones.length} bones · {actor.rig.animationClips.length} clips</span></span><button onClick={() => removeCharacter(actor.id)} className="shrink-0 font-bold text-rose-600">Remove</button></div>)}</div>}
+          {modelDetails && <p className="mt-2 text-[11px] text-slate-500">Last model: {modelDetails.fit.height.toFixed(2)} scene units high · {modelDetails.rig.meshes.length} meshes · {modelDetails.rig.morphTargets.length} morph targets</p>}
+          <p className="mt-2 text-xs leading-5 text-slate-500">Each imported GLB is added as a separate character; it no longer replaces the previous character. The browser library stores reusable source files locally. Embedded clips are played independently.</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="font-black text-slate-900">Environment library</h2>
@@ -538,6 +673,14 @@ export default function CameraAnimation3DStudio() {
           {environmentAssets.length > 0 && <select aria-label="Saved environments" defaultValue="" onChange={(event) => event.target.value && useSavedAsset(event.target.value, 'environment')} className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Open a saved environment from this browser…</option>{environmentAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select>}
           <p className="mt-2 text-xs leading-5 text-slate-500">Use GLB for real 3D sets. A JPG, PNG or WebP can be used as a simple backdrop. GLB files are saved locally in this browser for reuse, not uploaded to a third party.</p>
         </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="font-black text-slate-900">Reusable 3D props</h2>
+          <p className="mt-1 text-xs text-slate-500">Import objects that characters can interact with in later directing phases.</p>
+          <label className="mt-4 flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-amber-200 bg-amber-50 p-5 text-center text-sm font-bold text-amber-900 hover:bg-amber-100"><span>＋ Load a 3D prop (.glb)<input type="file" accept=".glb,model/gltf-binary" className="sr-only" onChange={(event) => loadProp(event.target.files?.[0])} /></span></label>
+          {propAssets.length > 0 && <select aria-label="Saved props" defaultValue="" onChange={(event) => event.target.value && useSavedAsset(event.target.value, 'prop')} className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Open a saved prop from this browser…</option>{propAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select>}
+          {loadedProps.length > 0 && <div className="mt-3 space-y-2">{loadedProps.map((prop) => <div key={prop.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs"><span className="truncate font-semibold text-slate-700">{prop.name}</span><button onClick={() => removeProp(prop.id)} className="font-bold text-rose-600">Remove</button></div>)}</div>}
+          <p className="mt-2 text-xs leading-5 text-slate-500">Props are separate scene objects with their own transform records. Their source GLB files remain reusable in IndexedDB.</p>
+        </div>
       </section>
 
       <section className="grid gap-4 lg:grid-cols-[1fr_1fr]">
@@ -546,7 +689,7 @@ export default function CameraAnimation3DStudio() {
           <label className="mt-4 flex items-center justify-between text-sm font-bold text-slate-700"><span>Orbit strength</span><span>{orbitStrength.toFixed(1)}×</span></label>
           <input aria-label="Camera orbit strength" type="range" min="0.5" max="1.6" step="0.1" value={orbitStrength} onChange={(event) => updateOrbit(Number(event.target.value))} className="mt-3 w-full accent-blue-700" />
           <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
-            {DEFAULT_CAMERA_KEYFRAMES.map((shot, index) => <div key={shot.time} className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-center"><div className="text-xs font-black text-blue-700">{shot.time}s</div><div className="mt-1 text-[11px] font-semibold leading-4 text-slate-700">{shot.label}</div></div>)}
+            {INITIAL_PROJECT.scenes[0].camera.map((shot, index) => <div key={shot.id || index} className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-center"><div className="text-xs font-black text-blue-700">{shot.at}s</div><div className="mt-1 text-[11px] font-semibold leading-4 text-slate-700">{shot.shot} shot</div></div>)}
           </div>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -554,7 +697,8 @@ export default function CameraAnimation3DStudio() {
           <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
             <li>• Three.js and GLTFLoader run locally in the SBASkills page.</li>
             <li>• Character and environment files are saved in this browser’s IndexedDB library; no cloud upload or external generation API.</li>
-            <li>• Camera movement is deterministic and driven by the SBA keyframe timeline.</li>
+            <li>• Camera movement and character placement are evaluated from the shared canonical SBA project schema.</li>
+            <li>• Multiple GLB characters and props can coexist in one scene; imported character clips use independent animation mixers.</li>
             <li>• Video capture uses the browser MediaRecorder and downloads WebM.</li>
             <li>• Imported rigged models can use embedded animation clips; custom facial and gesture controls are a later stage.</li>
           </ul>
