@@ -15,6 +15,7 @@ import { makeImpulseResponse } from './dsp';
 export interface MixOptions {
   intensity: number;
   ttsUrl?: string;
+  narration?: boolean;
   onProgress?: (msg: string, percent: number) => void;
 }
 
