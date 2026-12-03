@@ -144,6 +144,7 @@ export async function renderSong(
         narrationComp.ratio.value = 2.5;
         narrationBus.connect(narrationComp).connect(master);
         let scheduled = 0;
+        const narrationIntervals: Array<[number, number]> = [];
         const decoded = new Map<string, AudioBuffer>();
         for (const line of narrationLines) {
           const key = line.text.trim().toLowerCase();
@@ -162,10 +163,28 @@ export async function renderSong(
           const slot = Math.max(0.8, line.endSec - line.startSec);
           source.playbackRate.value = Math.min(1.35, Math.max(1, audio.duration / slot));
           source.connect(narrationBus);
-          source.start(Math.max(0, line.startSec));
+          const startAt = Math.max(0, line.startSec);
+          const endAt = startAt + audio.duration / source.playbackRate.value;
+          source.start(startAt);
+          narrationIntervals.push([startAt, endAt]);
           scheduled++;
         }
         if (!scheduled) throw new Error('The voice service returned no usable spoken narration audio.');
+        // Duck the sung-vocal bus while the teacher is speaking so two voices
+        // never compete for intelligibility. Merge overlaps before scheduling
+        // gain automation to avoid one line prematurely restoring the singer.
+        narrationIntervals.sort((a, b) => a[0] - b[0]);
+        const merged: Array<[number, number]> = [];
+        for (const interval of narrationIntervals) {
+          const last = merged[merged.length - 1];
+          if (last && interval[0] <= last[1]) last[1] = Math.max(last[1], interval[1]);
+          else merged.push([...interval]);
+        }
+        vocalBus.gain.setValueAtTime(1.75, 0);
+        for (const [startAt, endAt] of merged) {
+          vocalBus.gain.setValueAtTime(0.12, startAt);
+          vocalBus.gain.setValueAtTime(1.75, endAt);
+        }
         if (scheduled < narrationLines.length) {
           narrationError = `Spoken narration generated for ${scheduled} of ${narrationLines.length} lyric lines.`;
         }
