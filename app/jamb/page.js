@@ -12,11 +12,11 @@ export const metadata = {
     'JAMB exam preparation Nigeria',
     'Shiney Brain Academy',
   ],
-  alternates: { canonical: 'https://shineybrainacademy.vercel.app/jamb' },
+  alternates: { canonical: 'https://shineybrainacademy.com.ng/jamb' },
   openGraph: {
     title: 'JAMB 2027 Preparation | Shiney Brain Academy',
     description: 'Practise, revise and prepare for JAMB UTME 2027 with exam resources and study tools for Nigerian students.',
-    url: 'https://shineybrainacademy.vercel.app/jamb',
+    url: 'https://shineybrainacademy.com.ng/jamb',
     type: 'website',
   },
 };
