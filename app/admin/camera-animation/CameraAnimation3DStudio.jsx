@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLocalAnimationAsset, listLocalAnimationAssets, saveLocalAnimationAsset } from '@/lib/camera-animation/asset-store';
 import { normalizeProject, sampleProject, projectDuration } from '@/lib/character-engine/schema';
 import { evaluateScene } from '@/lib/character-engine/resolve';
+import { ACTIONS as CHARACTER_ACTIONS, EXPRESSIONS as CHARACTER_EXPRESSIONS } from '@/lib/character-engine/schema';
+import { createRigController, driveCharacter } from '@/lib/character-engine/rig-animation';
 import { fitGLTFModel, inspectGLTFModel, createActorContainer, createPropContainer, applyActorSceneState } from '@/lib/character-engine/three-runtime';
 
 const SAMPLE = sampleProject();
@@ -119,6 +121,12 @@ export default function CameraAnimation3DStudio() {
   const objectUrlsRef = useRef([]);
   const orbitStrengthRef = useRef(1);
   const inspectRef = useRef(false);
+  const [project, setProject] = useState(INITIAL_PROJECT);
+  const [selectedCharacterId, setSelectedCharacterId] = useState('teacher1');
+  const [newAction, setNewAction] = useState('wave');
+  const [newActionAt, setNewActionAt] = useState('0.5');
+  const [newActionDuration, setNewActionDuration] = useState('1.5');
+  const [newExpression, setNewExpression] = useState('happy');
   const [status, setStatus] = useState('Preparing local 3D renderer…');
   const [elapsed, setElapsed] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -134,6 +142,8 @@ export default function CameraAnimation3DStudio() {
   const [loadedCharacters, setLoadedCharacters] = useState([]);
   const [loadedProps, setLoadedProps] = useState([]);
   const [modelDetails, setModelDetails] = useState(null);
+
+  useEffect(() => { if (runtimeRef.current) runtimeRef.current.project = project; }, [project]);
 
   const refreshAssetLists = useCallback(async () => {
     try {
@@ -225,7 +235,7 @@ export default function CameraAnimation3DStudio() {
         controls.enabled = false;
         clock = new THREE.Clock();
 
-        const actorMap = new Map([['teacher1', { id: 'teacher1', name: 'Built-in SBA teacher', group: characterRoot, mixer: null, blinkTargets: [], builtIn: true }]]);
+        const actorMap = new Map([['teacher1', { id: 'teacher1', name: 'Built-in SBA teacher', group: characterRoot, mixer: null, rigController: null, blinkTargets: [], builtIn: true }]]);
         const runtime = { THREE, scene, camera, renderer, controls, loader: new GLTFLoader(), characterRoot, environmentRoot, charactersRoot, propsRoot, actorMap, propMap: new Map(), mixers: [], project: INITIAL_PROJECT, backgroundTexture: null };
         runtimeRef.current = runtime;
         setCharacterReady(true);
@@ -250,7 +260,6 @@ export default function CameraAnimation3DStudio() {
             const next = Math.min(DURATION, (now - playback.start) / 1000);
             playback.elapsed = next;
             const delta = Math.min(clock.getDelta(), 0.05);
-            runtime.mixers.forEach((entry) => entry.mixer.update(delta));
             const blinkPhase = next % 3.7;
             const blink = blinkPhase < 0.16 ? Math.sin((blinkPhase / 0.16) * Math.PI) : 0;
             runtime.actorMap.forEach((entry) => entry.blinkTargets?.forEach(({ mesh, index }) => { mesh.morphTargetInfluences[index] = blink; }));
@@ -265,7 +274,17 @@ export default function CameraAnimation3DStudio() {
             const sceneState = evaluateScene(runtime.project, activeScene, Math.min(next, activeScene.duration));
             sceneState.cast.forEach((member) => {
               const actor = runtime.actorMap.get(member.charId);
-              if (actor) applyActorSceneState(actor.group, member);
+              if (actor) {
+                applyActorSceneState(actor.group, member);
+                if (actor.rigController) driveCharacter(actor.rigController, activeScene, member, next, delta, actor.mixer);
+              }
+            });
+            (activeScene.props || []).forEach((sceneProp) => {
+              const prop = runtime.propMap.get(sceneProp.propId);
+              if (!prop) return;
+              prop.group.position.set(Number(sceneProp.x) || 0, Number(sceneProp.y) || 0, Number(sceneProp.z) || 0);
+              prop.group.rotation.y = Number(sceneProp.rotationY) || 0;
+              prop.group.scale.setScalar(Number(sceneProp.scale) || 1);
             });
             if (!inspectRef.current) {
               const directed = sceneState.camera;
@@ -351,10 +370,7 @@ export default function CameraAnimation3DStudio() {
       const actorGroup = createActorContainer(runtime.THREE, model, { id: actorId, name: file.name, x: actorX });
       runtime.charactersRoot.add(actorGroup);
       const mixer = gltf.animations?.length ? new runtime.THREE.AnimationMixer(model) : null;
-      if (mixer) {
-        mixer.clipAction(gltf.animations[0]).play();
-        runtime.mixers.push({ id: actorId, mixer });
-      }
+      if (mixer) runtime.mixers.push({ id: actorId, mixer });
       let assetId = existingAssetId;
       let savedNote = '';
       if (persist) {
@@ -366,7 +382,8 @@ export default function CameraAnimation3DStudio() {
           console.warn('Could not save character to local library:', storageError);
         }
       }
-      runtime.actorMap.set(actorId, { id: actorId, name: file.name, group: actorGroup, mixer, blinkTargets, rig, fit, builtIn: false, assetId });
+      const rigController = createRigController(model, gltf.animations || []);
+      runtime.actorMap.set(actorId, { id: actorId, name: file.name, group: actorGroup, mixer, rigController, blinkTargets, rig, fit, builtIn: false, assetId });
       runtime.project = normalizeProject({
         ...runtime.project,
         characters: [...runtime.project.characters, { id: actorId, name: file.name, assetId, assetKind: 'character' }],
@@ -375,6 +392,8 @@ export default function CameraAnimation3DStudio() {
           cast: [...scene.cast, { charId: actorId, x: actorX, z: 0, facing: 1 }],
         } : scene),
       });
+      setProject(runtime.project);
+      setSelectedCharacterId(actorId);
       setLoadedCharacters([...runtime.actorMap.values()].filter((entry) => !entry.builtIn).map(({ id, name, rig: modelRig }) => ({ id, name, rig: modelRig })));
       setModelDetails({ name: file.name, rig, fit });
       setCharacterName((runtime.actorMap.size - 1) + ' imported character(s) + SBA teacher');
@@ -410,12 +429,14 @@ export default function CameraAnimation3DStudio() {
       runtime.environmentRoot = model;
       runtime.scene.add(model);
       runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, environment: { ...scene.environment, assetName: file.name, assetId: existingAssetId } } : scene) });
+      setProject(runtime.project);
       setEnvironmentName(file.name);
       let savedNote = '';
       if (persist) {
         try {
           const assetId = await saveLocalAnimationAsset({ kind: 'environment', name: file.name, blob: file });
           runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, environment: { ...scene.environment, assetId } } : scene) });
+          setProject(runtime.project);
           await refreshAssetLists();
           savedNote = ' Saved in this browser’s SBA environment library.';
         } catch (storageError) {
@@ -470,6 +491,7 @@ export default function CameraAnimation3DStudio() {
           props: [...scene.props, { propId, x, y: 0, z, rotationY: 0, scale: 1 }],
         } : scene),
       });
+      setProject(runtime.project);
       setLoadedProps([...runtime.propMap.values()].map(({ id, name }) => ({ id, name })));
       setStatus(file.name + ' added to the scene as a reusable 3D prop.' + savedNote);
     } catch (error) {
@@ -491,6 +513,29 @@ export default function CameraAnimation3DStudio() {
     }
   };
 
+  const addActionCue = () => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    const at = Number(newActionAt);
+    const dur = Number(newActionDuration);
+    if (!Number.isFinite(at) || !Number.isFinite(dur) || at < 0 || dur <= 0 || at + dur > runtime.project.scenes[0].duration) {
+      setStatus('Action cue must fit inside the scene duration.');
+      return;
+    }
+    const cue = { id: 'cue-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36)), charId: selectedCharacterId, do: newAction, at, dur, ease: 'easeInOut' };
+    if (newAction === 'expression') cue.expression = newExpression;
+    runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, actions: [...scene.actions, cue].sort((a, b) => a.at - b.at) } : scene) });
+    setProject(runtime.project);
+    setStatus('Added ' + newAction + ' cue to the character timeline.');
+  };
+
+  const removeActionCue = (cueId) => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, actions: scene.actions.filter((cue) => cue.id !== cueId) } : scene) });
+    setProject(runtime.project);
+  };
+
   const removeCharacter = (id) => {
     const runtime = runtimeRef.current;
     const actor = runtime?.actorMap.get(id);
@@ -500,6 +545,7 @@ export default function CameraAnimation3DStudio() {
     runtime.charactersRoot.remove(actor.group);
     disposeObject(actor.group);
     runtime.actorMap.delete(id);
+    if (selectedCharacterId === id) setSelectedCharacterId('teacher1');
     runtime.project = normalizeProject({
       ...runtime.project,
       characters: runtime.project.characters.filter((character) => character.id !== id),
@@ -509,6 +555,7 @@ export default function CameraAnimation3DStudio() {
         actions: scene.actions.filter((action) => action.charId !== id),
       })),
     });
+    setProject(runtime.project);
     setLoadedCharacters([...runtime.actorMap.values()].filter((entry) => !entry.builtIn).map(({ id: actorId, name, rig }) => ({ id: actorId, name, rig })));
     setCharacterName((runtime.actorMap.size - 1) + ' imported character(s) + SBA teacher');
     setStatus('Character removed from this scene. Its saved library asset remains available for reuse.');
@@ -526,6 +573,7 @@ export default function CameraAnimation3DStudio() {
       props: runtime.project.props.filter((item) => item.id !== id),
       scenes: runtime.project.scenes.map((scene) => ({ ...scene, props: scene.props.filter((item) => item.propId !== id) })),
     });
+    setProject(runtime.project);
     setLoadedProps([...runtime.propMap.values()].map(({ id: propId, name }) => ({ id: propId, name })));
     setStatus('Prop removed from this scene. Its saved library asset remains available for reuse.');
   };
@@ -683,6 +731,19 @@ export default function CameraAnimation3DStudio() {
         </div>
       </section>
 
+      <section className="rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-black text-slate-900">Character action timeline</h2><p className="mt-1 text-xs text-slate-500">Add timed gestures and facial-expression cues to each character.</p></div><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">{project.scenes[0]?.actions.length || 0} cues</span></div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <label className="text-xs font-bold text-slate-600">Character<select value={selectedCharacterId} onChange={(event) => setSelectedCharacterId(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">{project.characters.map((character) => <option key={character.id} value={character.id}>{character.name}</option>)}</select></label>
+          <label className="text-xs font-bold text-slate-600">Action<select value={newAction} onChange={(event) => setNewAction(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">{CHARACTER_ACTIONS.filter((action) => action !== 'idle').map((action) => <option key={action} value={action}>{action}</option>)}</select></label>
+          {newAction === 'expression' && <label className="text-xs font-bold text-slate-600">Expression<select value={newExpression} onChange={(event) => setNewExpression(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">{CHARACTER_EXPRESSIONS.map((expression) => <option key={expression} value={expression}>{expression}</option>)}</select></label>}
+          <label className="text-xs font-bold text-slate-600">Start (seconds)<input type="number" min="0" max={DURATION} step="0.1" value={newActionAt} onChange={(event) => setNewActionAt(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
+          <label className="text-xs font-bold text-slate-600">Duration (seconds)<input type="number" min="0.2" max={DURATION} step="0.1" value={newActionDuration} onChange={(event) => setNewActionDuration(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
+          <button onClick={addActionCue} className="self-end rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-black text-white hover:bg-blue-600">＋ Add cue</button>
+        </div>
+        <div className="mt-4 space-y-2">{project.scenes[0]?.actions.length ? project.scenes[0].actions.map((cue) => <div key={cue.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs"><span className="font-bold text-slate-800">{project.characters.find((character) => character.id === cue.charId)?.name || cue.charId} · {cue.do}{cue.expression ? ' (' + cue.expression + ')' : ''}</span><span className="font-mono text-slate-500">{Number(cue.at).toFixed(1)}s → {(Number(cue.at) + Number(cue.dur)).toFixed(1)}s</span><button onClick={() => removeActionCue(cue.id)} className="font-bold text-rose-600">Remove</button></div>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No action cues yet. Add a wave, walk, point, expression or other gesture.</p>}</div>
+      </section>
+
       <section className="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <h2 className="font-black text-slate-900">Camera director</h2>
@@ -700,7 +761,8 @@ export default function CameraAnimation3DStudio() {
             <li>• Camera movement and character placement are evaluated from the shared canonical SBA project schema.</li>
             <li>• Multiple GLB characters and props can coexist in one scene; imported character clips use independent animation mixers.</li>
             <li>• Video capture uses the browser MediaRecorder and downloads WebM.</li>
-            <li>• Imported rigged models can use embedded animation clips; custom facial and gesture controls are a later stage.</li>
+            <li>• Common humanoid GLB bone names are mapped automatically; unsupported rigs can use embedded clips or remain in a neutral pose.</li>
+            <li>• Timed procedural gestures and morph-target facial expressions are available in the project timeline.</li>
           </ul>
         </div>
       </section>
