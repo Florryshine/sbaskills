@@ -61,7 +61,9 @@ export async function renderSong(
 
   /* instrumental bus */
   const instBus = ctx.createGain();
-  // Leave headroom for the spoken teacher track; music remains clearly audible\n  // underneath narration instead of masking the words.\n  instBus.gain.value = opts.narration === false ? 0.44 + 0.16 * opts.intensity : 0.30 + 0.08 * opts.intensity;
+  // Leave headroom for the spoken teacher track; music remains clearly audible
+  // underneath narration instead of masking the words.
+  instBus.gain.value = opts.narration === false ? 0.44 + 0.16 * opts.intensity : 0.30 + 0.08 * opts.intensity;
   const instComp = ctx.createDynamicsCompressor();
   instComp.threshold.value = -16;
   instComp.ratio.value = 4;
