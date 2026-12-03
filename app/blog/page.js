@@ -32,7 +32,7 @@ export async function generateMetadata({ searchParams }) {
 
   let title = 'Blog | Shiney Brain Academy';
   let description = 'Read the latest tips, study guides, and exam preparation advice for Nigerian students.';
-  let canonicalUrl = 'https://shineybrainacademy.vercel.app/blog';
+  let canonicalUrl = 'https://shineybrainacademy.com.ng/blog';
   let robots;
 
   if (category !== 'all') {
@@ -55,7 +55,7 @@ export async function generateMetadata({ searchParams }) {
     description = `Search results for "${search}" on Shiney Brain Academy.`;
     robots = { index: false, follow: true };
     // Search results are utility pages; don't create indexable URL variants.
-    canonicalUrl = 'https://shineybrainacademy.vercel.app/blog';
+    canonicalUrl = 'https://shineybrainacademy.com.ng/blog';
   }
 
   return {
