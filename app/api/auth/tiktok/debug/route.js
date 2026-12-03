@@ -15,6 +15,6 @@ export async function GET() {
     client_secret_present: !!secret,
     client_secret_length: secret?.length ?? 0,
     redirect_uri: redirect ?? null,
-    redirect_uri_matches_expected: redirect === 'https://shineybrainacademy.vercel.app/api/auth/tiktok/callback',
+    redirect_uri_matches_expected: redirect === 'https://shineybrainacademy.com.ng/api/auth/tiktok/callback',
   });
 }

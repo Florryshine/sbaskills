@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.vercel.app';
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.com.ng';
 const GRAPH = 'https://graph.facebook.com/v24.0';
 
 function redirectError(message) {

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.vercel.app';
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.com.ng';
 
 function channelsRedirect(messageKey, message) {
   return NextResponse.redirect(

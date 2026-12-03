@@ -12,11 +12,11 @@ export const metadata = {
     'university admission preparation',
     'Shiney Brain Academy',
   ],
-  alternates: { canonical: 'https://shineybrainacademy.vercel.app/post-utme' },
+  alternates: { canonical: 'https://shineybrainacademy.com.ng/post-utme' },
   openGraph: {
     title: 'Post-UTME Preparation and Screening Help | Shiney Brain Academy',
     description: 'Prepare for Nigerian university screening with practice, study support and admission guidance.',
-    url: 'https://shineybrainacademy.vercel.app/post-utme',
+    url: 'https://shineybrainacademy.com.ng/post-utme',
     type: 'website',
   },
 };

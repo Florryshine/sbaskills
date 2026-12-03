@@ -4,7 +4,7 @@ import Footer from '@/components/Footer';
 export const metadata = {
   title: 'Data Deletion | Shiney Brain Academy',
   description: 'Learn how to request deletion of your Shiney Brain Academy account and personal data.',
-  alternates: { canonical: 'https://shineybrainacademy.vercel.app/data-deletion' },
+  alternates: { canonical: 'https://shineybrainacademy.com.ng/data-deletion' },
 };
 
 export default function DataDeletionPage() {

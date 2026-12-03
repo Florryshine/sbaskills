@@ -197,13 +197,13 @@ export default function DashboardWithUnlocks() {
                 </p>
                 <div className="mt-3 bg-white/20 rounded-xl px-4 py-2 text-sm font-mono truncate max-w-xs">
                   {profile?.referral_code ? 
-                    `${process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.vercel.app'}/register?ref=${profile.referral_code}` 
+                    `${process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.com.ng'}/register?ref=${profile.referral_code}` 
                     : 'Loading referral code...'}
                 </div>
               </div>
               <button
                 onClick={() => {
-                  const link = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.vercel.app'}/register?ref=${profile?.referral_code}`;
+                  const link = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.com.ng'}/register?ref=${profile?.referral_code}`;
                   navigator.clipboard.writeText(link).then(() => {
                     alert('✅ Referral link copied! Share it with your friends.');
                   }).catch(() => {

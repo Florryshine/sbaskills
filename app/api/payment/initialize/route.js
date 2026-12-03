@@ -58,7 +58,7 @@ export async function POST(req) {
         email: email || 'customer@example.com',
         amount: amount * 100, // Paystack uses kobo
         reference: reference,
-        callback_url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://shineybrainacademy.vercel.app'}/jamb-playbook/thank-you`,
+        callback_url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://shineybrainacademy.com.ng'}/jamb-playbook/thank-you`,
         metadata: {
           custom_fields: [
             {

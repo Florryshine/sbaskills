@@ -12,11 +12,11 @@ export const metadata = {
     'creative and career skills',
     'Shiney Brain Academy',
   ],
-  alternates: { canonical: 'https://shineybrainacademy.vercel.app/ai-skills' },
+  alternates: { canonical: 'https://shineybrainacademy.com.ng/ai-skills' },
   openGraph: {
     title: 'AI and Digital Skills Learning | Shiney Brain Academy',
     description: 'Explore practical AI, technology, creative and career skills for students and beginners.',
-    url: 'https://shineybrainacademy.vercel.app/ai-skills',
+    url: 'https://shineybrainacademy.com.ng/ai-skills',
     type: 'website',
   },
 };

@@ -6,7 +6,7 @@ import NotificationContainer from '@/components/NotificationContainer';
 const SBA_LOGO = 'https://user24606.cn.imgto.link/public/20260926/1003107782.avif';
 
 export const metadata = {
-  metadataBase: new URL('https://shineybrainacademy.vercel.app'),
+  metadataBase: new URL('https://shineybrainacademy.com.ng'),
   title: {
     default: 'Shiney Brain Academy | JAMB, WAEC, NECO & Student Learning',
     template: '%s | Shiney Brain Academy',

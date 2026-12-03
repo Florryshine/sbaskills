@@ -13,11 +13,11 @@ export const metadata = {
     'study resources for Nigerian students',
     'Shiney Brain Academy',
   ],
-  alternates: { canonical: 'https://shineybrainacademy.vercel.app/waec-neco' },
+  alternates: { canonical: 'https://shineybrainacademy.com.ng/waec-neco' },
   openGraph: {
     title: 'WAEC and NECO Preparation | Shiney Brain Academy',
     description: 'Study, practise and revise for WAEC and NECO using exam preparation resources for Nigerian students.',
-    url: 'https://shineybrainacademy.vercel.app/waec-neco',
+    url: 'https://shineybrainacademy.com.ng/waec-neco',
     type: 'website',
   },
 };

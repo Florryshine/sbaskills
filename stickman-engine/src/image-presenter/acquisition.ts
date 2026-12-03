@@ -17,7 +17,7 @@ interface Candidate {
   licenseVerified: boolean; width?: number; height?: number;
 }
 interface CacheFile { version: 1; entries: Record<string, PresenterImageAsset & { localFile: string; contentHash: string }> }
-const USER_AGENT = 'ShineyBrainAcademy/1.0 (https://shineybrainacademy.vercel.app)';
+const USER_AGENT = 'ShineyBrainAcademy/1.0 (https://shineybrainacademy.com.ng)';
 const DEFAULT_PROVIDERS: Provider[] = ['pexels', 'pixabay', 'wikimedia', 'openverse'];
 function dimensions(aspect: string): { width: number; height: number } {
   if (aspect === '9:16') return { width: 900, height: 1600 };
