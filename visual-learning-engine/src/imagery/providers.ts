@@ -80,7 +80,7 @@ async function normalizeImage(input: Buffer, width: number, height: number, opts
 // requests — a descriptive app UA with contact info is required, same as
 // lib/image-search.js.
 const STOCK_UA =
-  'ShineyBrainAcademy/1.0 (https://shineybrainacademy.vercel.app; contact: sba.support@shineybrainacademy.com)';
+  'ShineyBrainAcademy/1.0 (https://shineybrainacademy.com.ng; contact: sba.support@shineybrainacademy.com)';
 
 function fetchWithTimeout(url: string, ms: number, headers: Record<string, string> = {}): Promise<Response | null> {
   return Promise.race([
