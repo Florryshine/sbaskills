@@ -80,12 +80,16 @@ function toSync(opts: Record<string, string>): SyncRef | undefined {
     return undefined;
   }
   if (opts.fraction !== undefined) {
-    const fr = parseFloat(opts.fraction);
-    if (isFinite(fr)) return { kind: 'fraction', fraction: Math.max(0, Math.min(1, fr)) };
+    const fr = Number(opts.fraction);
+    if (Number.isFinite(fr) && fr >= 0 && fr <= 1) {
+      return { kind: 'fraction', fraction: fr };
+    }
+    return undefined;
   }
   if (opts.word !== undefined) {
-    const idx = parseInt(opts.word, 10);
-    if (isFinite(idx)) return { kind: 'word', index: Math.max(0, idx) };
+    const idx = Number(opts.word);
+    if (Number.isInteger(idx) && idx >= 0) return { kind: 'word', index: idx };
+    return undefined;
   }
   return undefined;
 }
