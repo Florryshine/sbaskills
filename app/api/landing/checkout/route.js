@@ -27,7 +27,7 @@ export async function POST(req) {
     amountNaira = check.finalPrice;
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.vercel.app';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.com.ng';
   const callbackUrl = productSlug === 'ai-playbook'
     ? `${baseUrl}/ai-playbook/confirmation`
     : `${baseUrl}/jamb-playbook/thank-you`;
