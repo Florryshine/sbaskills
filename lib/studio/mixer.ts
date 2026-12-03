@@ -122,14 +122,18 @@ export async function renderSong(
         .filter((line) => line.text.trim().length > 0);
       if (narrationLines.length) {
         opts.onProgress?.('Preparing spoken educational narration…', 8);
-        const response = await fetch('/api/admin/music-studio/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: narrationLines.map((line) => line.text), mode: 'narration', voice: 'Kore' }),
-        });
-        if (!response.ok) throw new Error(`Narration voice service returned HTTP ${response.status}`);
-        const payload = await response.json() as { audio?: Record<string, string>; error?: string };
-        const bank = payload.audio ?? {};
+        const preloaded = (window as unknown as { __SBA_MUSIC_NARRATION_BANK__?: Record<string, string> }).__SBA_MUSIC_NARRATION_BANK__;
+        let bank: Record<string, string> = preloaded ?? {};
+        if (!preloaded) {
+          const response = await fetch('/api/admin/music-studio/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ items: narrationLines.map((line) => line.text), mode: 'narration', voice: 'Kore' }),
+          });
+          if (!response.ok) throw new Error(`Narration voice service returned HTTP ${response.status}`);
+          const payload = await response.json() as { audio?: Record<string, string>; error?: string };
+          bank = payload.audio ?? {};
+        }
         const narrationBus = ctx.createGain();
         narrationBus.gain.value = 1.45;
         const narrationComp = ctx.createDynamicsCompressor();
