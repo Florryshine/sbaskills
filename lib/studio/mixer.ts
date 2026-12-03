@@ -152,7 +152,7 @@ export async function renderSong(
             const binary = atob(encoded);
             const bytes = new Uint8Array(binary.length);
             for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-            audio = await ctx.decodeAudioData(bytes.buffer.slice(0));
+            audio = await ctx.decodeAudioData(bytes.buffer.slice(0) as ArrayBuffer);
             decoded.set(key, audio);
           }
           const source = ctx.createBufferSource();
