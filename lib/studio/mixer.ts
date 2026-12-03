@@ -60,7 +60,7 @@ export async function renderSong(
 
   /* instrumental bus */
   const instBus = ctx.createGain();
-  instBus.gain.value = 0.44 + 0.16 * opts.intensity;
+  // Leave headroom for the spoken teacher track; music remains clearly audible\n  // underneath narration instead of masking the words.\n  instBus.gain.value = opts.narration === false ? 0.44 + 0.16 * opts.intensity : 0.30 + 0.08 * opts.intensity;
   const instComp = ctx.createDynamicsCompressor();
   instComp.threshold.value = -16;
   instComp.ratio.value = 4;
@@ -108,6 +108,65 @@ export async function renderSong(
   const events = buildArrangement(spec, timeline, opts.intensity);
   for (const ev of events) {
     playInstrumentEvent(ctx, instBus, ev);
+  }
+
+  /* ---- spoken educational narration ---- */
+  // The lyric singer and the teacher narration are separate tracks: spoken
+  // lines use natural TTS at their timeline positions and are never pitch-
+  // shifted into syllables. If the voice service is unavailable, preserve the
+  // song and report the missing narration instead of silently claiming it ran.
+  let narrationError: string | undefined;
+  if (opts.narration !== false) {
+    try {
+      const narrationLines = timeline.sections.flatMap((section) => section.lines)
+        .filter((line) => line.text.trim().length > 0);
+      if (narrationLines.length) {
+        opts.onProgress?.('Preparing spoken educational narration…', 8);
+        const response = await fetch('/api/admin/music-studio/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: narrationLines.map((line) => line.text), mode: 'narration', voice: 'Kore' }),
+        });
+        if (!response.ok) throw new Error(`Narration voice service returned HTTP ${response.status}`);
+        const payload = await response.json() as { audio?: Record<string, string>; error?: string };
+        const bank = payload.audio ?? {};
+        const narrationBus = ctx.createGain();
+        narrationBus.gain.value = 1.45;
+        const narrationComp = ctx.createDynamicsCompressor();
+        narrationComp.threshold.value = -20;
+        narrationComp.ratio.value = 2.5;
+        narrationBus.connect(narrationComp).connect(master);
+        let scheduled = 0;
+        const decoded = new Map<string, AudioBuffer>();
+        for (const line of narrationLines) {
+          const key = line.text.trim().toLowerCase();
+          const encoded = bank[key];
+          if (!encoded) continue;
+          let audio = decoded.get(key);
+          if (!audio) {
+            const binary = atob(encoded);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            audio = await ctx.decodeAudioData(bytes.buffer.slice(0));
+            decoded.set(key, audio);
+          }
+          const source = ctx.createBufferSource();
+          source.buffer = audio;
+          const slot = Math.max(0.8, line.endSec - line.startSec);
+          source.playbackRate.value = Math.min(1.35, Math.max(1, audio.duration / slot));
+          source.connect(narrationBus);
+          source.start(Math.max(0, line.startSec));
+          scheduled++;
+        }
+        if (!scheduled) throw new Error('The voice service returned no usable spoken narration audio.');
+        if (scheduled < narrationLines.length) {
+          narrationError = `Spoken narration generated for ${scheduled} of ${narrationLines.length} lyric lines.`;
+        }
+        opts.onProgress?.(`Spoken narration ready (${scheduled}/${narrationLines.length} lines)…`, 58);
+      }
+    } catch (error) {
+      narrationError = error instanceof Error ? error.message : 'Spoken narration could not be generated.';
+    }
   }
 
   /* ---- vocals ---- */
