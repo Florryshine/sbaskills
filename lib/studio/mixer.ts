@@ -207,5 +207,5 @@ export async function renderSong(
   /* ---- section-aware master dynamics: duck slightly under vocals ---- */
   opts.onProgress?.('Mixing and rendering audio…', 70);
   const buffer = await ctx.startRendering();
-  return { buffer, usedTts, ttsError };
+  return { buffer, usedTts, ttsError: [ttsError, narrationError].filter(Boolean).join('; ') || undefined };
 }
