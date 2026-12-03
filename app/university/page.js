@@ -12,11 +12,11 @@ export const metadata = {
     'digital skills for undergraduates',
     'Shiney Brain Academy',
   ],
-  alternates: { canonical: 'https://shineybrainacademy.vercel.app/university' },
+  alternates: { canonical: 'https://shineybrainacademy.com.ng/university' },
   openGraph: {
     title: 'University Student Resources | Shiney Brain Academy',
     description: 'Study tools, CGPA support and practical skills resources for Nigerian undergraduates.',
-    url: 'https://shineybrainacademy.vercel.app/university',
+    url: 'https://shineybrainacademy.com.ng/university',
     type: 'website',
   },
 };
