@@ -190,7 +190,7 @@ export async function POST(req: NextRequest) {
       })
       .filter(Boolean)
   )).slice(0, narration ? 36 : 48);
-  if (!items.length) return NextResponse.json({ error: 'No valid syllables supplied' }, { status: 400 });
+  if (!items.length) return NextResponse.json({ error: narration ? 'No valid narration lines supplied' : 'No valid syllables supplied' }, { status: 400 });
 
   const endpoint = configuredBatchEndpoint();
   if (endpoint) {
