@@ -4,7 +4,7 @@ import { google } from 'googleapis';
 import { createAdminClient } from '@/lib/supabase-admin';
 
 export async function GET(req) {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.vercel.app';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.com.ng';
   const code = req.nextUrl.searchParams.get('code');
   const state = req.nextUrl.searchParams.get('state');
   const oauthError = req.nextUrl.searchParams.get('error');
