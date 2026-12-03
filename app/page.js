@@ -6,11 +6,11 @@ import { createServerClient } from '@/lib/supabase-server';
 export const metadata = {
   title: 'JAMB, WAEC & NECO Preparation, Past Questions and Study Tools',
   description: 'Prepare for JAMB UTME 2027, WAEC, NECO and Post-UTME with exam practice, past questions, study guides, subject combination checks, admission tools and AI-powered learning resources for Nigerian students.',
-  alternates: { canonical: 'https://shineybrainacademy.vercel.app/' },
+  alternates: { canonical: 'https://shineybrainacademy.com.ng/' },
   openGraph: {
     title: 'Shiney Brain Academy | Exam Preparation and Student Skills',
     description: 'JAMB, WAEC, NECO and Post-UTME preparation, past questions, study tools and practical digital skills for Nigerian students.',
-    url: 'https://shineybrainacademy.vercel.app/',
+    url: 'https://shineybrainacademy.com.ng/',
     type: 'website',
   },
 };
