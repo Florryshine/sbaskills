@@ -39,7 +39,7 @@ test('returns no source when the asset contains only short metadata', () => {
 test('builds explicit no-invention evidence instructions', () => {
   const prompt = buildChapterEvidenceInstructions('Ada opened the blue envelope beside her father.', 'Chapter 2');
   assert.match(prompt, /only authority for chapter-specific facts/);
-  assert.match(prompt, /Never fabricate a quotation/);
+  assert.match(prompt, /Never fabricate a\\s+quotation/);
   assert.match(prompt, /Chapter 2/);
 });
 
