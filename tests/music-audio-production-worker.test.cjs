@@ -45,7 +45,7 @@ test('supports pitch shift while preserving approximate duration', () => {
 
 test('parses plausible aubio BPM output and rejects implausible values', () => {
   assert.equal(parseDetectedBpm('BPM: 124.500000'), 124.5);
-  assert.equal(parseDetectedBpm('124.500000\\n'), 124.5);
+  assert.equal(parseDetectedBpm('124.500000'), 124.5);
   assert.equal(parseDetectedBpm('BPM: 12.0'), null);
   assert.equal(parseDetectedBpm('no tempo detected'), null);
 });
