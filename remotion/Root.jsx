@@ -5,6 +5,7 @@ import {WhiteboardVideo} from './WhiteboardVideo';
 import {CartoonVideo, totalDuration} from '../cartoon/engine/CartoonVideo';
 import {MotionGraphicsVideo} from './motion/MotionGraphicsVideo';
 import {ImageExplainerVideo} from './ImageExplainerVideo';
+import {CharacterEngineVideo, characterEngineDuration} from './character-engine/CharacterEngineVideo';
 
 const FPS = 30;
 const calculateMetadata = ({props}) => {
@@ -61,7 +62,8 @@ const calculateCartoonMetadata = ({props}) => {
 };
 
 // Dynamic Motion Graphics Engine: duration + dimensions follow the scene
-// plan, so one composition serves every orientation and length.
+// plan, so one composition ser
+ves every orientation and length.
 const motionDefaults = {
   orientation: '9:16',
   subtitles: true,
@@ -105,7 +107,34 @@ const calculateMotionMetadata = ({props}) => {
   };
 };
 
-const calculateImageExplainerMetadata = ({props}) => ({ width: props.aspect === '16:9' ? 1920 : 1080, height: props.aspect === '9:16' ? 1920 : 1080, fps: FPS, durationInFrames: Math.max(1, Number(props.durationInFrames) || 60) });
+
+// Camera-Directed Character Animation Engine: one composition serves every
+// orientation and length. Dimensions and duration follow the project JSON.
+const characterDefaults = {
+  project: null,
+  orientation: '16:9',
+  audioSrc: null,
+};
+
+const calculateCharacterMetadata = ({props}) => {
+  const project = props.project || null;
+  const orientation = (project && project.orientation) || props.orientation || '16:9';
+  const dimensions = orientation === '16:9'
+    ? {width: 1920, height: 1080}
+    : orientation === '1:1'
+      ? {width: 1080, height: 1080}
+      : {width: 1080, height: 1920};
+  const fps = (project && project.fps) || FPS;
+  const seconds = project ? characterEngineDuration(project) : 10;
+  return {
+    ...dimensions,
+    fps,
+    durationInFrames: Math.max(fps * 2, Math.ceil(seconds * fps) + Math.round(fps * 0.5)),
+  };
+};
+
+const calculateImageExplainerMetadata = ({props}) => ({ width: props.aspect === '16:9' ? 1920 : 1080, height: props.aspect === '9:16' ? 1920 : 1080, fps: FPS, durationInFrames: Math.max(1, Number(props.durationInFrames) ||
+ 60) });
 
 export const Root = () => (
   <>
@@ -158,6 +187,16 @@ export const Root = () => (
       height={1920}
       calculateMetadata={calculateMotionMetadata}
       defaultProps={motionDefaults}
+    />
+    <Composition
+      id="CharacterEngineVideo"
+      component={CharacterEngineVideo}
+      durationInFrames={300}
+      fps={FPS}
+      width={1920}
+      height={1080}
+      calculateMetadata={calculateCharacterMetadata}
+      defaultProps={characterDefaults}
     />
   </>
 );
