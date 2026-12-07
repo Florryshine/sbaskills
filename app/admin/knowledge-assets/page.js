@@ -344,11 +344,11 @@ export default function KnowledgeAssetsPage() {
                         value={editDraft.chapter_text}
                         onChange={(e) => setEditDraft((prev) => ({ ...prev, chapter_text: e.target.value }))}
                         rows={12}
-                        maxLength={200000}
+                        maxLength={24000}
                         className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm font-mono"
                         placeholder="Paste the actual chapter text here. Video engines will use this as the source of truth for names, events, dialogue, sequence and examinable details."
                       />
-                      <p className="text-xs text-gray-600">Keep the original wording. Use one Knowledge Asset per chapter (e.g. “Wounds to Wings — Chapter 1”). Generated summaries are not a substitute for the chapter source. Up to 200,000 characters.</p>
+                      <p className="text-xs text-gray-600">Keep the original wording. Use one Knowledge Asset per chapter (e.g. “Wounds to Wings — Chapter 1”). Generated summaries are not a substitute for the chapter source. Up to 24,000 characters are passed into the video engines. Split longer chapters into separate Knowledge Assets.</p>
                     </div>
                   </div>
 
