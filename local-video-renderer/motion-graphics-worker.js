@@ -171,12 +171,12 @@ Rules:
 - No markdown, no headings, no scene labels — plain sentences only.`;
     const script = await generateWithFallback(prompt, { maxTokens: 1000, temperature: chapterSource ? 0.35 : 0.8 });
     const text = String(script || '').trim();
-    if (text.split(/(?<=[.!?])\\s/).length >= 4) return { script: text, usedAI: true, error: null };
+    if (text.split(/(?<=[.!?])\s/).length >= 4) return { script: text, usedAI: true, error: null };
     throw new Error('Script too short');
   } catch (error) {
     log('script generation fallback:', error.message.slice(0, 200));
     if (chapterSource) {
-      const sourceSentences = chapterSource.split(/(?<=[.!?])\\s+/).map((part) => part.trim()).filter((part) => part.length > 20).slice(0, 8);
+      const sourceSentences = chapterSource.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter((part) => part.length > 20).slice(0, 8);
       if (sourceSentences.length >= 3) return { script: sourceSentences.join(' '), usedAI: false, error: error.message };
       throw new Error('The supplied chapter does not contain enough complete source sentences for a safe Motion Graphics fallback.');
     }
