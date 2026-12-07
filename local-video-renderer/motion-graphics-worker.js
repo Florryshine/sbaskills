@@ -194,12 +194,12 @@ async function makeDirection(job, project) {
   let chapterReference = '';
   if (project.knowledge_asset_id) {
     const { data: knowledgeAsset, error: knowledgeError } = await supabase.from('knowledge_assets')
-      .select('keyword,raw_content,chapter_reference,chapter_title,source')
+      .select('keyword,raw_content,chapter_text,chapter_reference,source')
       .eq('id', project.knowledge_asset_id).maybeSingle();
     if (knowledgeError) throw new Error('Could not load Motion Graphics Knowledge Asset: ' + knowledgeError.message);
     if (knowledgeAsset) {
       chapterSource = extractChapterSource(knowledgeAsset);
-      chapterReference = String(knowledgeAsset.chapter_reference || knowledgeAsset.chapter_title || knowledgeAsset.keyword || '').slice(0, 120);
+      chapterReference = String(knowledgeAsset.chapter_reference || knowledgeAsset.keyword || '').slice(0, 120);
     }
   }
   if ((!script || script.trim().length < 40) && (project.source === 'topic' || chapterSource)) {
