@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export const runtime = 'nodejs';
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const { contentAssetId, title } = await request.json();
     if (!contentAssetId) return NextResponse.json({ error: 'Saved content draft is required.' }, { status: 400 });

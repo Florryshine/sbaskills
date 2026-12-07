@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export const runtime = 'nodejs';
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const { contentAssetId, path, title, metadata = {}, fileSizeBytes } = await request.json();
     if (!contentAssetId || !path) return NextResponse.json({ error: 'Content draft and uploaded file path are required.' }, { status: 400 });

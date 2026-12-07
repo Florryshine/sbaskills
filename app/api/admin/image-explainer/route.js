@@ -4,7 +4,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { cleanImageRegion } from '@/lib/image-explainer/regions.mjs';
-import { researchImageExplainer } from '@/lib/image-explainer/research.mjs';
+import { researchImageExplainer, researchSceneAssets, buildSceneAssetQuery } from '@/lib/image-explainer/research.mjs';
 import { generateExplainerPlan } from '@/lib/image-explainer/script.mjs';
 import { GEMINI_MODELS } from '@/lib/aiModels';
 
@@ -273,6 +273,29 @@ export async function PATCH(req) {
           research: current.research_bundle,
           instruction: current.user_instruction || '',
         });
+        generated.plan.scenes = generated.plan.scenes.map((scene) => ({
+          ...scene,
+          visual: {
+            ...scene.visual,
+            asset_search: [buildSceneAssetQuery(scene, current.vision_analysis.subject)].filter(Boolean),
+          },
+        }));
+        const sceneMedia = await researchSceneAssets({
+          scenes: generated.plan.scenes,
+          subject: current.vision_analysis.subject,
+        }).catch((assetError) => {
+          console.error('[image-explainer] scene-specific asset search failed', assetError);
+          return { assets: [], queries: [], researched_at: new Date().toISOString() };
+        });
+        const updatedResearchBundle = {
+          ...(current.research_bundle || {}),
+          assets: [
+            ...(current.research_bundle?.assets || []),
+            ...sceneMedia.assets,
+          ],
+          scene_asset_queries: sceneMedia.queries,
+          scene_assets_researched_at: sceneMedia.researched_at,
+        };
         const validComponentIds = new Set((current.vision_analysis.components || []).map((item) => item.id));
         for (const scene of generated.plan.scenes) {
           scene.visual.component_ids = scene.visual.component_ids.filter((id) => validComponentIds.has(id));
@@ -280,8 +303,8 @@ export async function PATCH(req) {
         const { data: plannedJob, error: saveError } = await supabase.from('image_explainer_jobs')
           .update({
             status: 'analysed', stage: 'script_storyboard_ready',
-            stage_message: `Draft script and storyboard ready: ${generated.plan.scenes.length} directed scenes. Human review required.`,
-            script: generated.plan, storyboard: generated.plan.scenes,
+            stage_message: `Draft script ready: ${generated.plan.scenes.length} scenes; ${sceneMedia.assets.length} scene-specific image candidates found. Human review required.`,
+            script: generated.plan, storyboard: generated.plan.scenes, research_bundle: updatedResearchBundle,
             error_message: null, updated_at: new Date().toISOString(),
           })
           .eq('id', body.id)

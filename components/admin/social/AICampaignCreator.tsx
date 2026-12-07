@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { TargetAudience, PostTone } from "../types";
 import { PostPreviewer } from "./PostPreviewer";
+import { readApiResponse } from "../../../lib/client/read-api-response";
 
 interface AICampaignCreatorProps {
   onCampaignGenerated: () => void;
@@ -84,7 +85,7 @@ export function AICampaignCreator({ onCampaignGenerated }: AICampaignCreatorProp
         }),
       });
 
-      const data = await response.json();
+      const data = await readApiResponse(response);
       if (!response.ok) {
         throw new Error(data.error || "Generation request failed");
       }

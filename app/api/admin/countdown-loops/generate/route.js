@@ -26,6 +26,7 @@ import {
   searchPixabayMulti,
 } from '@/lib/image-search';
 import { PLATFORM_LIMITS } from '@/lib/content-factory/generators/_shared';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 async function generateCountdowns(asset, count) {
   const keyConcepts = (asset.key_concepts || []).slice(0, 5).join(', ') || 'none listed';
@@ -121,6 +122,8 @@ async function findBackgroundCandidate(query, usedUrls) {
 }
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   let body;
   try {
     body = await request.json();

@@ -49,7 +49,11 @@ function solveLeg(s: CharStyle, hip: V2, spec: LegSpec, f: 1 | -1): { kn: V2; ft
     const ft = add(kn, mul(limbDir(spec.hip - spec.knee, f), s.shin));
     return { kn, ft };
   }
-  const ankle: V2 = [spec.foot[0], spec.foot[1] - s.ankleH * 0.45];
+  // foot is the ground-contact point; the skeleton ankle sits one full
+  // ankle segment above it. Using only 45% of ankleH made the target
+  // unreachable (thigh + shin were shorter than the pelvis-to-ankle span),
+  // so the IK solver silently clamped and the feet drifted under the body.
+  const ankle: V2 = [spec.foot[0], spec.foot[1] - s.ankleH];
   const r = solve2Bone(hip, ankle, s.thigh, s.shin, kneeBend(f));
   return { kn: r.mid, ft: r.end };
 }
@@ -58,8 +62,12 @@ function solveLeg(s: CharStyle, hip: V2, spec: LegSpec, f: 1 | -1): { kn: V2; ft
 export function buildFrame(s: CharStyle, p: PoseParams): SkeletonFrame {
   const f = p.facing;
   const pel: V2 = [p.x, p.y];
-  const neck = add(pel, mul(limbDir(180 - p.lean, f), s.torso));
-  const head = add(neck, mul(limbDir(180 - p.lean - p.headTilt, f), s.neck + s.headR));
+  // In SVG/world coordinates, y increases downward: 270° points straight up.
+  // 180° points horizontally left, which made every "upright" character's
+  // torso lie sideways and created the permanently bent-waist appearance.
+  // Positive lean follows the character's facing direction.
+  const neck = add(pel, mul(limbDir(270 + p.lean, f), s.torso));
+  const head = add(neck, mul(limbDir(270 + p.lean + p.headTilt, f), s.neck + s.headR));
 
   // Torso yaw rotates the shoulder offsets around the neck pivot.
   const yaw = (p.torsoYaw ?? 0) * (Math.PI / 180) * f;

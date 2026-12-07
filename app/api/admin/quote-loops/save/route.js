@@ -39,6 +39,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { runInBackground } from '@/lib/backgroundTask';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 // Matches the reference maxDuration used for the other background-task
 // routes in this repo — the background work itself isn't bounded by this
@@ -47,6 +48,8 @@ import { runInBackground } from '@/lib/backgroundTask';
 export const maxDuration = 60;
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   let body;
   try {
     body = await request.json();

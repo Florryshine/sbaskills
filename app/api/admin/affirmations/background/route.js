@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { searchPexelsVideoMulti, searchPixabayVideoMulti } from '@/lib/image-search';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const { query } = await request.json();
     const q = String(query || 'peaceful nature scenery').trim().slice(0, 120);

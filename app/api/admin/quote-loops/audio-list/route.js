@@ -10,8 +10,11 @@
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export async function GET() {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const dir = path.join(process.cwd(), 'public', 'audio', 'quote-loops');
 
   let files = [];

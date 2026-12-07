@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { synthesizeLine, getAudioMimeType } from '@/lib/podcastTTS';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export const maxDuration = 45;
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const body = await request.json();
     const text = String(body.text || '').trim().slice(0, 5000);

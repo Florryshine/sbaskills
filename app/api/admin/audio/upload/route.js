@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase-server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     // createRouteHandlerClient uses the anon key + user cookies, so it's
     // subject to RLS. Storage/table writes here need to bypass RLS, so we

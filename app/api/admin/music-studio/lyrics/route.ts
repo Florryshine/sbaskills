@@ -15,6 +15,7 @@ import { fallbackSongSpec } from '@/lib/studio/lyricist';
 import { listGenres } from '@/lib/studio/genres';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { generateJsonText } from '@/lib/studio/geminiClient';
+import { createAdminClient } from '@/lib/supabase-admin';
 
 export const maxDuration = 60;
 
@@ -69,7 +70,7 @@ LYRICS:
 - Song structure: ${planForDuration(durationSec)}.
 - Verse lines: 6-9 words each, plain and clear, each teaching ONE fact.
 - Chorus lines: short (5-8 words), chantable, repeat the topic name when natural.
-- If the user provides notes/facts, incorporate them VERBATIM-accurate.
+- If verified SBA Knowledge Asset facts are supplied, use them as the factual source of truth. Do not contradict, embellish or invent facts.\n- If the user provides notes/facts, incorporate them VERBATIM-accurate.
 - For mnemonic requests, put a memorable mnemonic in the bridge and set its "fact" to what it encodes.
 - Do not put words in quotes, no parentheticals, no line numbers.
 
@@ -78,9 +79,10 @@ OUTPUT: valid JSON only, no markdown fences, matching this schema:
 Sections "intro" and "outro" must have empty lines arrays [].`;
 }
 
-function userPrompt(topic: string, notes?: string, genre?: string, mood?: string, title?: string, variationSeed?: number): string {
+function userPrompt(topic: string, notes?: string, genre?: string, mood?: string, title?: string, variationSeed?: number, knowledge?: Record<string, unknown> | null): string {
   const parts = [`Educational topic: "${topic}"`];
   if (notes && notes.trim()) parts.push(`Lesson notes that MUST be covered accurately:\n${notes.trim()}`);
+  if (knowledge) parts.push(`APPROVED SBA KNOWLEDGE ASSET — use as the factual source of truth; do not contradict or embellish it:\n${JSON.stringify(knowledge)}`);
   if (genre && genre !== 'auto') parts.push(`Use the "${genre}" music style.`);
   if (mood) parts.push(`Target mood: ${mood}.`);
   if (title) parts.push(`Use this song title: "${title}".`);
@@ -147,18 +149,45 @@ export async function POST(req: NextRequest) {
   }
   const durationSec = [30, 45, 60, 90].includes(Number(body.durationSec)) ? Number(body.durationSec) : 60;
 
+  // Ground educational lyrics in the existing SBA Knowledge Assets library.
+  // Exact approved topic match only: fuzzy matches can silently teach the wrong lesson.
+  const supabase = createAdminClient();
+  const { data: knowledgeAsset, error: knowledgeError } = await supabase
+    .from('knowledge_assets')
+    .select('id, keyword, subject, summary, key_concepts, definitions, examples, facts, common_mistakes, learning_objectives')
+    .eq('keyword', topic)
+    .eq('topic_type', 'learning')
+    .eq('status', 'approved')
+    .limit(1)
+    .maybeSingle();
+  if (knowledgeError) {
+    return NextResponse.json({ error: `Could not read the SBA Knowledge Asset for this topic: ${knowledgeError.message}` }, { status: 500 });
+  }
+  const knowledge = knowledgeAsset ? {
+    keyword: knowledgeAsset.keyword,
+    subject: knowledgeAsset.subject,
+    summary: knowledgeAsset.summary,
+    key_concepts: knowledgeAsset.key_concepts,
+    definitions: knowledgeAsset.definitions,
+    examples: knowledgeAsset.examples,
+    facts: knowledgeAsset.facts,
+    common_mistakes: knowledgeAsset.common_mistakes,
+    learning_objectives: knowledgeAsset.learning_objectives,
+  } : null;
+
   const system = systemPrompt(durationSec);
   const variationSeed = Number(body.settings?.seedMelody) || Date.now();
-  const user = userPrompt(topic, body.notes, body.genre, body.mood, body.title, variationSeed);
+  const user = userPrompt(topic, body.notes, body.genre, body.mood, body.title, variationSeed, knowledge);
 
   const warnings: string[] = [];
+  if (!knowledge) warnings.push('No exact approved SBA Knowledge Asset was found for this topic. The lyrics are not grounded in the Knowledge Assets library; provide lesson notes and verify every fact before publishing.');
   let provider: 'gemini' | 'fallback' = 'fallback';
   let factCheck: LyricsResponse['factCheck'] = { checked: false };
 
   const settings = body.settings ?? {};
   const seedMelody = Number(settings.seedMelody) || 20261117;
   const vocalMode = (settings.vocalMode === 'tts' ? 'tts' : 'synth') as 'synth' | 'tts';
-  const vocalStyle = (['bright', 'warm', 'choir'].includes(String(settings.vocalStyle)) ? settings.vocalStyle : 'bright') as string;
+  const vocalStyle = (['bright', 'warm', 'duet', 'choir'].includes(String(settings.vocalStyle)) ? settings.vocalStyle : 'bright') as string;
   const seedArrangement = Number(settings.seedArrangement) || 44401;
 
   let spec: SongSpec;
@@ -184,11 +213,12 @@ export async function POST(req: NextRequest) {
         durationSec: durationSec as 30 | 45 | 60 | 90,
         seedMelody,
         vocalMode,
-        vocalStyle: vocalStyle as 'bright' | 'warm' | 'choir',
+        vocalStyle: vocalStyle as 'bright' | 'warm' | 'duet' | 'choir',
         seedArrangement,
       },
     });
     warnings.push('These are TEMPLATE lyrics from the offline curriculum lyricist, not original AI lyrics. Press Regenerate once the AI warning above clears.');
+    if (knowledge) warnings.push('The offline template lyricist does not compose directly from the Knowledge Asset. Its facts are available above for review, but these template lyrics are not guaranteed to cover them.');
   } else {
     const normalized = normalizeBrain(brain, topic);
     brain = normalized ?? brain;
@@ -203,13 +233,14 @@ export async function POST(req: NextRequest) {
     if (!normalized) warnings.push('AI output was partially repaired by the validator.');
   }
 
-  const response: LyricsResponse & { lyricSource: 'ai' | 'template'; aiModel?: string } = {
+  const response: LyricsResponse & { lyricSource: 'ai' | 'template'; aiModel?: string; knowledgeAsset?: { id: string; keyword: string; status: 'approved' } | null } = {
     spec,
     provider,
     factCheck,
     warnings,
     lyricSource: provider === 'gemini' ? 'ai' : 'template',
     aiModel: geminiResult.model,
+    knowledgeAsset: knowledgeAsset ? { id: knowledgeAsset.id, keyword: knowledgeAsset.keyword, status: 'approved' } : null,
   };
   return NextResponse.json(response);
 }
@@ -221,7 +252,7 @@ function brainToSpec(
     durationSec: number;
     seedMelody: number;
     vocalMode: 'synth' | 'tts';
-    vocalStyle: 'bright' | 'warm' | 'choir';
+    vocalStyle: 'bright' | 'warm' | 'duet' | 'choir';
     seedArrangement: number;
     fallbackGenre?: string;
     fallbackMood?: string;

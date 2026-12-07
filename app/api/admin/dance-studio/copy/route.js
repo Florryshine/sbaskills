@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { generateJson } from '@/lib/content-factory/generators/_shared';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export const runtime = 'nodejs';
 export const maxDuration = 45;
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const body = await request.json();
     const topic = String(body.topic || '').trim().slice(0, 500);

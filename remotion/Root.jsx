@@ -5,6 +5,7 @@ import {WhiteboardVideo} from './WhiteboardVideo';
 import {CartoonVideo, totalDuration} from '../cartoon/engine/CartoonVideo';
 import {MotionGraphicsVideo} from './motion/MotionGraphicsVideo';
 import {ImageExplainerVideo} from './ImageExplainerVideo';
+import {StudioComposition} from './StudioComposition';
 import {CharacterEngineVideo, characterEngineDuration} from './character-engine/CharacterEngineVideo';
 
 const FPS = 30;
@@ -62,8 +63,7 @@ const calculateCartoonMetadata = ({props}) => {
 };
 
 // Dynamic Motion Graphics Engine: duration + dimensions follow the scene
-// plan, so one composition ser
-ves every orientation and length.
+// plan, so one composition serves every orientation and length.
 const motionDefaults = {
   orientation: '9:16',
   subtitles: true,
@@ -133,11 +133,14 @@ const calculateCharacterMetadata = ({props}) => {
   };
 };
 
+const calculateTegakiMetadata=({props})=>{const scenes=props.scenes||[];const totalSeconds=scenes.reduce((sum,scene)=>sum+(Number(scene.durationSeconds)||5),0);const ratio=props.aspectRatio||'9:16';const dimensions=ratio==='16:9'?{width:1920,height:1080}:ratio==='1:1'?{width:1080,height:1080}:{width:1080,height:1920};return {durationInFrames:Math.max(FPS*2,Math.round(totalSeconds*FPS)),fps:FPS,...dimensions};};
+
 const calculateImageExplainerMetadata = ({props}) => ({ width: props.aspect === '16:9' ? 1920 : 1080, height: props.aspect === '9:16' ? 1920 : 1080, fps: FPS, durationInFrames: Math.max(1, Number(props.durationInFrames) ||
  60) });
 
 export const Root = () => (
   <>
+    <Composition id="TegakiVideo" component={StudioComposition} durationInFrames={1200} fps={FPS} width={1080} height={1920} calculateMetadata={calculateTegakiMetadata} defaultProps={{title:'Tegaki Lesson',scenes:[],template:'tegaki',brand:'SHINEY BRAIN ACADEMY',accent:'#f4c542',narrationVolume:1,musicSrc:null,musicVolume:0.12,aspectRatio:'9:16',styleId:'classic-notebook'}}/>
     <Composition
       id="ImageExplainerVideo"
       component={ImageExplainerVideo}

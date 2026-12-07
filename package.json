@@ -11,7 +11,9 @@
     "start": "next start",
     "lint": "next lint",
     "test:whiteboard-sync": "node --test lib/whiteboard/syncValidation.test.mjs lib/whiteboard/syncRecovery.test.mjs lib/whiteboard/structureRecovery.test.mjs",
-    "test:character-engine": "node --test tests/character-engine-contract.test.mjs"
+    "test:character-engine": "node --test tests/character-engine-contract.test.mjs",
+    "test:tegaki": "node scripts/test-tegaki-audio.mjs && node scripts/test-tegaki-composition.mjs && node scripts/test-tegaki-export.mjs && node scripts/test-tegaki-styles.mjs",
+    "test:remotion-root": "node --test tests/remotion-root.test.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export const runtime = 'nodejs';
 
@@ -11,6 +12,8 @@ function clean(value, max = 160) {
 }
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const body = await request.json();
     const action = body?.action;

@@ -18,6 +18,7 @@ import {
   searchPexelsMulti,
   searchPixabayMulti,
 } from '@/lib/image-search';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 const LAUGH_EMOJI_POOL = ['😂', '🤣', '😭', '💀', '😩', '🙃', '😅'];
 
@@ -107,6 +108,8 @@ async function findBackgroundCandidate(query, usedUrls) {
 }
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   let body;
   try {
     body = await request.json();

@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { requireAdminApi } from '@/lib/require-admin-api';
 export const runtime = 'nodejs';
 const BUCKET = 'sba-question-of-day';
 
 export async function GET() {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const { data, error } = await createAdminClient().storage.from(BUCKET).list('templates');
     if (error) throw error;
@@ -11,6 +14,8 @@ export async function GET() {
   } catch (error) { return NextResponse.json({ error: error.message }, { status: 500 }); }
 }
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const form = await request.formData();
     const file = form.get('template');

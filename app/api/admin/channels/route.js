@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 const PLATFORMS = ['instagram', 'facebook', 'telegram', 'linkedin', 'x', 'pinterest', 'youtube', 'tiktok', 'threads', 'whatsapp'];
 
@@ -10,6 +11,8 @@ function maskToken(token) {
 }
 
 export async function GET() {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('social_channels_v2')
@@ -31,6 +34,8 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const body = await request.json();
   const { platform, label, account_id, access_token, refresh_token, token_expires_at } = body;
 
@@ -64,6 +69,8 @@ export async function POST(request) {
 }
 
 export async function PATCH(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const { id, is_active } = await request.json();
   if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 });
 
@@ -74,6 +81,8 @@ export async function PATCH(request) {
 }
 
 export async function DELETE(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const id = request.nextUrl.searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 });
 

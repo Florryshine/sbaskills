@@ -12,6 +12,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -447,18 +448,14 @@ async function registerVideo(job, project, rendered) {
   await setStage(job, 'uploading', 96, 'Uploading the video and registering it in the SBA content library...');
   const slug = String(project.title || 'cartoon').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'cartoon';
   const storagePath = `cartoon/${project.id}/${slug}.mp4`;
-  const { error: uploadError } = await supabase.storage.from(VIDEO_BUCKET)
-    .upload(storagePath, rendered.buffer, { contentType: 'video/mp4', upsert: true });
-  if (uploadError) throw new Error('Video upload failed: ' + uploadError.message);
-  const { data: publicData } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(storagePath);
-  const videoUrl = publicData?.publicUrl;
-  if (!videoUrl) throw new Error('Uploaded video has no public URL; refusing to save media_files with a null URL.');
+  const stored = await uploadFinalVideo({ supabase, bucket: VIDEO_BUCKET, storagePath, buffer: rendered.buffer });
+  const videoUrl = stored.videoUrl;
 
   assertLease(job);
   const metadata = {
     engine: 'cartoon-studio', cartoon_project_id: project.id, cartoon_job_id: job.id,
     title: project.title, caption: project.spec?.caption || '', description: project.spec?.description || '',
-    hashtags: project.spec?.hashtags || [], video_url: videoUrl, video_storage_path: storagePath,
+    hashtags: project.spec?.hashtags || [], video_url: videoUrl, video_storage_path: storagePath, storage_provider: stored.provider,
     durationSeconds: rendered.durationSeconds, orientation: project.orientation, mime: 'video/mp4',
     rendered_at: new Date().toISOString(),
   };
@@ -510,7 +507,7 @@ async function registerVideo(job, project, rendered) {
   assertLease(job);
   const { error: projectError } = await supabase.from('cartoon_projects').update({
     status: 'ready', stage: 'done', progress: 100, stage_message: 'Cartoon video is ready.',
-    video_url: videoUrl, video_storage_path: storagePath,
+    video_url: videoUrl, video_storage_path: storagePath, storage_provider: stored.provider,
     video_size_bytes: rendered.buffer.length, duration_seconds: rendered.durationSeconds,
     content_asset_id: assetId, media_file_id: mediaId, error_message: null,
     updated_at: new Date().toISOString(),

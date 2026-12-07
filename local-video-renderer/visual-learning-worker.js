@@ -45,6 +45,7 @@ import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import sharp from 'sharp';
 import { MAX_STORAGE_VIDEO_BYTES } from './visual-learning-encoding.mjs';
+import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -402,25 +403,23 @@ async function saveToInfrastructure(job, spec, outPath, timeline) {
   await setStage(job, 'saving', 'Uploading video and registering it with the Social Engine');
   const slug = String(job.title || 'visual-learning').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'visual-learning';
   const storagePath = `visual-learning/${job.id}/${slug}.mp4`;
+  // Retries (3 attempts, backoff) stay here; provider selection/verification is shared.
+  let stored = null;
   let uploadError = null;
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    const { error } = await supabase.storage.from(VIDEO_BUCKET)
-      .upload(storagePath, buffer, { contentType: 'video/mp4', upsert: true });
-    if (!error) {
-      uploadError = null;
-      break;
-    }
-    uploadError = error;
-    if (/maximum allowed size|exceeded.*size/i.test(error.message || '')) break;
-    if (attempt < 3) {
-      console.warn(`[visual-learning-worker] video upload attempt ${attempt} failed; retrying: ${error.message}`);
-      await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+  for (let attempt = 1; attempt <= 3 && !stored; attempt += 1) {
+    try {
+      stored = await uploadFinalVideo({ supabase, bucket: VIDEO_BUCKET, storagePath, buffer });
+    } catch (error) {
+      uploadError = error;
+      if (/maximum allowed size|exceeded.*size/i.test(error.message || '')) break;
+      if (attempt < 3) {
+        console.warn(`[visual-learning-worker] video upload attempt ${attempt} failed; retrying: ${error.message}`);
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+      }
     }
   }
-  if (uploadError) throw new Error(`Video upload failed after retry policy: ${uploadError.message}`);
-  const { data: publicData } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(storagePath);
-  const videoUrl = publicData?.publicUrl;
-  if (!videoUrl) throw new Error('Could not resolve the uploaded video URL.');
+  if (!stored) throw new Error(`Video upload failed after retry policy: ${uploadError?.message}`);
+  const videoUrl = stored.videoUrl;
 
   // Script + timeline artifacts for the studio preview.
   const artifactsPath = `visual-learning/${job.id}/timeline.json`;
@@ -437,7 +436,7 @@ async function saveToInfrastructure(job, spec, outPath, timeline) {
     audience: spec.audience,
     mime: 'video/mp4',
     video_url: videoUrl,
-    video_storage_path: storagePath,
+    video_storage_path: storagePath, storage_provider: stored.provider,
     durationSeconds,
     aspect: spec.aspect,
     style: spec.style,

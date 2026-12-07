@@ -131,7 +131,7 @@ export async function PATCH(req) {
   return NextResponse.json({ success: true, status: hasNarration ? 'rendering' : 'narrating' });
 }
 
-export async function POST(req) {
+async function handlePost(req) {
   const { user, response } = await requireAdminApi();
   if (response) return response;
   // Never let an unexpected throw become a plain-text 500 page: the admin UI expects JSON.
@@ -269,4 +269,21 @@ async function createJob(req, user) {
   const jobId = insert.data.id;
 
   return NextResponse.json({ success: true, jobId, status: 'narrating', scenes: spec.scenes.length });
+}
+
+
+export async function POST(req) {
+  try {
+    return await handlePost(req);
+  } catch (err) {
+    console.error('[whiteboard-engine] Unhandled POST failure:', err);
+    return NextResponse.json(
+      {
+        error: err?.message
+          ? `Whiteboard request failed: ${err.message}`
+          : 'Whiteboard request failed unexpectedly. Check the server logs for details.',
+      },
+      { status: 500 },
+    );
+  }
 }

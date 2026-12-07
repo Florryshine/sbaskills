@@ -13,6 +13,7 @@ import { hostname } from 'node:os';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
 // Load these after dotenv so podcastTTS captures the configured keys.
 const { synthesizeLine } = await import('../lib/podcastTTS.js');
@@ -424,14 +425,8 @@ async function saveToInfrastructure(job, outPath) {
   // Stable path means a retry overwrites the same object instead of leaving
   // timestamped orphan MP4s in Storage.
   const storagePath = `whiteboard/${job.id}/${slug}.mp4`;
-  const { error: upErr } = await supabase.storage.from(VIDEO_BUCKET).upload(storagePath, buffer, {
-    contentType: 'video/mp4',
-    upsert: true,
-  });
-  if (upErr) throw new Error(`Video upload failed: ${upErr.message}`);
-  const { data: publicData } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(storagePath);
-  const videoUrl = publicData?.publicUrl;
-  if (!videoUrl) throw new Error('Could not resolve the uploaded video URL.');
+  const stored = await uploadFinalVideo({ supabase, bucket: VIDEO_BUCKET, storagePath, buffer: buffer });
+  const videoUrl = stored.videoUrl;
 
   const metadata = {
     whiteboard_job_id: job.id,
@@ -441,7 +436,7 @@ async function saveToInfrastructure(job, outPath) {
     subject: job.subject,
     mime: 'video/mp4',
     video_url: videoUrl,
-    video_storage_path: storagePath,
+    video_storage_path: storagePath, storage_provider: stored.provider,
     durationSeconds: job.timeline?.totalDuration ?? null,
     rendered_at: new Date().toISOString(),
     engine: 'whiteboard-v3',

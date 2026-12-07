@@ -2,10 +2,13 @@ import { NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
 import { createRouteHandlerClient } from '@/lib/supabase-server';
 import { parseQuizTxt, parseQuizCsv, parseQuizObjects } from '@/lib/quizParser';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const formData = await request.formData();
     const file = formData.get('file');

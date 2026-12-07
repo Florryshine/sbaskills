@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { searchPexelsVideoMulti, searchPixabayVideoMulti, searchPexelsMulti, searchPixabayMulti } from '@/lib/image-search';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const body = await request.json();
     const query = String(body.query || '').trim().slice(0, 160);
