@@ -57,3 +57,73 @@ test('camera solver returns finite poses for supported shots', () => {
     for (const value of Object.values(state.target)) assert.ok(Number.isFinite(value), shot);
   }
 });
+
+
+test('canonical project contract stores reusable environment, character and prop asset references', () => {
+  const project = engine.normalizeProject({
+    characters: [{ id: 'actor-a', name: 'Ada', assetId: 'character:ada:1', assetKind: 'character' }],
+    props: [{ id: 'desk-a', name: 'Desk', assetId: 'prop:desk:1', assetKind: 'prop' }],
+    scenes: [{
+      id: 'asset-scene',
+      duration: 5,
+      environment: { type: 'classroom', assetId: 'environment:class:1' },
+      cast: [{ charId: 'actor-a', x: 1.5, z: 0, facing: 1 }],
+      props: [{ propId: 'desk-a', x: 0, y: 0, z: 2, rotationY: 0.4, scale: 1.2 }],
+      actions: [],
+      camera: [{ do: 'shot', shot: 'wide', at: 0, dur: 5 }],
+    }],
+  });
+  const validation = engine.validateProject(project);
+  assert.equal(validation.ok, true, validation.errors.join('\\n'));
+  assert.equal(project.scenes[0].environment.assetId, 'environment:class:1');
+  assert.equal(project.scenes[0].props[0].propId, 'desk-a');
+  assert.equal(project.characters[0].assetId, 'character:ada:1');
+});
+
+test('GLTF inspector extracts rig, mesh, morph target and animation metadata', () => {
+  const threeRuntime = require('../lib/character-engine/three-runtime.js');
+  const nodes = [
+    { isBone: true, name: 'Hips' },
+    { isBone: true, name: 'Head' },
+    { isMesh: true, name: 'Body', morphTargetDictionary: { BlinkLeft: 0, BlinkRight: 1 } },
+    { isMesh: true, name: 'Eyes', morphTargetDictionary: { Smile: 2 } },
+  ];
+  const model = { traverse(callback) { nodes.forEach(callback); } };
+  const metadata = threeRuntime.inspectGLTFModel(model, [{ name: 'Idle', duration: 2, tracks: [{}, {}] }]);
+  assert.deepEqual(metadata.bones, ['Hips', 'Head']);
+  assert.deepEqual(metadata.meshes, ['Body', 'Eyes']);
+  assert.deepEqual(metadata.morphTargets, ['BlinkLeft', 'BlinkRight', 'Smile']);
+  assert.equal(metadata.hasSkeleton, true);
+  assert.equal(metadata.hasMorphTargets, true);
+  assert.equal(metadata.animationClips[0].name, 'Idle');
+  assert.equal(metadata.animationClips[0].tracks, 2);
+});
+
+
+test('Three.js actor and prop containers preserve scene identity and transforms', () => {
+  const threeRuntime = require('../lib/character-engine/three-runtime.js');
+  class Group {
+    constructor() {
+      this.position = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } };
+      this.rotation = { y: 0 };
+      this.scale = { value: 1, setScalar(value) { this.value = value; } };
+      this.userData = {};
+      this.children = [];
+    }
+    add(child) { this.children.push(child); }
+  }
+  const THREE = { Group };
+  const characterModel = { name: 'Ada model' };
+  const actor = threeRuntime.createActorContainer(THREE, characterModel, { id: 'actor-1', name: 'Ada', x: -2, z: 1 });
+  assert.equal(actor.userData.sbaAsset.kind, 'character');
+  assert.equal(actor.children[0], characterModel);
+  assert.deepEqual([actor.position.x, actor.position.y, actor.position.z], [-2, 0, 1]);
+  threeRuntime.applyActorSceneState(actor, { x: 3, z: 2, facing: -1 });
+  assert.deepEqual([actor.position.x, actor.position.z, actor.rotation.y], [3, 2, Math.PI]);
+
+  const propModel = { name: 'Desk model' };
+  const prop = threeRuntime.createPropContainer(THREE, propModel, { id: 'prop-1', name: 'Desk', x: 1, z: 4, rotationY: 0.5, instanceScale: 1.25 });
+  assert.equal(prop.userData.sbaAsset.kind, 'prop');
+  assert.equal(prop.children[0], propModel);
+  assert.deepEqual([prop.position.x, prop.position.z, prop.rotation.y, prop.scale.value], [1, 4, 0.5, 1.25]);
+});
