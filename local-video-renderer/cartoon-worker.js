@@ -141,7 +141,7 @@ async function loadProject(job) {
 }
 async function loadKnowledgeAsset(id, topic, subject) {
   let query = supabase.from('knowledge_assets')
-    .select('id,keyword,subject,summary,sub_topics,key_concepts,definitions,facts,raw_content');
+    .select('id,keyword,subject,summary,sub_topics,key_concepts,definitions,facts,raw_content,chapter_text,chapter_reference');
   if (id) query = query.eq('id', id);
   else query = query.eq('keyword', topic).eq('subject', subject).limit(1);
   const { data, error } = await query.maybeSingle();
@@ -229,7 +229,7 @@ async function makeStoryboard(job, project) {
     definitions: JSON.stringify(asJsonArray(ka.definitions)),
     facts: JSON.stringify(asJsonArray(ka.facts)),
     rawContent: extractChapterSource(ka),
-    chapterReference: String(ka.chapter_reference || ka.chapter_title || ka.keyword || topic).slice(0, 120),
+    chapterReference: String(ka.chapter_reference || ka.keyword || topic).slice(0, 120),
   } : { keyword: topic, subject, summary: topic, rawContent: '' };
   await setStage(job, 'scripting', 8, 'Creating the cartoon storyboard...');
   const generated = await generateStoryboard(kaLike, topic, Number(project.target_duration_seconds || job.payload?.targetDurationSeconds || 120));
