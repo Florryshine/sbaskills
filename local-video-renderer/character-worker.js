@@ -40,8 +40,8 @@ async function getBundle() {
 
 let leaseLost = false;
 
-async function updateClaimedJob(job, patch, label = 'job update') {
-  const { data, error } = await supabase
+async function updateClaimedJob(job, patch, label = 'job update', db = supabase) {
+  const { data, error } = await db
     .from('character_animation_jobs')
     .update({ ...patch, updated_at: new Date().toISOString() })
     .eq('id', job.id)
@@ -159,7 +159,7 @@ async function renderJob(job) {
   if (narration) {
     await updateClaimedJob(job, {
       audio_files: [{ url: narration.audioSrc, storage_path: narration.storagePath, duration_seconds: narration.durationSeconds }],
-    }, 'narration metadata');
+    }, 'narration metadata', db);
   }
 
   const bund = await getBundle();
