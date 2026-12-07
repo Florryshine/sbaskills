@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { createBrowserClient } from '@/lib/supabase';
 import { Film, Plus, RefreshCw, Play, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 const activeStatuses = new Set(['queued', 'scripting', 'narrating', 'rendering', 'uploading']);
@@ -10,6 +11,8 @@ export default function CartoonStudioPage() {
   const [workers, setWorkers] = useState([]);
   const [topic, setTopic] = useState('');
   const [subject, setSubject] = useState('Biology');
+  const [knowledgeAssets, setKnowledgeAssets] = useState([]);
+  const [knowledgeAssetId, setKnowledgeAssetId] = useState('');
   const [orientation, setOrientation] = useState('9:16');
   const [targetDuration, setTargetDuration] = useState(120);
   const [loading, setLoading] = useState(true);
@@ -34,6 +37,11 @@ export default function CartoonStudioPage() {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
+    const supabase = createBrowserClient();
+    supabase.from('knowledge_assets').select('id,keyword,subject').order('created_at', { ascending: false }).limit(200)
+      .then(({ data }) => setKnowledgeAssets(data || []));
+  }, []);
+  useEffect(() => {
     if (!projects.some(project => activeStatuses.has(project.status))) return;
     const timer = setInterval(load, 12000);
     return () => clearInterval(timer);
@@ -41,18 +49,19 @@ export default function CartoonStudioPage() {
 
   async function createProject(event) {
     event.preventDefault();
-    if (!topic.trim()) return;
+    if (!topic.trim() && !knowledgeAssetId) return;
     setCreating(true);
     setError('');
     try {
       const response = await fetch('/api/admin/cartoon-studio', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'create', topic: topic.trim(), title: topic.trim(), subject, orientation, targetDurationSeconds: targetDuration, subtitles: true }),
+        body: JSON.stringify({ action: 'create', topic: topic.trim(), title: topic.trim(), knowledgeAssetId: knowledgeAssetId || undefined, subject, orientation, targetDurationSeconds: targetDuration, subtitles: true }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not queue the cartoon.');
       setTopic('');
+      setKnowledgeAssetId('');
       await load();
     } catch (err) {
       setError(err.message || 'Could not create the project.');
@@ -100,7 +109,22 @@ export default function CartoonStudioPage() {
           <form onSubmit={createProject} className="rounded-2xl border border-slate-800 bg-slate-900 p-5">
             <h2 className="mb-4 text-lg font-semibold">Create a cartoon lesson</h2>
             <label className="mb-2 block text-sm text-slate-300" htmlFor="cartoon-topic">Topic</label>
-            <input id="cartoon-topic" value={topic} onChange={e => setTopic(e.target.value)} placeholder="e.g. Photosynthesis, Human Circulation..." className="mb-4 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 outline-none focus:border-sky-500" required maxLength={180} />
+            <input id="cartoon-topic" value={topic} onChange={e => setTopic(e.target.value)} placeholder="e.g. Photosynthesis, Human Circulation..." className="mb-4 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 outline-none focus:border-sky-500" required={!knowledgeAssetId} maxLength={180} />
+            <label className="mb-2 block text-sm text-slate-300" htmlFor="cartoon-knowledge-asset">Knowledge Asset / literature chapter (optional)</label>
+            <select
+              id="cartoon-knowledge-asset"
+              value={knowledgeAssetId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setKnowledgeAssetId(id);
+                const selected = knowledgeAssets.find((asset) => asset.id === id);
+                if (selected) setTopic(selected.keyword);
+              }}
+              className="mb-4 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white"
+            >
+              <option value="">Generate from topic only</option>
+              {knowledgeAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.keyword}{asset.subject ? ` — ${asset.subject}` : ''}</option>)}
+            </select>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm text-slate-300">Subject
                 <select value={subject} onChange={e => setSubject(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-3 text-white">
@@ -120,7 +144,7 @@ export default function CartoonStudioPage() {
                 </select>
               </label>
             </div>
-            <button disabled={creating || !topic.trim()} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">
+            <button disabled={creating || (!topic.trim() && !knowledgeAssetId)} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">
               {creating ? <Loader2 className="animate-spin" size={17} /> : <Plus size={17} />}
               {creating ? 'Queuing...' : 'Generate storyboard + narration'}
             </button>
