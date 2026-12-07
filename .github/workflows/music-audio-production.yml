@@ -28,8 +28,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: music-audio-production-queue
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('music-audio-production-validation-{0}', github.event.pull_request.number) || 'music-audio-production-queue' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
