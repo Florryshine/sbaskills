@@ -31,7 +31,7 @@ test('builds a safe stereo track chain with gain, pan, offset and tempo', () => 
     pitch_shift_semitones: 0,
   }, 120);
   assert.ok(filters.includes('volume=-3.00dB'));
-  assert.ok(filters.includes('pan=stereo|c0=c0*0.5000|c1=c1*1.0000'));
+  assert.ok(filters.includes('pan=stereo|c0=0.5000*c0|c1=1.0000*c1'));
   assert.ok(filters.includes('adelay=250|250'));
   assert.ok(filters.includes('atempo=1.2'));
 });
