@@ -49,7 +49,7 @@ function buildTrackFilters(settings = {}, targetBpm = null, detectedBpm = null) 
   if (!Number.isFinite(pitch) || pitch < -6 || pitch > 6) throw new Error('Pitch shift must be between -6 and +6 semitones.');
   if (pitch) {
     const rate = Math.pow(2, pitch / 12);
-    filters.push(`asetrate=44100*${rate.toFixed(8)}`, 'aresample=44100', ...tempoFilters(1 / rate));
+    filters.push(`asetrate=${Math.round(44100 * rate)}`, 'aresample=44100', ...tempoFilters(1 / rate));
   }
 
   const sourceBpm = Number(settings.bpm || detectedBpm || 0);
