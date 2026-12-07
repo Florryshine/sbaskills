@@ -171,7 +171,7 @@ Rules:
 - No markdown, no headings, no scene labels — plain sentences only.`;
     const script = await generateWithFallback(prompt, { maxTokens: 1000, temperature: chapterSource ? 0.35 : 0.8 });
     const text = String(script || '').trim();
-    if (text.split(/(?<=[.!?])\s/).length >= 4) return { script: text, usedAI: true, error: null };
+    if (text.split(/(?<=[.!?])\s+/).length >= 4) return { script: text, usedAI: true, error: null };
     throw new Error('Script too short');
   } catch (error) {
     log('script generation fallback:', error.message.slice(0, 200));
@@ -202,7 +202,7 @@ async function makeDirection(job, project) {
       chapterReference = String(knowledgeAsset.chapter_reference || knowledgeAsset.chapter_title || knowledgeAsset.keyword || '').slice(0, 120);
     }
   }
-  if (project.source === 'topic' && (!script || script.trim().length < 40)) {
+  if ((!script || script.trim().length < 40) && (project.source === 'topic' || chapterSource)) {
     await setStage(job, 'direction', 10, 'Writing the script with AI...');
     const generated = await generateScript(project, subject, chapterSource, chapterReference);
     script = generated.script;
