@@ -15,7 +15,10 @@
     "test:tegaki": "node scripts/test-tegaki-audio.mjs && node scripts/test-tegaki-composition.mjs && node scripts/test-tegaki-export.mjs && node scripts/test-tegaki-styles.mjs",
     "test:remotion-root": "node --test tests/remotion-root.test.mjs",
     "test:literature-chapter-content": "node --test tests/literature-chapter-content.test.mjs",
-    "test:tegaki-styles": "node scripts/test-tegaki-styles.mjs"
+    "test:tegaki-styles": "node scripts/test-tegaki-styles.mjs",
+    "test:tegaki-composition": "node scripts/test-tegaki-composition.mjs",
+    "test:tegaki-audio": "node scripts/test-tegaki-audio.mjs",
+    "test:tegaki-export": "node scripts/test-tegaki-export.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
