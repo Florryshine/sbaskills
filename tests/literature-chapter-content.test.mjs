@@ -21,6 +21,17 @@ test('accepts explicit chapter text and normalizes whitespace', () => {
   assert.equal(extractChapterSource({}, source), 'Chapter 2\n\nAda opened the letter and read it aloud to her brother.');
 });
 
+test('does not mistake a generated Cartoon storyboard for original chapter text', () => {
+  const asset = {
+    raw_content: JSON.stringify({
+      title: 'A Cartoon Lesson',
+      description: 'A long description of an educational cartoon scene that is not a novel chapter.',
+      scenes: [{ heading: 'Opening', narration: 'A narrator explains a general educational topic with a character in a classroom.' }],
+    }),
+  };
+  assert.equal(extractChapterSource(asset), '');
+});
+
 test('returns no source when the asset contains only short metadata', () => {
   assert.equal(extractChapterSource({ summary: 'Brief summary', keyword: 'Novel' }), '');
 });
