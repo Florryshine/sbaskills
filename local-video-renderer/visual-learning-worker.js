@@ -174,6 +174,8 @@ function specFromJob(job) {
     imageProvider: ['pollinations', 'pexels', 'pixabay', 'wikimedia', 'openverse', 'placeholder'].includes(process.env.VL_IMAGE_PROVIDER) ? process.env.VL_IMAGE_PROVIDER : (raw.imageProvider || undefined),
     watermark: String(raw.watermark ?? 'Shiney Brain Academy').slice(0, 60),
     keyPoints: Array.isArray(raw.keyPoints) ? raw.keyPoints.map((k) => String(k).slice(0, 200)).slice(0, 8) : undefined,
+    chapterSource: typeof raw.chapterSource === 'string' ? raw.chapterSource.slice(0, 18000) : '',
+    chapterReference: typeof raw.chapterReference === 'string' ? raw.chapterReference.slice(0, 120) : '',
     script: undefined,
   };
 }
