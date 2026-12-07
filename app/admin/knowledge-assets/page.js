@@ -23,7 +23,7 @@ export default function KnowledgeAssetsPage() {
 
   const loadAssets = async () => {
     setLoading(true);
-    let query = supabase.from('knowledge_assets').select('*').order('created_at', { ascending: false });
+    let query = supabase.from('knowledge_assets').select('id,keyword,subject,topic_type,difficulty,key_concepts,sub_topics,estimated_duration_minutes,summary,exam_type,learning_objectives,prerequisite_ids,related_asset_ids,chapter_text,chapter_reference,created_at').order('created_at', { ascending: false });
 
     if (search) {
       query = query.ilike('keyword', `%${search}%`);
@@ -82,6 +82,8 @@ export default function KnowledgeAssetsPage() {
       estimated_duration_minutes: asset.estimated_duration_minutes ?? '',
       prerequisite_ids: asset.prerequisite_ids || [],
       related_asset_ids: asset.related_asset_ids || [],
+      chapter_reference: asset.chapter_reference || '',
+      chapter_text: asset.chapter_text || '',
     });
   };
 
@@ -117,6 +119,8 @@ export default function KnowledgeAssetsPage() {
       estimated_duration_minutes: editDraft.estimated_duration_minutes === '' ? null : Number(editDraft.estimated_duration_minutes),
       prerequisite_ids: editDraft.prerequisite_ids,
       related_asset_ids: editDraft.related_asset_ids,
+      chapter_reference: editDraft.chapter_reference.trim(),
+      chapter_text: editDraft.chapter_text,
     };
     const { error } = await supabase.from('knowledge_assets').update(payload).eq('id', id);
     setSaving(false);
@@ -190,6 +194,11 @@ export default function KnowledgeAssetsPage() {
                     {asset.estimated_duration_minutes ? <> • ~{asset.estimated_duration_minutes} min</> : null}
                   </p>
                   <p className="text-sm text-gray-600 mt-1 line-clamp-2">{asset.summary}</p>
+                  {asset.chapter_text ? (
+                    <span className="inline-flex mt-2 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">
+                      Original chapter source attached{asset.chapter_reference ? ` · ${asset.chapter_reference}` : ''}
+                    </span>
+                  ) : null}
 
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {(asset.exam_type || []).map((code) => (
@@ -303,6 +312,31 @@ export default function KnowledgeAssetsPage() {
                       className="w-full rounded-xl border border-slate-200 px-4 py-2"
                       placeholder="Define isotopes.&#10;Differentiate isotopes from isobars."
                     />
+                  </div>
+
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1">Prescribed literature chapter reference</label>
+                      <input
+                        value={editDraft.chapter_reference}
+                        onChange={(e) => setEditDraft((prev) => ({ ...prev, chapter_reference: e.target.value }))}
+                        maxLength={120}
+                        className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm"
+                        placeholder="e.g. Chapter 4 or Part Two, Chapter 3"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1">Original chapter text</label>
+                      <textarea
+                        value={editDraft.chapter_text}
+                        onChange={(e) => setEditDraft((prev) => ({ ...prev, chapter_text: e.target.value }))}
+                        rows={12}
+                        maxLength={200000}
+                        className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm font-mono"
+                        placeholder="Paste the actual chapter text here. Video engines will use this as the source of truth for names, events, dialogue, sequence and examinable details."
+                      />
+                      <p className="text-xs text-gray-600">Keep the original wording. Generated summaries are not a substitute for the chapter source. Up to 200,000 characters.</p>
+                    </div>
                   </div>
 
                   <div>
