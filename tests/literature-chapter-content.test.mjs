@@ -38,6 +38,16 @@ test('does not mistake a generated Cartoon storyboard for original chapter text'
   assert.equal(extractChapterSource(asset), '');
 });
 
+test('does not treat an ordinary Knowledge Asset script as a literature chapter', () => {
+  const generatedScript = 'A narrator explains a general classroom topic with examples and a motivational conclusion. '.repeat(3);
+  assert.equal(extractChapterSource({ subject: 'Biology', topic_type: 'learning', raw_content: generatedScript }), '');
+});
+
+test('allows plain raw_content as a source for a Literature Knowledge Asset', () => {
+  const chapter = 'A student entered the library and found the letter hidden beneath the old exercise book. '.repeat(2);
+  assert.equal(extractChapterSource({ subject: 'Literature', raw_content: chapter }), chapter.trim());
+});
+
 test('returns no source when the asset contains only short metadata', () => {
   assert.equal(extractChapterSource({ summary: 'Brief summary', keyword: 'Novel' }), '');
 });
