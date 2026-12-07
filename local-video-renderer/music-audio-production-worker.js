@@ -264,6 +264,10 @@ async function processJob(job) {
       uploadFile(wavPath, `${prefix}/master.wav`, 'audio/wav'),
       uploadFile(mp3Path, `${prefix}/master.mp3`, 'audio/mpeg'),
     ]);
+    const stemExports = await Promise.all(inputs.map((stemPath, index) =>
+      uploadFile(stemPath, `${prefix}/stems/track-${index + 1}.wav`, 'audio/wav')
+    ));
+    const exportedStems = stems.map((stem, index) => ({ ...stem, export: stemExports[index] }));
     const mediaIds = await attachMedia(job, { wav, mp3 }, duration);
     const exports = { wav, mp3 };
     await updateClaimed(job, {
@@ -273,7 +277,7 @@ async function processJob(job) {
       progress: 100,
       audio_url: wav.url,
       audio_storage_path: wav.storage_path,
-      audio_stems: stems,
+      audio_stems: exportedStems,
       audio_exports: exports,
       audio_mastering_metadata: {
         sample_rate: 44100, channels: 2, bit_depth: 24, mp3_bitrate_kbps: 320,
