@@ -39,7 +39,7 @@ function tempoFilters(factor) {
   let remaining = factor;
   while (remaining > 2) { filters.push('atempo=2'); remaining /= 2; }
   while (remaining < 0.5) { filters.push('atempo=0.5'); remaining /= 0.5; }
-  if (Math.abs(remaining - 1) > 0.0001) filters.push(`atempo=${remaining.toFixed(6)}`);
+  if (Math.abs(remaining - 1) > 0.0001) filters.push(`atempo=${Number(remaining.toFixed(6))}`);
   return filters;
 }
 
