@@ -38,11 +38,26 @@ async function getBundle() {
   return cachedBundle;
 }
 
-async function heartbeat(jobId) {
-  await supabase
+let leaseLost = false;
+
+async function updateClaimedJob(job, patch, label = 'job update') {
+  const { data, error } = await supabase
     .from('character_animation_jobs')
-    .update({ heartbeat_at: new Date().toISOString() })
-    .eq('id', jobId);
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq('id', job.id)
+    .eq('claim_token', job.claim_token)
+    .eq('status', 'rendering')
+    .select('id')
+    .maybeSingle();
+  if (error) throw new Error(`Could not save character animation ${label}: ${error.message}`);
+  if (!data) {
+    leaseLost = true;
+    throw new Error(`Character animation lease was lost before ${label}.`);
+  }
+}
+
+async function heartbeat(job) {
+  await updateClaimedJob(job, { heartbeat_at: new Date().toISOString() }, 'heartbeat');
 }
 
 // Atomically claim one job via the claim_character_job RPC (FOR UPDATE SKIP LOCKED, lease recovery,
@@ -68,10 +83,14 @@ async function fail(job, message) {
       stage_message: 'Render failed',
       error_message: String(message).slice(0, 2000),
       claim_token: null,
+      worker_id: null,
+      claimed_at: null,
+      heartbeat_at: null,
       updated_at: new Date().toISOString(),
     })
     .eq('id', job.id)
-    .eq('claim_token', job.claim_token);
+    .eq('claim_token', job.claim_token)
+    .eq('status', 'rendering');
 }
 
 
@@ -138,9 +157,9 @@ async function renderJob(job) {
 
   const narration = await buildNarration(job, project); // may lengthen project.scenes[].duration
   if (narration) {
-    await supabase.from('character_animation_jobs').update({
+    await updateClaimedJob(job, {
       audio_files: [{ url: narration.audioSrc, storage_path: narration.storagePath, duration_seconds: narration.durationSeconds }],
-    }).eq('id', job.id);
+    }, 'narration metadata');
   }
 
   const bund = await getBundle();
@@ -151,10 +170,7 @@ async function renderJob(job) {
     inputProps,
   });
 
-  await supabase
-    .from('character_animation_jobs')
-    .update({ stage: 'rendering', stage_message: 'Rendering frames…' })
-    .eq('id', job.id);
+  await updateClaimedJob(job, { stage: 'rendering', stage_message: 'Rendering frames…' }, 'render stage');
 
   const outPath = path.join(os.tmpdir(), `character-${job.id}.mp4`);
   await renderMedia({
@@ -168,10 +184,7 @@ async function renderJob(job) {
     onProgress: () => {},
   });
 
-  await supabase
-    .from('character_animation_jobs')
-    .update({ stage: 'uploading', stage_message: 'Uploading video…' })
-    .eq('id', job.id);
+  await updateClaimedJob(job, { stage: 'uploading', stage_message: 'Uploading video…' }, 'upload stage');
 
   const buffer = fs.readFileSync(outPath);
   const storagePath = `${job.id}.mp4`;
@@ -181,28 +194,33 @@ async function renderJob(job) {
   fs.unlinkSync(outPath);
 
   const publicUrl = { publicUrl: stored.videoUrl };
-  await supabase
-    .from('character_animation_jobs')
-    .update({
-      status: 'completed',
-      stage: 'completed',
-      stage_message: 'Done',
-      video_url: publicUrl.publicUrl,
-      claim_token: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', job.id);
+  await updateClaimedJob(job, {
+    status: 'completed',
+    stage: 'completed',
+    stage_message: 'Done',
+    video_url: publicUrl.publicUrl,
+    claim_token: null,
+    worker_id: null,
+    claimed_at: null,
+    heartbeat_at: null,
+  }, 'completion');
   console.log(`[character-worker] job ${job.id} completed -> ${publicUrl.publicUrl}`);
 }
 
 // Process one claimed job with a lease heartbeat so a long render is not reclaimed mid-flight.
 async function processClaimed(claimed) {
-  const timer = setInterval(() => { heartbeat(claimed.job.id).catch(() => {}); }, 30 * 1000);
+  leaseLost = false;
+  const timer = setInterval(() => {
+    heartbeat(claimed.job).catch((err) => {
+      leaseLost = true;
+      console.error('[character-worker] heartbeat failed:', err.message);
+    });
+  }, 30 * 1000);
   try {
     await renderJob(claimed.job);
   } catch (err) {
     console.error('[character-worker] render failed:', err.message);
-    await fail(claimed.job, err.message);
+    if (!leaseLost) await fail(claimed.job, err.message);
   } finally {
     clearInterval(timer);
   }
