@@ -189,9 +189,14 @@ async function loadKnowledgeAssetContext(knowledgeAssetId, topic, subject) {
   const literatureGuidance = chapterSource
     ? `\n\nLITERATURE VISUALIZATION GUIDANCE: Use the supplied chapter to build accurate character relationship trees, event timelines, cause-and-effect maps, chapter sequence maps and character-development diagrams where useful. Keep every name, relationship and event in the source's order. Do not invent missing links or dialogue.\n${buildChapterEvidenceInstructions(chapterSource, chapterReference)}`
     : '';
+  const compactContext = { ...compact };
+  if (chapterSource) {
+    delete compactContext.raw_content;
+    delete compactContext.content;
+  }
   const context = data.source === 'whiteboard_engine_v3' || containsGeneratedDsl
     ? ''
-    : JSON.stringify(compact).slice(0, 12000) + literatureGuidance;
+    : JSON.stringify(compactContext).slice(0, 8000) + literatureGuidance;
   return { id: data.id, context };
 }
 
