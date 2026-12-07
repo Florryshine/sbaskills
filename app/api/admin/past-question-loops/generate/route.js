@@ -96,7 +96,7 @@ Return ONLY JSON:
       String(q.chapterReference || chapterReference).trim()
     );
     if (!grounded.length) throw new Error('The generated literature questions did not contain verifiable source excerpts. Please check that the Knowledge Asset contains the actual chapter text.');
-    return grounded;
+    return grounded.map((question) => ({ ...question, chapterReference: chapterReference || question.chapterReference }));
   }
   return questions;
 }
@@ -163,7 +163,7 @@ export async function POST(request) {
   }
 
   const chapterSource = extractChapterSource(asset, chapterText);
-  const literatureReference = String(chapterReference || asset.chapter_reference || asset.chapter_title || '').trim();
+  const literatureReference = String(chapterReference || asset.chapter_reference || asset.chapter_title || asset.keyword || 'Supplied chapter').trim();
   let questions;
   try {
     questions = await generateQuestions(asset, Math.min(Math.max(count, 1), 20), chapterSource, literatureReference);
