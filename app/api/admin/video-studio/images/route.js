@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { searchWikimediaMulti, searchPexelsMulti, searchPixabayMulti, downloadImageBuffer } from '@/lib/image-search';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export const runtime = 'nodejs';
 
 export async function GET(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const { searchParams } = new URL(request.url);
     const query = String(searchParams.get('q') || '').trim().slice(0, 140);
@@ -19,6 +22,8 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const contentTypeFromUrl = (url) => {
       const pathname = new URL(url).pathname.toLowerCase();

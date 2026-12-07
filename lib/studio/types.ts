@@ -19,7 +19,7 @@ export type SectionName =
 export type Density = 'silence' | 'low' | 'mid' | 'full' | 'drop';
 
 export type VocalMode = 'synth' | 'tts';
-export type VocalStyle = 'bright' | 'warm' | 'choir';
+export type VocalStyle = 'bright' | 'warm' | 'duet' | 'choir';
 export type AspectId = '9:16' | '1:1' | '16:9';
 export type TypographyId = 'bounce' | 'letters' | 'wave' | 'stretch' | 'neon' | 'burst';
 export type BackgroundId = 'rays' | 'blobs' | 'grid' | 'confetti' | 'waves' | 'spotlight';

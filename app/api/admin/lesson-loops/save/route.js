@@ -18,6 +18,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { runInBackground } from '@/lib/backgroundTask';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export const maxDuration = 60;
 
@@ -28,6 +29,8 @@ const PLATFORM_ASSET_TYPE = {
 };
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   let body;
   try {
     body = await request.json();

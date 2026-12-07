@@ -13,6 +13,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -293,14 +294,29 @@ async function narrateScenes(job, project, spec) {
       await setStage(job, 'narrating', 18 + (i / scenes.length) * 32, `Narrating scene ${i + 1}/${scenes.length}: ${scene.heading}`);
       let buffer = null, mimeType = null, ext = 'mp3', durationSeconds = null;
       try {
-        const raw = await synthesizeLine(scene.narration, 'host_a', 'neutral');
+        // Up to 3 attempts across the shared TTS chain before giving up on this scene.
+        let raw = null, lastTtsError = null;
+        for (let attempt = 1; attempt <= 3 && !raw; attempt += 1) {
+          assertLease(job);
+          try { raw = await synthesizeLine(scene.narration, 'host_a', 'neutral'); }
+          catch (e) {
+            lastTtsError = e;
+            if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 2000));
+          }
+        }
+        if (!raw) throw lastTtsError || new Error('TTS returned no audio');
         const source = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
         const normalized = normalizeAudio(source, getAudioMimeType(source));
         buffer = normalized.buffer;
         mimeType = normalized.mimeType || getAudioMimeType(buffer);
         ext = mimeType === 'audio/wav' ? 'wav' : getAudioExtension(buffer);
       } catch (ttsError) {
-        log(`TTS unavailable for scene ${scene.id} (${ttsError.message.slice(0, 120)}); continuing with timed silence.`);
+        // A narrated video must never be marked successful without narration. Silent output is only
+        // allowed when explicitly enabled (MOTION_ALLOW_SILENT_NARRATION=1), e.g. for caption-only tests.
+        if (process.env.MOTION_ALLOW_SILENT_NARRATION !== '1') {
+          throw new Error(`Narration failed for scene "${scene.heading || scene.id}" after 3 attempts: ${String(ttsError.message).slice(0, 200)}. The job was not rendered so a silent video is not marked successful; retry once TTS is available.`);
+        }
+        log(`TTS unavailable for scene ${scene.id} (${ttsError.message.slice(0, 120)}); MOTION_ALLOW_SILENT_NARRATION=1 so continuing with timed silence.`);
         existing[scene.id] = {
           sceneId: scene.id, audioUrl: null, storagePath: null,
           durationSeconds: Number(estimateDurationSeconds(scene.narration).toFixed(3)),
@@ -452,19 +468,15 @@ async function registerVideo(job, project, rendered) {
   await setStage(job, 'uploading', 95, 'Uploading the video and registering it in the SBA content library...');
   const slug = String(project.title || 'motion-graphics').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'motion-graphics';
   const storagePath = `motion-graphics/${project.id}/${slug}.mp4`;
-  const { error: uploadError } = await supabase.storage.from(VIDEO_BUCKET)
-    .upload(storagePath, rendered.buffer, { contentType: 'video/mp4', upsert: true });
-  if (uploadError) throw new Error('Video upload failed: ' + uploadError.message);
-  const { data: publicData } = await supabase.storage.from(VIDEO_BUCKET).getPublicUrl(storagePath);
-  const videoUrl = publicData?.publicUrl;
-  if (!videoUrl) throw new Error('Uploaded video has no public URL; refusing to save media_files with a null URL.');
+  const stored = await uploadFinalVideo({ supabase, bucket: VIDEO_BUCKET, storagePath, buffer: rendered.buffer });
+  const videoUrl = stored.videoUrl;
 
   assertLease(job);
   const spec = { direction: project.direction?.direction, scenes: project.scenes };
   const metadata = {
     engine: 'motion-graphics', motion_project_id: project.id, motion_job_id: job.id,
     title: project.title, caption: '', description: '', hashtags: [],
-    video_url: videoUrl, video_storage_path: storagePath,
+    video_url: videoUrl, video_storage_path: storagePath, storage_provider: stored.provider,
     durationSeconds: rendered.durationSeconds, orientation: project.orientation, mime: 'video/mp4',
     visual_direction: project.direction?.direction?.id,
     rendered_at: new Date().toISOString(),
@@ -516,7 +528,7 @@ async function registerVideo(job, project, rendered) {
   assertLease(job);
   const { error: projectError } = await supabase.from('motion_projects').update({
     status: 'ready', stage: 'done', progress: 100, stage_message: 'Motion graphics video is ready.',
-    video_url: videoUrl, video_storage_path: storagePath,
+    video_url: videoUrl, video_storage_path: storagePath, storage_provider: stored.provider,
     video_size_bytes: rendered.buffer.length, duration_seconds: rendered.durationSeconds,
     content_asset_id: assetId, media_file_id: mediaId, error_message: null,
     updated_at: new Date().toISOString(),

@@ -69,6 +69,19 @@ function deriveStage(job) {
   return job.claim_token ? job.status : 'queued';
 }
 
+async function readApiJson(response) {
+  const raw = await response.text();
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    const excerpt = raw.replace(/\\s+/g, ' ').slice(0, 500);
+    return {
+      error: `Server returned a non-JSON response (HTTP ${response.status}). ${excerpt || 'Empty response body.'}`,
+    };
+  }
+}
+
 export default function WhiteboardEnginePage() {
   const [topic, setTopic] = useState('');
   const [subject, setSubject] = useState('biology');

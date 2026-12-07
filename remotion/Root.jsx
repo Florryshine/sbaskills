@@ -5,6 +5,8 @@ import {WhiteboardVideo} from './WhiteboardVideo';
 import {CartoonVideo, totalDuration} from '../cartoon/engine/CartoonVideo';
 import {MotionGraphicsVideo} from './motion/MotionGraphicsVideo';
 import {ImageExplainerVideo} from './ImageExplainerVideo';
+import {StudioComposition} from './StudioComposition';
+import {CharacterEngineVideo, characterEngineDuration} from './character-engine/CharacterEngineVideo';
 
 const FPS = 30;
 const calculateMetadata = ({props}) => {
@@ -105,10 +107,40 @@ const calculateMotionMetadata = ({props}) => {
   };
 };
 
-const calculateImageExplainerMetadata = ({props}) => ({ width: props.aspect === '16:9' ? 1920 : 1080, height: props.aspect === '9:16' ? 1920 : 1080, fps: FPS, durationInFrames: Math.max(1, Number(props.durationInFrames) || 60) });
+
+// Camera-Directed Character Animation Engine: one composition serves every
+// orientation and length. Dimensions and duration follow the project JSON.
+const characterDefaults = {
+  project: null,
+  orientation: '16:9',
+  audioSrc: null,
+};
+
+const calculateCharacterMetadata = ({props}) => {
+  const project = props.project || null;
+  const orientation = (project && project.orientation) || props.orientation || '16:9';
+  const dimensions = orientation === '16:9'
+    ? {width: 1920, height: 1080}
+    : orientation === '1:1'
+      ? {width: 1080, height: 1080}
+      : {width: 1080, height: 1920};
+  const fps = (project && project.fps) || FPS;
+  const seconds = project ? characterEngineDuration(project) : 10;
+  return {
+    ...dimensions,
+    fps,
+    durationInFrames: Math.max(fps * 2, Math.ceil(seconds * fps) + Math.round(fps * 0.5)),
+  };
+};
+
+const calculateTegakiMetadata=({props})=>{const scenes=props.scenes||[];const totalSeconds=scenes.reduce((sum,scene)=>sum+(Number(scene.durationSeconds)||5),0);const ratio=props.aspectRatio||'9:16';const dimensions=ratio==='16:9'?{width:1920,height:1080}:ratio==='1:1'?{width:1080,height:1080}:{width:1080,height:1920};return {durationInFrames:Math.max(FPS*2,Math.round(totalSeconds*FPS)),fps:FPS,...dimensions};};
+
+const calculateImageExplainerMetadata = ({props}) => ({ width: props.aspect === '16:9' ? 1920 : 1080, height: props.aspect === '9:16' ? 1920 : 1080, fps: FPS, durationInFrames: Math.max(1, Number(props.durationInFrames) ||
+ 60) });
 
 export const Root = () => (
   <>
+    <Composition id="TegakiVideo" component={StudioComposition} durationInFrames={1200} fps={FPS} width={1080} height={1920} calculateMetadata={calculateTegakiMetadata} defaultProps={{title:'Tegaki Lesson',scenes:[],template:'tegaki',brand:'SHINEY BRAIN ACADEMY',accent:'#f4c542',narrationVolume:1,musicSrc:null,musicVolume:0.12,aspectRatio:'9:16',styleId:'classic-notebook'}}/>
     <Composition
       id="ImageExplainerVideo"
       component={ImageExplainerVideo}
@@ -158,6 +190,16 @@ export const Root = () => (
       height={1920}
       calculateMetadata={calculateMotionMetadata}
       defaultProps={motionDefaults}
+    />
+    <Composition
+      id="CharacterEngineVideo"
+      component={CharacterEngineVideo}
+      durationInFrames={300}
+      fps={FPS}
+      width={1920}
+      height={1080}
+      calculateMetadata={calculateCharacterMetadata}
+      defaultProps={characterDefaults}
     />
   </>
 );

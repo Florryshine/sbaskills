@@ -15,6 +15,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { renderCarouselSlides } from '@/lib/carousel-engine/render-canvas';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 const CAROUSEL_BUCKET = 'carousel-slides';
 // X has no PLATFORM_STYLES entry of its own in render-canvas.js, so
@@ -29,6 +30,8 @@ const BOLD_LAYOUT_PLATFORMS = ['instagram', 'facebook', 'x'];
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
 export async function POST(request, { params }) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const { id } = params;
   let body;
   try {

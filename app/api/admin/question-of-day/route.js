@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
 import path from 'path';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -134,6 +135,8 @@ async function renderQuestion(template, q) {
 }
 
 export async function GET() {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const supabase = createAdminClient();
     const { data, error } = await supabase.from('content_assets')
@@ -145,6 +148,8 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   try {
     const body = await request.json();
     const supabase = createAdminClient();

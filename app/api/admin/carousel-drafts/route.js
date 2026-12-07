@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 export async function GET() {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('media_files')
@@ -15,6 +18,8 @@ export async function GET() {
 }
 
 export async function DELETE(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const contentAssetId = request.nextUrl.searchParams.get('contentAssetId');
   if (!contentAssetId) {
     return NextResponse.json({ error: 'contentAssetId is required' }, { status: 400 });

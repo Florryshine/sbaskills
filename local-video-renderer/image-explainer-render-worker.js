@@ -12,6 +12,7 @@ import {hostname} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {validateExplainerTimeline} from '../lib/image-explainer/timeline.mjs';
 import {validateAssetForRender} from '../lib/image-explainer/assets.mjs';
+import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL||process.env.SUPABASE_URL;
@@ -131,10 +132,8 @@ async function processJob(job){
   const bytes=await readFile(out);
   const slug=String(job.title||'image-explainer').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'image-explainer';
   const storagePath=`image-explainer/${job.id}/${slug}.mp4`;
-  const {error:uploadError}=await supabase.storage.from('lesson-videos').upload(storagePath,bytes,{contentType:'video/mp4',upsert:true});
-  if(uploadError) throw new Error('Final video upload failed: '+uploadError.message);
-  const {data:publicData}=supabase.storage.from('lesson-videos').getPublicUrl(storagePath);
-  if(!publicData?.publicUrl) throw new Error('Could not resolve final video URL.');
+  const stored=await uploadFinalVideo({supabase,bucket:'lesson-videos',storagePath,buffer:bytes});
+  const publicData={publicUrl:stored.videoUrl};
   const {data:done,error:finishError}=await supabase.from('image_explainer_jobs').update({
    status:'ready',stage:'completed',stage_message:'Your explainer video is ready.',
    video_url:publicData.publicUrl,storage_path:storagePath,error_message:null,

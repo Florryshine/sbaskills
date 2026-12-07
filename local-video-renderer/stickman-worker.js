@@ -34,6 +34,7 @@ import { hostname } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -444,12 +445,8 @@ async function saveToInfrastructure(job, outPath, entries, timeline) {
   // Stable path means a retry overwrites the same object instead of leaving
   // timestamped orphan MP4s in Storage.
   const storagePath = `stickman/${job.id}/${slug}.mp4`;
-  const { error: upErr } = await supabase.storage.from(VIDEO_BUCKET)
-    .upload(storagePath, buffer, { contentType: 'video/mp4', upsert: true });
-  if (upErr) throw new Error(`Video upload failed: ${upErr.message}`);
-  const { data: publicData } = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(storagePath);
-  const videoUrl = publicData?.publicUrl;
-  if (!videoUrl) throw new Error('Could not resolve the uploaded video URL.');
+  const stored = await uploadFinalVideo({ supabase, bucket: VIDEO_BUCKET, storagePath, buffer: buffer });
+  const videoUrl = stored.videoUrl;
 
   const durationSeconds = timeline.durationFrames / timeline.fps;
   const metadata = {
@@ -460,7 +457,7 @@ async function saveToInfrastructure(job, outPath, entries, timeline) {
     subject: job.subject || 'general',
     mime: 'video/mp4',
     video_url: videoUrl,
-    video_storage_path: storagePath,
+    video_storage_path: storagePath, storage_provider: stored.provider,
     durationSeconds,
     rendered_at: new Date().toISOString(),
     engine: job.image_presenter_project ? 'stickman-image-presenter-v2' : 'stickman-v1',

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { requireAdminApi } from '@/lib/require-admin-api';
 
 // content_assets/media_files/video_scripts/publish_jobs are service_role-only
 // by RLS (see supabase/migrations/20260718_social_engine_v2.sql) — the
@@ -7,6 +8,8 @@ import { createAdminClient } from '@/lib/supabase-admin';
 // the server-side door the admin UI is supposed to go through instead.
 
 export async function GET() {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('content_assets')
@@ -42,6 +45,8 @@ const PLATFORM_LIMITS = {
 // server-side merge that could silently resurrect a field the client meant
 // to drop.
 export async function PATCH(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const { id, status, body, title, metadata } = await request.json();
   const hasBody = typeof body === 'string';
   const hasTitle = typeof title === 'string';
@@ -92,6 +97,8 @@ export async function PATCH(request) {
 }
 
 export async function DELETE(request) {
+  const __adminGuard = await requireAdminApi();
+  if (__adminGuard.response) return __adminGuard.response;
   const id = request.nextUrl.searchParams.get('id');
   if (!id) return NextResponse.json({ error: 'id is required' }, { status: 400 });
   const supabase = createAdminClient();
