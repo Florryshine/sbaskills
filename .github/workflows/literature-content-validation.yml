@@ -5,6 +5,10 @@ on:
     paths:
       - 'lib/literature/**'
       - 'app/admin/knowledge-assets/page.js'
+      - 'app/admin/cartoon-studio/page.js'
+      - 'app/admin/motion-graphics/page.js'
+      - 'app/admin/whiteboard-engine/page.js'
+      - 'app/api/admin/whiteboard-engine/route.js'
       - 'supabase/migrations/*knowledge_asset_chapter_sources.sql'
       - 'app/admin/knowledge-assets/page.js'
       - 'supabase/migrations/*knowledge_asset_chapter_sources.sql'
@@ -58,6 +62,7 @@ jobs:
           node --check app/api/admin/past-question-loops/generate/route.js
           node --check app/api/admin/video-studio/generate/route.js
           node --check app/api/admin/visual-learning/route.js
+          node --check app/api/admin/whiteboard-engine/route.js
           node --check local-video-renderer/cartoon-worker.js
           node --check local-video-renderer/whiteboard-worker.js
           node --check local-video-renderer/motion-graphics-worker.js
