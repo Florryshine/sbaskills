@@ -16,9 +16,10 @@ test('extracts chapter prose from serialized raw_content without replacing it wi
   assert.equal(extractChapterSource(asset), chapter.trim());
 });
 
-test('reads the dedicated Knowledge Asset chapter_text field', () => {
+test('reads and prioritizes the dedicated Knowledge Asset chapter_text field', () => {
   const chapter = 'This is the original chapter wording, stored separately from the generated Knowledge Asset summary.';
-  assert.equal(extractChapterSource({ summary: 'A generated summary.', chapter_text: chapter }), chapter);
+  const longerGeneratedScript = 'Generated narration that must never replace the original chapter. '.repeat(5);
+  assert.equal(extractChapterSource({ summary: 'A generated summary.', raw_content: longerGeneratedScript, chapter_text: chapter }), chapter);
 });
 
 test('accepts explicit chapter text and normalizes whitespace', () => {
