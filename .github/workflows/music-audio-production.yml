@@ -48,7 +48,6 @@ jobs:
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      MUSIC_AUDIO_RUN_ONCE: '1'
       MUSIC_AUDIO_MAX_RUNTIME_MS: '3000000'
     steps:
       - uses: actions/checkout@v4
@@ -66,5 +65,5 @@ jobs:
         run: |
           node --check local-video-renderer/music-audio-production-worker.js
           node --test tests/music-audio-production-worker.test.cjs
-      - name: Process one queued audio-production job
+      - name: Drain queued audio-production jobs
         run: node local-video-renderer/music-audio-production-worker.js
