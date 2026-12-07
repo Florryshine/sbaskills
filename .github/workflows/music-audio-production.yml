@@ -12,7 +12,13 @@ on:
     branches: [master]
     paths:
       - 'local-video-renderer/music-audio-production-worker.js'
+      - 'local-video-renderer/character-worker.js'
       - 'tests/music-audio-production-worker.test.cjs'
+      - 'tests/music-audio-production-ffmpeg.test.cjs'
+      - 'tests/character-worker-lease.test.mjs'
+      - 'supabase/migrations/20261207090000_music_audio_production_github_actions.sql'
+      - 'sql/20261201_character_animation_jobs.sql'
+      - '.github/workflows/character-worker.yml'
       - '.github/workflows/music-audio-production.yml'
   repository_dispatch:
     types: [music-audio-production-job]
