@@ -159,7 +159,7 @@ async function renderJob(job) {
   if (narration) {
     await updateClaimedJob(job, {
       audio_files: [{ url: narration.audioSrc, storage_path: narration.storagePath, duration_seconds: narration.durationSeconds }],
-    }, 'narration metadata', db);
+    }, 'narration metadata');
   }
 
   const bund = await getBundle();
