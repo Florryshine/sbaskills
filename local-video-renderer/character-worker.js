@@ -257,4 +257,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { claimJob, renderJob, buildNarration };
+module.exports = { claimJob, renderJob, buildNarration, updateClaimedJob };
