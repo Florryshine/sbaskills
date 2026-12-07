@@ -39,7 +39,7 @@ jobs:
       - name: Validate audio production worker
         run: |
           node --check local-video-renderer/music-audio-production-worker.js
-          node --test tests/music-audio-production-worker.test.cjs
+          node --test tests/music-audio-production-worker.test.cjs tests/character-worker-lease.test.mjs
 
   process:
     if: github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch'
