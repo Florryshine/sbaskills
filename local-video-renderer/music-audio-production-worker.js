@@ -70,7 +70,7 @@ function buildTrackFilters(settings = {}, targetBpm = null, detectedBpm = null) 
   filters.push(`volume=${gain.toFixed(2)}dB`);
   const left = pan > 0 ? 1 - pan : 1;
   const right = pan < 0 ? 1 + pan : 1;
-  filters.push(`pan=stereo|c0=c0*${left.toFixed(4)}|c1=c1*${right.toFixed(4)}`);
+  filters.push(`pan=stereo|c0=${left.toFixed(4)}*c0|c1=${right.toFixed(4)}*c1`);
   return filters;
 }
 
