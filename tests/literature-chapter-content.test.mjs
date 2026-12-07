@@ -16,6 +16,11 @@ test('extracts chapter prose from serialized raw_content without replacing it wi
   assert.equal(extractChapterSource(asset), chapter.trim());
 });
 
+test('reads the dedicated Knowledge Asset chapter_text field', () => {
+  const chapter = 'This is the original chapter wording, stored separately from the generated Knowledge Asset summary.';
+  assert.equal(extractChapterSource({ summary: 'A generated summary.', chapter_text: chapter }), chapter);
+});
+
 test('accepts explicit chapter text and normalizes whitespace', () => {
   const source = 'Chapter 2\r\n\r\nAda   opened the letter and read it aloud to her brother.';
   assert.equal(extractChapterSource({}, source), 'Chapter 2\n\nAda opened the letter and read it aloud to her brother.');
