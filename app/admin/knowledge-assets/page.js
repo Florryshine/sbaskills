@@ -118,6 +118,10 @@ export default function KnowledgeAssetsPage() {
   };
 
   const saveEdit = async (id) => {
+    if (editDraft.chapter_text.trim() && !editDraft.chapter_reference.trim()) {
+      alert('Add the chapter reference before saving the original chapter text.');
+      return;
+    }
     setSaving(true);
     const payload = {
       learning_objectives: editDraft.learning_objectives
