@@ -33,19 +33,11 @@ create index if not exists character_animation_jobs_created_idx
 
 alter table public.character_animation_jobs enable row level security;
 
-do $$
-begin
-  if not exists (
-    select 1 from pg_policies
-    where tablename = 'character_animation_jobs' and policyname = 'character_animation_jobs_admin_all'
-  ) then
-    create policy character_animation_jobs_admin_all
-      on public.character_animation_jobs
-      for all
-      using (true)
-      with check (true);
-  end if;
-end $$;
+-- Service-role only: admin API routes and GitHub Actions workers use the
+-- service-role client. Do not add a permissive authenticated policy here.
+drop policy if exists character_animation_jobs_admin_all on public.character_animation_jobs;
+revoke all on public.character_animation_jobs from anon, authenticated;
+grant all on public.character_animation_jobs to service_role;
 
 -- Worker claim support (mirrors the stickman worker contract).
 alter table public.character_animation_jobs

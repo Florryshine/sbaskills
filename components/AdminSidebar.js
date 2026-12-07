@@ -53,8 +53,7 @@ const sections = [
       { href: '/admin/generation-jobs', label: 'Generation Jobs' },
       { href: '/admin/blog', label: 'Blog' },
       { href: '/admin/blog-drafts', label: 'Blog Drafts' },
-      { href: '/admin/podcas
-ts', label: 'Podcasts' },
+      { href: '/admin/podcasts', label: 'Podcasts' },
       { href: '/admin/audio', label: 'Audio' },
       { href: '/admin/asset-images', label: 'Image Engine' },
       { href: '/admin/content-engine/upload', label: 'Content Upload' },
@@ -93,8 +92,7 @@ ts', label: 'Podcasts' },
       { href: '/admin/character-animation', label: 'Character Animation Studio' },
       { href: '/admin/music-studio', label: 'Music Learning Video' },
       { href: '/admin/text-animations', label: 'Text Animations' },
-      { href: '/admin/af
-firmations', label: 'Affirmation Studio' },
+      { href: '/admin/affirmations', label: 'Affirmation Studio' },
       { href: '/admin/dance-content-studio', label: 'Dance Content Studio' },
       { href: '/admin/overlay-video-studio', label: 'Overlay Video Studio' },
       { href: '/admin/bold-text-video', label: 'Bold Text Video' },
@@ -142,8 +140,7 @@ export default function AdminSidebar() {
         <span className="flex flex-col gap-1" aria-hidden="true">
           <span className="block h-0.5 w-5 rounded-full bg-white" />
           <span className="block h-0.5 w-5 rounded-full bg-white" />
-          <span className="block h-0.5 w-5 rounded-full b
-g-white" />
+          <span className="block h-0.5 w-5 rounded-full bg-white" />
         </span>
       </button>
 

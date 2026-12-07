@@ -5,6 +5,26 @@ const fake = await import('./fake-supabase.mjs');
 globalThis.__fakeSupabase = { createClient: fake.createClient };
 const { db, storage, faults, log } = fake;
 
+// uploadFinalVideo verifies the public URL with HEAD after the fake storage upload.
+// Keep that verification real at the contract level without sending tests to the network.
+const realFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = async (input, init = {}) => {
+  const url = new URL(typeof input === 'string' ? input : input.url);
+  const prefix = '/storage/v1/object/public/';
+  if (url.origin === 'https://fake.supabase.co' && url.pathname.startsWith(prefix)) {
+    if ((init.method || 'GET').toUpperCase() !== 'HEAD') {
+      throw new Error(`Unexpected fake Supabase request method: ${init.method || 'GET'}`);
+    }
+    const objectKey = decodeURIComponent(url.pathname.slice(prefix.length));
+    const object = storage.get(objectKey);
+    return new Response(null, {
+      status: object ? 200 : 404,
+      headers: object ? { 'content-length': String(object.length) } : {},
+    });
+  }
+  return realFetch(input, init);
+};
+
 const script = fs.readFileSync('whiteboard-engine/demos/photosynthesis/script.txt', 'utf8');
 const base = { id: crypto.randomUUID(), title: 'Photosynthesis', subject: 'biology', status: 'narrating', stage: 'queued', script_text: script, knowledge_asset_id: crypto.randomUUID(), timeline: null, audio_files: [], attempt_count: 0, claim_token: null, heartbeat_at: null, created_at: new Date().toISOString() };
 db.whiteboard_jobs.push({ ...base });
