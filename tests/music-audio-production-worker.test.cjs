@@ -38,7 +38,7 @@ test('builds a safe stereo track chain with gain, pan, offset and tempo', () => 
 
 test('supports pitch shift while preserving approximate duration', () => {
   const filters = buildTrackFilters({ pitch_shift_semitones: 5 });
-  assert.ok(filters.some((filter) => /^asetrate=\\d+$/.test(filter)));
+  assert.ok(filters.some((filter) => /^asetrate=\d+$/.test(filter)));
   assert.ok(filters.includes('aresample=44100'));
   assert.ok(filters.some((filter) => filter.startsWith('atempo=')));
 });
