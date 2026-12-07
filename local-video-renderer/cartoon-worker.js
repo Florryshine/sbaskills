@@ -229,6 +229,7 @@ async function makeStoryboard(job, project) {
     definitions: JSON.stringify(asJsonArray(ka.definitions)),
     facts: JSON.stringify(asJsonArray(ka.facts)),
     rawContent: extractChapterSource(ka),
+    chapterReference: String(ka.chapter_reference || ka.chapter_title || ka.keyword || topic).slice(0, 120),
   } : { keyword: topic, subject, summary: topic, rawContent: '' };
   await setStage(job, 'scripting', 8, 'Creating the cartoon storyboard...');
   const generated = await generateStoryboard(kaLike, topic, Number(project.target_duration_seconds || job.payload?.targetDurationSeconds || 120));
