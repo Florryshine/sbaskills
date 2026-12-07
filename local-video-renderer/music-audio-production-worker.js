@@ -13,11 +13,9 @@ const { randomUUID } = require('node:crypto');
 const execFile = promisify(execFileCb);
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!SUPABASE_URL || !SERVICE_ROLE_KEY) throw new Error('Missing Supabase URL or service-role key.');
-
-const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-  auth: { autoRefreshToken: false, persistSession: false },
-});
+const supabase = SUPABASE_URL && SERVICE_ROLE_KEY
+  ? createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
+  : null;
 const WORKER_ID = `${os.hostname()}-music-audio-${process.pid}-${randomUUID().slice(0, 8)}`;
 const OUTPUT_BUCKET = 'music-studio-media';
 const HEARTBEAT_MS = 20000;
@@ -307,6 +305,7 @@ async function processJob(job) {
 }
 
 async function main() {
+  if (!supabase) throw new Error('Missing Supabase URL or service-role key.');
   const deadline = Date.now() + MAX_RUNTIME_MS;
   await registerWorker(null);
   do {
