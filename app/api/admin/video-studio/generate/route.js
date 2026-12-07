@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { generateJson } from '@/lib/content-factory/generators/_shared';
 import { getKnowledgeAsset, getMasterScript, masterScriptToVideoScenes } from '@/lib/ka-package/video-adapters';
+import { extractChapterSource, buildChapterEvidenceInstructions, excerptExistsInSource } from '@/lib/literature/chapter-content';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -26,6 +27,65 @@ export async function POST(request) {
     // Freeform topic generation remains available for topics outside the KA library.
     if (body.knowledgeAssetId) {
       const asset = await getKnowledgeAsset(body.knowledgeAssetId);
+      const chapterSource = extractChapterSource(asset, body.chapterText || '');
+      if (chapterSource) {
+        const chapterReference = clean(body.chapterReference || asset.chapter_reference || asset.chapter_title || asset.keyword, 120);
+        const prompt = `You are a literature teacher and visual-story director for Shiney Brain Academy. Turn the supplied prescribed-novel chapter into a clear, engaging chapter explanation video.
+
+Topic: ${topic}
+Novel / source: ${asset.keyword}
+Chapter reference: ${chapterReference}
+${buildChapterEvidenceInstructions(chapterSource, chapterReference)}
+
+Create 4–8 scenes in the actual order of the chapter. Cover the important events, characters, relationships, entrances, locations, decisions and small details a careful reader could be examined on. Keep names and relationships exact. Do not add outside plot knowledge, invented dialogue, invented motivations or events. Do not turn this into a generic theme lesson. Each scene must focus on one concrete event or examinable detail.
+
+Each scene must include:
+- heading: short event/detail label
+- narration: clear spoken explanation in Nigerian English, 20–45 words
+- visualQuery: a specific visual description for the scene, including the named characters and setting when known
+- evidenceExcerpt: exact continuous words copied from the supplied chapter (at least 12 characters)
+- chapterReference: ${chapterReference}
+- visualType: educational_diagram, process, or real_world_photo
+- reveal: scribble or wipe
+- highlightTerms: up to 4 names or details
+- durationSeconds: 5–8
+
+Return ONLY JSON:
+{"title":"...","scenes":[{"heading":"...","narration":"...","visualQuery":"...","evidenceExcerpt":"exact source words","chapterReference":"...","visualType":"real_world_photo","reveal":"wipe","highlightTerms":["..."],"durationSeconds":8}]}`;
+        const generated = await generateJson(prompt, { expect: 'object', maxTokens: 5000 });
+        if (!Array.isArray(generated.scenes) || generated.scenes.length < 2 || generated.scenes.length > 8) {
+          throw new Error('The literature chapter planner returned an invalid scene list.');
+        }
+        const scenes = generated.scenes.map((scene, index) => {
+          const evidenceExcerpt = clean(scene.evidenceExcerpt, 260);
+          if (!excerptExistsInSource(evidenceExcerpt, chapterSource)) {
+            throw new Error(`Literature scene ${index + 1} did not include a verifiable excerpt from the supplied chapter.`);
+          }
+          const narration = clean(scene.narration, 500);
+          const visualQuery = clean(scene.visualQuery, 180);
+          if (!narration || !visualQuery) throw new Error(`Literature scene ${index + 1} is missing narration or a visual description.`);
+          return {
+            heading: clean(scene.heading, 100) || `Scene ${index + 1}`,
+            narration,
+            text: narration,
+            visualQuery,
+            visualType: ['educational_diagram', 'process', 'real_world_photo'].includes(scene.visualType) ? scene.visualType : 'real_world_photo',
+            reveal: scene.reveal === 'scribble' ? 'scribble' : 'wipe',
+            highlightTerms: Array.isArray(scene.highlightTerms) ? scene.highlightTerms.slice(0, 4).map(x => clean(x, 50)).filter(Boolean) : [],
+            durationSeconds: Math.max(5, Math.min(8, Number(scene.durationSeconds) || 8)),
+            evidenceExcerpt,
+            chapterReference: clean(scene.chapterReference || chapterReference, 120),
+            image: null,
+            audioSrc: null,
+          };
+        });
+        return NextResponse.json({
+          success: true,
+          plan: { title: clean(generated.title || topic, 120), subject: subjectName, scenes },
+          reuse: { componentType: 'literature_chapter', source: 'knowledge_asset.raw_content' },
+          nextStep: 'Choose or upload an image for each scene, then generate narration when ready.',
+        });
+      }
       const { component, reused } = await getMasterScript(asset);
       const scenes = masterScriptToVideoScenes(component.body);
       if (scenes.length < 2) throw new Error('The shared teaching script did not produce enough usable scenes.');
