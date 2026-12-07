@@ -15,6 +15,11 @@ export default function KnowledgeAssetsPage() {
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [newChapterOpen, setNewChapterOpen] = useState(false);
+  const [newNovelTitle, setNewNovelTitle] = useState('');
+  const [newChapterReference, setNewChapterReference] = useState('');
+  const [newChapterText, setNewChapterText] = useState('');
+  const [creatingChapter, setCreatingChapter] = useState(false);
   const supabase = createBrowserClient();
 
   useEffect(() => {
@@ -45,6 +50,38 @@ export default function KnowledgeAssetsPage() {
   };
 
   const [publishingId, setPublishingId] = useState(null);
+
+  const createChapterAsset = async (event) => {
+    event.preventDefault();
+    if (!newNovelTitle.trim() || !newChapterReference.trim() || !newChapterText.trim()) {
+      alert('Novel title, chapter reference and original chapter text are required.');
+      return;
+    }
+    setCreatingChapter(true);
+    const keyword = `${newNovelTitle.trim()} — ${newChapterReference.trim()}`.slice(0, 200);
+    const { error } = await supabase.from('knowledge_assets').insert({
+      keyword,
+      topic_type: 'learning',
+      subject: 'Literature',
+      summary: `Original prescribed-literature source for ${newChapterReference.trim()}.`,
+      chapter_reference: newChapterReference.trim().slice(0, 120),
+      chapter_text: newChapterText.trim(),
+      source: 'manual_paste',
+      status: 'draft',
+    });
+    setCreatingChapter(false);
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setNewNovelTitle('');
+    setNewChapterReference('');
+    setNewChapterText('');
+    setNewChapterOpen(false);
+    setSearch('');
+    setFilter('all');
+    setExamFilter('all');
+  };
 
   const publishToGames = async (id) => {
     setPublishingId(id);
@@ -150,15 +187,56 @@ export default function KnowledgeAssetsPage() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <h1 className="text-2xl font-bold text-brand-blue">🧠 Knowledge Assets</h1>
-        <Link
-          href="/admin/generate"
-          className="bg-brand-yellow px-4 py-2 rounded-xl font-bold hover:opacity-90"
-        >
-          + Generate New
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setNewChapterOpen((open) => !open)}
+            className="bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold hover:opacity-90"
+          >
+            + Add Literature Chapter
+          </button>
+          <Link
+            href="/admin/generate"
+            className="bg-brand-yellow px-4 py-2 rounded-xl font-bold hover:opacity-90"
+          >
+            + Generate New
+          </Link>
+        </div>
       </div>
+
+      {newChapterOpen && (
+        <form onSubmit={createChapterAsset} className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
+          <div>
+            <h2 className="font-bold text-emerald-900">Create a chapter source</h2>
+            <p className="text-xs text-emerald-800 mt-1">Create one Knowledge Asset per chapter. All literature video engines can use this source without changing their renderers.</p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="text-sm font-semibold text-gray-700">
+              Novel title
+              <input value={newNovelTitle} onChange={(e) => setNewNovelTitle(e.target.value)} maxLength={140} required className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2" placeholder="Wounds to Wings" />
+            </label>
+            <label className="text-sm font-semibold text-gray-700">
+              Chapter reference
+              <input value={newChapterReference} onChange={(e) => setNewChapterReference(e.target.value)} maxLength={120} required className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2" placeholder="Chapter 1" />
+            </label>
+          </div>
+          <label className="block text-sm font-semibold text-gray-700">
+            Original chapter text
+            <textarea value={newChapterText} onChange={(e) => setNewChapterText(e.target.value)} rows={12} maxLength={24000} required className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-mono" placeholder="Paste the original chapter wording here..." />
+          </label>
+          <p className="text-xs text-emerald-800">Keep the exact source wording. Up to 24,000 characters are passed into the video engines. Split longer chapters into separate Knowledge Assets.</p>
+          <div className="flex gap-2">
+            <button type="submit" disabled={creatingChapter || !newNovelTitle.trim() || !newChapterReference.trim() || !newChapterText.trim()} className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+              {creatingChapter ? 'Saving chapter…' : 'Save chapter source'}
+            </button>
+            <button type="button" onClick={() => setNewChapterOpen(false)} className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-gray-700 border border-emerald-200">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="flex gap-4 mb-6 flex-wrap">
         <input
