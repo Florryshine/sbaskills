@@ -41,8 +41,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Verify FFmpeg is available for mix integration tests
+      - name: Install FFmpeg for mix integration tests
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
           ffmpeg -version
           ffprobe -version
       - name: Install application dependencies
