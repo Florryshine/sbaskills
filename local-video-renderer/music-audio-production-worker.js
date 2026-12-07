@@ -159,7 +159,7 @@ async function attachMedia(job, exports, duration) {
   if (!job.content_asset_id) return [];
   const rows = [
     { media_type: 'audio', role: 'audio', position: 0, item: exports.wav, alt_text: `Mixed audio master: ${job.title}` },
-    { media_type: 'audio', role: 'alternate', position: 1, item: exports.mp3, alt_text: `MP3 audio master: ${job.title}` },
+    { media_type: 'audio', role: 'audio', position: 1, item: exports.mp3, alt_text: `MP3 audio master: ${job.title}` },
   ];
   const ids = [];
   for (const row of rows) {
