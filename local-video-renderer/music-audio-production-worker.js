@@ -75,14 +75,18 @@ function buildTrackFilters(settings = {}, targetBpm = null, detectedBpm = null) 
 }
 
 function parseDetectedBpm(output) {
-  const match = String(output || '').match(/BPM\s*[:=]\s*(\d+(?:\.\d+)?)/i);
-  const bpm = match ? Number(match[1]) : NaN;
-  return Number.isFinite(bpm) && bpm >= 40 && bpm <= 240 ? bpm : null;
+  const lines = String(output || '').split(/\r?\n/);
+  for (const line of lines) {
+    const match = line.match(/^\s*(?:BPM\s*[:=]\s*)?(\d{2,3}(?:\.\d+)?)\s*$/i);
+    const bpm = match ? Number(match[1]) : NaN;
+    if (Number.isFinite(bpm) && bpm >= 40 && bpm <= 240) return bpm;
+  }
+  return null;
 }
 
 async function detectBpm(file) {
   try {
-    const { stdout, stderr } = await execFile('aubiotempo', ['-i', file], { timeout: 30000, maxBuffer: 1024 * 1024 });
+    const { stdout, stderr } = await execFile('aubio', ['tempo', '-i', file], { timeout: 30000, maxBuffer: 1024 * 1024 });
     return parseDetectedBpm(`${stdout}\n${stderr}`);
   } catch (error) {
     console.warn('[music-audio-worker] BPM detection unavailable:', error.message);
