@@ -26,6 +26,7 @@ import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { validateScript } from '../../../../visual-learning-engine/src/script/schema';
+import { extractChapterSource } from '@/lib/literature/chapter-content';
 
 export const maxDuration = 60;
 
@@ -205,9 +206,14 @@ async function createJob(req, user) {
 
   let knowledgeAssetId = typeof body.knowledgeAssetId === 'string' && body.knowledgeAssetId ? body.knowledgeAssetId : null;
   if (knowledgeAssetId) {
-    const { data: ka, error: kaErr } = await supabase.from('knowledge_assets').select('id').eq('id', knowledgeAssetId).maybeSingle();
+    const { data: ka, error: kaErr } = await supabase.from('knowledge_assets').select('id,keyword,raw_content,chapter_reference,chapter_title').eq('id', knowledgeAssetId).maybeSingle();
     if (kaErr) return NextResponse.json({ error: `Knowledge Asset lookup failed: ${kaErr.message}` }, { status: 500 });
     if (!ka) return NextResponse.json({ error: 'Selected Knowledge Asset no longer exists.' }, { status: 400 });
+    const chapterSource = extractChapterSource(ka);
+    if (chapterSource) {
+      spec.chapterSource = chapterSource;
+      spec.chapterReference = String(ka.chapter_reference || ka.chapter_title || ka.keyword || topic).slice(0, 120);
+    }
   }
 
   // AI path: only the topic + spec are stored. The persistent worker plans and
