@@ -20,6 +20,7 @@ export default function KnowledgeAssetsPage() {
   const [newChapterReference, setNewChapterReference] = useState('');
   const [newChapterText, setNewChapterText] = useState('');
   const [creatingChapter, setCreatingChapter] = useState(false);
+  const [chapterSchemaAvailable, setChapterSchemaAvailable] = useState(true);
   const supabase = createBrowserClient();
 
   useEffect(() => {
@@ -28,19 +29,25 @@ export default function KnowledgeAssetsPage() {
 
   const loadAssets = async () => {
     setLoading(true);
-    let query = supabase.from('knowledge_assets').select('id,keyword,subject,topic_type,difficulty,key_concepts,sub_topics,estimated_duration_minutes,summary,exam_type,learning_objectives,prerequisite_ids,related_asset_ids,chapter_reference,created_at').order('created_at', { ascending: false });
+    const buildQuery = (includeChapterColumns) => {
+      const fields = 'id,keyword,subject,topic_type,difficulty,key_concepts,sub_topics,estimated_duration_minutes,summary,exam_type,learning_objectives,prerequisite_ids,related_asset_ids,created_at'
+        + (includeChapterColumns ? ',chapter_reference' : '');
+      let query = supabase.from('knowledge_assets').select(fields).order('created_at', { ascending: false });
+      if (search) query = query.ilike('keyword', `%${search}%`);
+      if (filter !== 'all') query = query.eq('topic_type', filter);
+      if (examFilter !== 'all') query = query.contains('exam_type', [examFilter]);
+      return query;
+    };
 
-    if (search) {
-      query = query.ilike('keyword', `%${search}%`);
+    let { data, error } = await buildQuery(true);
+    if (error && /chapter_reference|column/i.test(error.message)) {
+      // Keep the existing Knowledge Assets editor usable until the additive
+      // chapter-source migration has been applied to this Supabase project.
+      setChapterSchemaAvailable(false);
+      ({ data, error } = await buildQuery(false));
+    } else if (!error) {
+      setChapterSchemaAvailable(true);
     }
-    if (filter !== 'all') {
-      query = query.eq('topic_type', filter);
-    }
-    if (examFilter !== 'all') {
-      query = query.contains('exam_type', [examFilter]);
-    }
-
-    const { data, error } = await query;
     if (error) {
       console.error(error);
     } else {
@@ -53,6 +60,10 @@ export default function KnowledgeAssetsPage() {
 
   const createChapterAsset = async (event) => {
     event.preventDefault();
+    if (!chapterSchemaAvailable) {
+      alert('Apply the chapter-source migration before creating literature chapter assets.');
+      return;
+    }
     if (!newNovelTitle.trim() || !newChapterReference.trim() || !newChapterText.trim()) {
       alert('Novel title, chapter reference and original chapter text are required.');
       return;
@@ -112,14 +123,19 @@ export default function KnowledgeAssetsPage() {
   };
 
   const startEdit = async (asset) => {
-    const { data: chapterSource, error } = await supabase
-      .from('knowledge_assets')
-      .select('chapter_text,chapter_reference')
-      .eq('id', asset.id)
-      .maybeSingle();
-    if (error) {
-      alert(error.message);
-      return;
+    let chapterSource = null;
+    if (chapterSchemaAvailable) {
+      const { data, error } = await supabase
+        .from('knowledge_assets')
+        .select('chapter_text,chapter_reference')
+        .eq('id', asset.id)
+        .maybeSingle();
+      if (error) {
+        setChapterSchemaAvailable(false);
+        alert('The chapter-source migration is not applied yet. Existing Knowledge Asset editing will still work.');
+      } else {
+        chapterSource = data;
+      }
     }
     setEditingId(asset.id);
     setEditDraft({
@@ -169,8 +185,10 @@ export default function KnowledgeAssetsPage() {
       estimated_duration_minutes: editDraft.estimated_duration_minutes === '' ? null : Number(editDraft.estimated_duration_minutes),
       prerequisite_ids: editDraft.prerequisite_ids,
       related_asset_ids: editDraft.related_asset_ids,
-      chapter_reference: editDraft.chapter_reference.trim(),
-      chapter_text: editDraft.chapter_text,
+      ...(chapterSchemaAvailable ? {
+        chapter_reference: editDraft.chapter_reference.trim(),
+        chapter_text: editDraft.chapter_text,
+      } : {}),
     };
     const { error } = await supabase.from('knowledge_assets').update(payload).eq('id', id);
     setSaving(false);
@@ -190,13 +208,19 @@ export default function KnowledgeAssetsPage() {
       <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <h1 className="text-2xl font-bold text-brand-blue">🧠 Knowledge Assets</h1>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setNewChapterOpen((open) => !open)}
-            className="bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold hover:opacity-90"
-          >
-            + Add Literature Chapter
-          </button>
+          {chapterSchemaAvailable ? (
+            <button
+              type="button"
+              onClick={() => setNewChapterOpen((open) => !open)}
+              className="bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold hover:opacity-90"
+            >
+              + Add Literature Chapter
+            </button>
+          ) : (
+            <span className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+              Apply chapter-source migration to enable literature input
+            </span>
+          )}
           <Link
             href="/admin/generate"
             className="bg-brand-yellow px-4 py-2 rounded-xl font-bold hover:opacity-90"
