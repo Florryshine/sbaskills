@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+import { extractChapterSource, buildChapterEvidenceInstructions } from '../lib/literature/chapter-content.js';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -148,24 +149,37 @@ function fallbackScript(topic, subject) {
   ].join(' ');
 }
 
-async function generateScript(project, subject) {
+async function generateScript(project, subject, chapterSource = '', chapterReference = '') {
   const topic = String(project.custom_topic || project.title || subject).trim();
   if (project.script_text && project.script_text.trim().length > 40) return { script: project.script_text, usedAI: false, error: null };
   try {
     const { generateWithFallback } = await import('../lib/llmFallbackChain.js');
-    const prompt = `Write a short, punchy motion graphics video script about "${topic}" (subject: ${subject}).
+    const prompt = chapterSource
+      ? `Write a concise, accurate motion-graphics chapter recap for Shiney Brain Academy.
+
+Novel: ${topic}
+Chapter: ${chapterReference || 'supplied chapter'}
+${buildChapterEvidenceInstructions(chapterSource, chapterReference)}
+
+Write 5–8 short spoken sentences in the actual order of the chapter. Focus on concrete events, character names, relationships, decisions, locations and small details a careful reader could be tested on. Preserve exact names and sequence. Do not invent dialogue, motivations, statistics, dates or events. Do not add generic motivational claims or outside plot knowledge. Every sentence must be supported by the supplied source.`
+      : `Write a short, punchy motion graphics video script about "${topic}" (subject: ${subject}).
 Rules:
 - 5 to 8 short sentences, each under 20 words.
 - Every sentence must stand alone as a screen beat.
 - Include at least one concrete number or percentage.
 - Include one question and one imperative call to action.
 - No markdown, no headings, no scene labels — plain sentences only.`;
-    const script = await generateWithFallback(prompt, { maxTokens: 700, temperature: 0.8 });
+    const script = await generateWithFallback(prompt, { maxTokens: 1000, temperature: chapterSource ? 0.35 : 0.8 });
     const text = String(script || '').trim();
-    if (text.split(/(?<=[.!?])\s/).length >= 4) return { script: text, usedAI: true, error: null };
+    if (text.split(/(?<=[.!?])\\s/).length >= 4) return { script: text, usedAI: true, error: null };
     throw new Error('Script too short');
   } catch (error) {
     log('script generation fallback:', error.message.slice(0, 200));
+    if (chapterSource) {
+      const sourceSentences = chapterSource.split(/(?<=[.!?])\\s+/).map((part) => part.trim()).filter((part) => part.length > 20).slice(0, 8);
+      if (sourceSentences.length >= 3) return { script: sourceSentences.join(' '), usedAI: false, error: error.message };
+      throw new Error('The supplied chapter does not contain enough complete source sentences for a safe Motion Graphics fallback.');
+    }
     return { script: fallbackScript(topic, subject), usedAI: false, error: error.message };
   }
 }
@@ -176,9 +190,21 @@ async function makeDirection(job, project) {
   await setStage(job, 'direction', 6, 'Analyzing the script and choosing a visual direction...');
   const subject = String(job.payload?.subject || 'General').slice(0, 80);
   let script = project.script_text || '';
+  let chapterSource = '';
+  let chapterReference = '';
+  if (project.knowledge_asset_id) {
+    const { data: knowledgeAsset, error: knowledgeError } = await supabase.from('knowledge_assets')
+      .select('keyword,raw_content,chapter_reference,chapter_title,source')
+      .eq('id', project.knowledge_asset_id).maybeSingle();
+    if (knowledgeError) throw new Error('Could not load Motion Graphics Knowledge Asset: ' + knowledgeError.message);
+    if (knowledgeAsset) {
+      chapterSource = extractChapterSource(knowledgeAsset);
+      chapterReference = String(knowledgeAsset.chapter_reference || knowledgeAsset.chapter_title || knowledgeAsset.keyword || '').slice(0, 120);
+    }
+  }
   if (project.source === 'topic' && (!script || script.trim().length < 40)) {
     await setStage(job, 'direction', 10, 'Writing the script with AI...');
-    const generated = await generateScript(project, subject);
+    const generated = await generateScript(project, subject, chapterSource, chapterReference);
     script = generated.script;
     if (generated.error) log('script provider fallback used:', generated.error.slice(0, 200));
   }
