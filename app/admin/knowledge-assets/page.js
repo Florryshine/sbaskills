@@ -92,6 +92,11 @@ export default function KnowledgeAssetsPage() {
     setSearch('');
     setFilter('all');
     setExamFilter('all');
+    const { data: refreshed, error: refreshError } = await supabase
+      .from('knowledge_assets')
+      .select('id,keyword,subject,topic_type,difficulty,key_concepts,sub_topics,estimated_duration_minutes,summary,exam_type,learning_objectives,prerequisite_ids,related_asset_ids,chapter_reference,created_at')
+      .order('created_at', { ascending: false });
+    if (!refreshError) setAssets(refreshed || []);
   };
 
   const publishToGames = async (id) => {
