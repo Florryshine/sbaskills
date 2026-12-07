@@ -22,7 +22,7 @@ export function architectScript(job: VLJobSpec): EpisodeScript {
   const suppliedPoints = extendedJob.keyPoints
     ?.filter((p) => typeof p === 'string' && p.trim().length > 8)
     .map((p) => p.trim()).slice(0, 8) ?? [];
-  const sourcePoints = String(extendedJob.chapterSource || '').split(/(?<=[.!?])\\s+/)
+  const sourcePoints = String(extendedJob.chapterSource || '').split(/(?<=[.!?])\s+/)
     .map((p) => p.trim()).filter((p) => p.length > 35).slice(0, 8);
   const brief = suppliedPoints.length >= 2 ? suppliedPoints : sourcePoints;
   if (brief.length < 2) {
