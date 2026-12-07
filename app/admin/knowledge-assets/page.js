@@ -203,7 +203,7 @@ export default function KnowledgeAssetsPage() {
                     {asset.estimated_duration_minutes ? <> • ~{asset.estimated_duration_minutes} min</> : null}
                   </p>
                   <p className="text-sm text-gray-600 mt-1 line-clamp-2">{asset.summary}</p>
-                  {asset.chapter_text ? (
+                  {asset.chapter_reference ? (
                     <span className="inline-flex mt-2 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">
                       Original chapter source attached{asset.chapter_reference ? ` · ${asset.chapter_reference}` : ''}
                     </span>
