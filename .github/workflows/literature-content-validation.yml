@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'lib/literature/**'
+      - 'app/admin/knowledge-assets/page.js'
+      - 'supabase/migrations/*knowledge_asset_chapter_sources.sql'
+      - 'app/admin/knowledge-assets/page.js'
+      - 'supabase/migrations/*knowledge_asset_chapter_sources.sql'
       - 'tests/literature-chapter-content.test.mjs'
       - 'app/api/admin/past-question-loops/**'
       - 'app/api/admin/video-studio/**'
