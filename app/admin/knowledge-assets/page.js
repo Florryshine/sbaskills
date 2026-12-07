@@ -23,7 +23,7 @@ export default function KnowledgeAssetsPage() {
 
   const loadAssets = async () => {
     setLoading(true);
-    let query = supabase.from('knowledge_assets').select('id,keyword,subject,topic_type,difficulty,key_concepts,sub_topics,estimated_duration_minutes,summary,exam_type,learning_objectives,prerequisite_ids,related_asset_ids,chapter_text,chapter_reference,created_at').order('created_at', { ascending: false });
+    let query = supabase.from('knowledge_assets').select('id,keyword,subject,topic_type,difficulty,key_concepts,sub_topics,estimated_duration_minutes,summary,exam_type,learning_objectives,prerequisite_ids,related_asset_ids,chapter_reference,created_at').order('created_at', { ascending: false });
 
     if (search) {
       query = query.ilike('keyword', `%${search}%`);
@@ -74,7 +74,16 @@ export default function KnowledgeAssetsPage() {
     else loadAssets();
   };
 
-  const startEdit = (asset) => {
+  const startEdit = async (asset) => {
+    const { data: chapterSource, error } = await supabase
+      .from('knowledge_assets')
+      .select('chapter_text,chapter_reference')
+      .eq('id', asset.id)
+      .maybeSingle();
+    if (error) {
+      alert(error.message);
+      return;
+    }
     setEditingId(asset.id);
     setEditDraft({
       learning_objectives: (asset.learning_objectives || []).join('\n'),
@@ -82,8 +91,8 @@ export default function KnowledgeAssetsPage() {
       estimated_duration_minutes: asset.estimated_duration_minutes ?? '',
       prerequisite_ids: asset.prerequisite_ids || [],
       related_asset_ids: asset.related_asset_ids || [],
-      chapter_reference: asset.chapter_reference || '',
-      chapter_text: asset.chapter_text || '',
+      chapter_reference: chapterSource?.chapter_reference || asset.chapter_reference || '',
+      chapter_text: chapterSource?.chapter_text || '',
     });
   };
 
@@ -335,7 +344,7 @@ export default function KnowledgeAssetsPage() {
                         className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm font-mono"
                         placeholder="Paste the actual chapter text here. Video engines will use this as the source of truth for names, events, dialogue, sequence and examinable details."
                       />
-                      <p className="text-xs text-gray-600">Keep the original wording. Generated summaries are not a substitute for the chapter source. Up to 200,000 characters.</p>
+                      <p className="text-xs text-gray-600">Keep the original wording. Use one Knowledge Asset per chapter (e.g. “Wounds to Wings — Chapter 1”). Generated summaries are not a substitute for the chapter source. Up to 200,000 characters.</p>
                     </div>
                   </div>
 
