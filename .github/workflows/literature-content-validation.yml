@@ -1,0 +1,59 @@
+name: Literature chapter content validation
+
+on:
+  pull_request:
+    paths:
+      - 'lib/literature/**'
+      - 'tests/literature-chapter-content.test.mjs'
+      - 'app/api/admin/past-question-loops/**'
+      - 'app/api/admin/video-studio/**'
+      - 'app/api/admin/visual-learning/**'
+      - 'cartoon/server/**'
+      - 'local-video-renderer/cartoon-worker.js'
+      - 'local-video-renderer/whiteboard-worker.js'
+      - 'local-video-renderer/motion-graphics-worker.js'
+      - 'lib/visual-learning/**'
+      - 'visual-learning-engine/src/script/**'
+      - 'package.json'
+      - 'package-lock.json'
+  push:
+    branches: [master]
+    paths:
+      - 'lib/literature/**'
+      - 'tests/literature-chapter-content.test.mjs'
+      - 'app/api/admin/past-question-loops/**'
+      - 'app/api/admin/video-studio/**'
+      - 'app/api/admin/visual-learning/**'
+      - 'cartoon/server/**'
+      - 'local-video-renderer/cartoon-worker.js'
+      - 'local-video-renderer/whiteboard-worker.js'
+      - 'local-video-renderer/motion-graphics-worker.js'
+      - 'lib/visual-learning/**'
+      - 'visual-learning-engine/src/script/**'
+      - 'package.json'
+      - 'package-lock.json'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Test chapter source extraction and evidence matching
+        run: npm run test:literature-chapter-content
+      - name: Check changed JavaScript syntax
+        run: |
+          node --check lib/literature/chapter-content.js
+          node --check lib/visual-learning/planner.js
+          node --check app/api/admin/past-question-loops/generate/route.js
+          node --check app/api/admin/video-studio/generate/route.js
+          node --check app/api/admin/visual-learning/route.js
+          node --check local-video-renderer/cartoon-worker.js
+          node --check local-video-renderer/whiteboard-worker.js
+          node --check local-video-renderer/motion-graphics-worker.js
