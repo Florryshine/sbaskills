@@ -127,3 +127,70 @@ test('Three.js actor and prop containers preserve scene identity and transforms'
   assert.equal(prop.children[0], propModel);
   assert.deepEqual([prop.position.x, prop.position.z, prop.rotation.y, prop.scale.value], [1, 4, 0.5, 1.25]);
 });
+
+
+test('timed expression cue is part of the canonical action contract', () => {
+  const project = engine.normalizeProject({
+    characters: [{ id: 'teacher1', name: 'Teacher' }],
+    scenes: [{
+      id: 'expression-scene',
+      duration: 4,
+      cast: [{ charId: 'teacher1', x: 0, z: 0, facing: 1 }],
+      actions: [{ charId: 'teacher1', do: 'expression', expression: 'surprised', at: 1, dur: 2 }],
+      camera: [{ do: 'shot', shot: 'wide', at: 0, dur: 4 }],
+    }],
+  });
+  assert.equal(engine.validateProject(project).ok, true);
+  const before = engine.evaluateScene(project, project.scenes[0], 0.5);
+  const during = engine.evaluateScene(project, project.scenes[0], 1.5);
+  assert.equal(before.cast[0].pose.expression, 'neutral');
+  assert.equal(during.cast[0].pose.expression, 'surprised');
+  assert.ok(during.cast[0].face.eyeOpen > 1);
+});
+
+test('humanoid rig mapper finds Mixamo bones and applies deterministic gesture poses', () => {
+  const rigRuntime = require('../lib/character-engine/rig-animation.js');
+  const makeBone = (name) => ({
+    name,
+    isBone: true,
+    rotation: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } },
+    position: { y: 0 },
+  });
+  const bones = [
+    makeBone('mixamorig:Hips'),
+    makeBone('mixamorig:Spine'),
+    makeBone('mixamorig:Head'),
+    makeBone('mixamorig:RightArm'),
+    makeBone('mixamorig:RightForeArm'),
+    makeBone('mixamorig:LeftArm'),
+    makeBone('mixamorig:LeftForeArm'),
+  ];
+  const smileMesh = { isMesh: true, morphTargetDictionary: { mouthSmile: 0, eyeBlinkLeft: 1 }, morphTargetInfluences: [0, 0] };
+  const model = { traverse(callback) { [...bones, smileMesh].forEach(callback); } };
+  const controller = rigRuntime.createRigController(model, []);
+  assert.ok(controller.rig.mappedBoneCount >= 5);
+  rigRuntime.applyProceduralPose(controller, { armRLift: 1, armR: 1, armLLift: 0, armL: 0, walkPhase: -1, headNod: 0, headTilt: 0, lean: 0 }, 1);
+  assert.notEqual(controller.rig.bones.rightUpperArm.rotation.z, 0);
+  rigRuntime.applyMorphExpression(controller, 'happy', 0.4, 1);
+  assert.equal(smileMesh.morphTargetInfluences[0], 0.65);
+  assert.equal(smileMesh.morphTargetInfluences[1], 1);
+});
+
+
+test('walk and run cues stop their gait at the end of the cue', () => {
+  const project = engine.normalizeProject({
+    characters: [{ id: 'teacher1', name: 'Teacher' }],
+    scenes: [{
+      id: 'walk-scene',
+      duration: 6,
+      cast: [{ charId: 'teacher1', x: 0, z: 0, facing: 1 }],
+      actions: [{ charId: 'teacher1', do: 'walk', from: 0, to: 2, at: 1, dur: 2 }],
+      camera: [{ do: 'shot', shot: 'wide', at: 0, dur: 6 }],
+    }],
+  });
+  const during = engine.evaluateScene(project, project.scenes[0], 2);
+  const after = engine.evaluateScene(project, project.scenes[0], 4);
+  assert.ok(during.cast[0].pose.walkPhase >= 0);
+  assert.equal(after.cast[0].pose.walkPhase, -1);
+  assert.equal(after.cast[0].x, 2);
+});
