@@ -24,8 +24,9 @@ import {
 } from '@/lib/image-search';
 import { PLATFORM_LIMITS } from '@/lib/content-factory/generators/_shared';
 import { requireAdminApi } from '@/lib/require-admin-api';
+import { extractChapterSource, buildChapterEvidenceInstructions, excerptExistsInSource } from '@/lib/literature/chapter-content';
 
-async function generateQuestions(asset, count) {
+async function generateQuestions(asset, count, chapterSource = '', chapterReference = '') {
   const keyConcepts = (asset.key_concepts || []).slice(0, 5).join(', ') || 'none listed';
   const facts = (asset.facts || []).slice(0, 5).join('; ') || 'none listed';
 
@@ -45,10 +46,12 @@ Subject: ${asset.subject || 'General'}
 Summary: ${asset.summary || 'No summary available.'}
 Key concepts: ${keyConcepts}
 Facts: ${facts}
+${buildChapterEvidenceInstructions(chapterSource, chapterReference)}
 
 Write ${count} different past-question-style MCQs grounded in this topic. Rules:
 - Each question has exactly 4 options labelled A-D, plausible distractors (no giveaway options like "all of the above" or an obviously silly choice) — the strongest distractor should be genuinely tempting, since a distractor nobody would pick kills the suspense.
 - Exactly one correct option per question.
+- When a prescribed-literature source is supplied, every question MUST test a detail explicitly supported by that source and include evidenceExcerpt (an exact, continuous quotation of at least 12 characters copied from the supplied text) and chapterReference. Do not generate a question if you cannot quote supporting evidence.
 - Keep the question itself under 30 words so it fits on a 9:16 frame.
 - No hashtags, no emoji, no quotation marks.
 - Vary difficulty, angle, and explanation opening style across the set — don't make every question test the exact same fact or use the same hook.
@@ -56,7 +59,7 @@ Write ${count} different past-question-style MCQs grounded in this topic. Rules:
 - Also write YouTube metadata unique to THIS question (not the batch topic restated): a "seoTitle" under ${PLATFORM_LIMITS.youtube.title} characters built from the actual question content, a "seoDescription" (2-3 sentences, ~40-70 words) summarizing what the question tests and why the explanation matters, 6-10 lowercase "tags", and 4-6 "hashtags" (with #). No hashtags/emoji inside question/options/explanation/visualHint/seoTitle/seoDescription — hashtags only go in the "hashtags" field.
 
 Return ONLY JSON:
-{ "questions": [{ "question": "...", "options": [{"id":"A","text":"..."},{"id":"B","text":"..."},{"id":"C","text":"..."},{"id":"D","text":"..."}], "correctOptionId": "A", "explanation": "...", "visualHint": "...", "seoTitle": "...", "seoDescription": "...", "tags": ["..."], "hashtags": ["#..."] }, ...] }`;
+{ "questions": [{ "question": "...", "options": [{"id":"A","text":"..."},{"id":"B","text":"..."},{"id":"C","text":"..."},{"id":"D","text":"..."}], "correctOptionId": "A", "explanation": "...", "evidenceExcerpt": "exact source words...", "chapterReference": "Chapter 1", "visualHint": "...", "seoTitle": "...", "seoDescription": "...", "tags": ["..."], "hashtags": ["#..."] }, ...] }`;
 
   const { result, errors } = await generateWithFallback(
     prompt,
@@ -84,7 +87,18 @@ Return ONLY JSON:
       `Past-question generation failed across all providers.${errors?.length ? ' Errors: ' + errors.join('; ') : ''}`
     );
   }
-  return result.questions.slice(0, count);
+  const questions = result.questions.slice(0, count);
+  if (chapterSource) {
+    const grounded = questions.filter((q) =>
+      typeof q.evidenceExcerpt === 'string' &&
+      excerptExistsInSource(q.evidenceExcerpt, chapterSource) &&
+      typeof (q.chapterReference || chapterReference) === 'string' &&
+      String(q.chapterReference || chapterReference).trim()
+    );
+    if (!grounded.length) throw new Error('The generated literature questions did not contain verifiable source excerpts. Please check that the Knowledge Asset contains the actual chapter text.');
+    return grounded;
+  }
+  return questions;
 }
 
 // Identical to quote-loops/generate's findBackgroundCandidate — kept as its
@@ -132,7 +146,7 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { knowledgeAssetId, count = 5 } = body || {};
+  const { knowledgeAssetId, count = 5, chapterText = '', chapterReference = '' } = body || {};
   if (!knowledgeAssetId) {
     return NextResponse.json({ error: 'knowledgeAssetId is required' }, { status: 400 });
   }
@@ -148,9 +162,11 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Knowledge asset not found' }, { status: 404 });
   }
 
+  const chapterSource = extractChapterSource(asset, chapterText);
+  const literatureReference = String(chapterReference || asset.chapter_reference || asset.chapter_title || '').trim();
   let questions;
   try {
-    questions = await generateQuestions(asset, Math.min(Math.max(count, 1), 20));
+    questions = await generateQuestions(asset, Math.min(Math.max(count, 1), 20), chapterSource, literatureReference);
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
@@ -176,6 +192,9 @@ export async function POST(request) {
       options: q.options,
       correctOptionId: q.correctOptionId,
       explanation: q.explanation,
+      evidenceExcerpt: q.evidenceExcerpt || null,
+      chapterReference: q.chapterReference || literatureReference || null,
+      contentMode: chapterSource ? 'prescribed_literature' : 'general_knowledge_asset',
       subject: asset.subject || null,
       background: backgrounds[i],
       backgroundQuery: backgroundQueries[i],
