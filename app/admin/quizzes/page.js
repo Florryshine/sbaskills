@@ -52,13 +52,15 @@ export default function AdminQuizzesPage() {
   }, [router]);
 
   const togglePublish = async (id, currentStatus) => {
-    const { error } = await supabase
-      .from('quizzes')
-      .update({ is_published: !currentStatus })
-      .eq('id', id);
+    const response = await fetch('/api/admin/quizzes/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quizId: id, publish: !currentStatus }),
+    });
+    const result = await response.json();
 
-    if (error) {
-      alert('Error: ' + error.message);
+    if (!response.ok) {
+      alert('Error: ' + (result.error || 'Could not update quiz publishing status.'));
     } else {
       setQuizzes(quizzes.map(q => q.id === id ? { ...q, is_published: !currentStatus } : q));
     }
