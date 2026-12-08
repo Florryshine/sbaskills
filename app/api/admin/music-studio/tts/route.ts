@@ -77,7 +77,7 @@ const GEMINI_TTS_MODELS = [
   'gemini-2.5-pro-preview-tts',
 ].filter((v, i, a) => Boolean(v) && a.indexOf(v) === i);
 
-async function synthesizeWithGemini(item: string, apiKeys: string[], voiceName: string): Promise<string> {
+async function synthesizeWithGemini(item: string, apiKeys: string[], voiceName: string, narration = false): Promise<string> {
   let lastError = 'Gemini TTS returned no audio.';
   for (const model of GEMINI_TTS_MODELS) {
     for (const apiKey of apiKeys) {
@@ -96,7 +96,7 @@ async function synthesizeWithGemini(item: string, apiKeys: string[], voiceName: 
               contents: [{
                 role: 'user',
                 parts: [{
-                  text: `Pronounce only this English syllable clearly and naturally, sustained on one steady pitch, with no introduction or extra words: ${item}`,
+                  text: narration ? `Speak this educational narration clearly and naturally in a warm Nigerian English teaching voice. Use normal conversational pacing, clear pronunciation and brief natural pauses. Do not sing, do not add an introduction, and do not omit or paraphrase any words: ${item}` : `Pronounce only this English syllable clearly and naturally, sustained on one steady pitch, with no introduction or extra words: ${item}`,
                 }],
               }],
               generationConfig: {
@@ -170,7 +170,7 @@ export async function POST(req: NextRequest) {
   const auth = await requireAdminApi();
   if (auth.response) return auth.response;
 
-  let body: { items?: unknown; voice?: unknown; speed?: unknown };
+  let body: { items?: unknown; voice?: unknown; speed?: unknown; mode?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -180,13 +180,17 @@ export async function POST(req: NextRequest) {
   if (!Array.isArray(body.items)) {
     return NextResponse.json({ error: 'items must be an array of text fragments' }, { status: 400 });
   }
+  const narration = body.mode === 'narration';
   const items = Array.from(new Set(
     body.items
       .filter((item): item is string => typeof item === 'string')
-      .map((item) => item.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80).toLowerCase())
+      .map((item) => {
+        const clean = item.replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
+        return narration ? clean.slice(0, 420) : clean.slice(0, 80).toLowerCase();
+      })
       .filter(Boolean)
-  )).slice(0, 48);
-  if (!items.length) return NextResponse.json({ error: 'No valid syllables supplied' }, { status: 400 });
+  )).slice(0, narration ? 36 : 48);
+  if (!items.length) return NextResponse.json({ error: narration ? 'No valid narration lines supplied' : 'No valid syllables supplied' }, { status: 400 });
 
   const endpoint = configuredBatchEndpoint();
   if (endpoint) {
@@ -196,7 +200,7 @@ export async function POST(req: NextRequest) {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items, voice: body.voice, speed: body.speed }),
+        body: JSON.stringify({ items, voice: body.voice, speed: body.speed, mode: narration ? 'narration' : 'singing' }),
         signal: controller.signal,
         cache: 'no-store',
       });
@@ -207,7 +211,10 @@ export async function POST(req: NextRequest) {
       if (!payload || typeof payload.audio !== 'object' || Array.isArray(payload.audio)) {
         return NextResponse.json({ error: 'The SBA voice engine returned an invalid audio response' }, { status: 502 });
       }
-      return NextResponse.json({ audio: payload.audio, available: true, provider: 'sba-voice-engine' });
+      const normalizedAudio = Object.fromEntries(
+        Object.entries(payload.audio as Record<string, string>).map(([key, value]) => [key.toLowerCase(), value])
+      );
+      return NextResponse.json({ audio: normalizedAudio, available: true, provider: 'sba-voice-engine' });
     } catch {
       return NextResponse.json({ error: 'The SBA voice engine could not be reached', available: false }, { status: 502 });
     } finally {
@@ -252,7 +259,7 @@ export async function POST(req: NextRequest) {
       const item = items[index];
       if (!edgeBroken) {
         try {
-          audio[item] = await synthesizeWithEdge(item);
+          audio[item.toLowerCase()] = await synthesizeWithEdge(item);
           edgeCount++;
           edgeConsecutiveFailures = 0;
           continue;
@@ -267,7 +274,7 @@ export async function POST(req: NextRequest) {
       }
       if (!apiKeys.length) continue;
       try {
-        audio[item] = await synthesizeWithGemini(item, apiKeys, voiceName);
+        audio[item.toLowerCase()] = await synthesizeWithGemini(item, apiKeys, voiceName, narration);
         geminiCount++;
       } catch (geminiError) {
         errors.push(geminiError instanceof Error ? geminiError.message : 'Gemini TTS failed.');

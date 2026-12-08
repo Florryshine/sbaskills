@@ -60,7 +60,7 @@ function pcm16ToWavBase64(pcm, sampleRate = 24000) {
   return Buffer.concat([header,pcm]).toString('base64');
 }
 
-async function synthesizeWithGemini(item, apiKeys) {
+async function synthesizeWithGemini(item, apiKeys, narration = false) {
   const models = [...new Set([process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts','gemini-2.5-flash-preview-tts','gemini-2.5-pro-preview-tts'])];
   const voiceName = process.env.GEMINI_TTS_VOICE_A || 'Kore';
   let lastError = 'Gemini TTS returned no audio.';
@@ -72,7 +72,7 @@ async function synthesizeWithGemini(item, apiKeys) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: `Pronounce only this English syllable clearly and naturally, sustained on one steady pitch, with no introduction or extra words: ${item}` }] }],
+          contents: [{ role: 'user', parts: [{ text: narration ? `Speak this educational narration clearly and naturally in a warm Nigerian English teaching voice. Use normal conversational pacing, clear pronunciation and brief natural pauses. Do not sing, add an introduction, or omit or paraphrase words: ${item}` : `Pronounce only this English syllable clearly and naturally, sustained on one steady pitch, with no introduction or extra words: ${item}` }] }],
           generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } },
         }),
         signal: controller.signal,
@@ -145,7 +145,53 @@ async function synthesizeTtsBank(job) {
   return audio;
 }
 
-async function runEngine(job, dir, ttsBank) {
+async function synthesizeNarrationBank(job) {
+  const lines = (job.payload?.spec?.sections || []).flatMap((section) => section.lines || [])
+    .map((line) => String(line.text || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const queue = [...new Set(lines)].slice(0, 36);
+  const audio = {};
+  if (!queue.length) return audio;
+  const endpoint = (process.env.TTS_ENDPOINT || 'https://openai-edge-tts-aqq1.onrender.com').replace(/\/+$/, '');
+  const apiKeys = [process.env.GEMINI_API_KEY_1, process.env.GEMINI_API_KEY_2, process.env.GEMINI_API_KEY_3, process.env.GEMINI_API_KEY]
+    .filter((value) => Boolean(value && value.trim()));
+  let next = 0, edgeFailures = 0;
+  const worker = async () => {
+    while (next < queue.length) {
+      const text = queue[next++];
+      let encoded = null;
+      if (edgeFailures < 2) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        try {
+          const response = await fetch(`${endpoint}/v1/audio/speech`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: 'tts-1', input: text, voice: 'en-NG-EzinneNeural', speed: 1, response_format: 'wav' }),
+            signal: controller.signal,
+          });
+          if (!response.ok) throw new Error(`Edge TTS HTTP ${response.status}`);
+          const bytes = Buffer.from(await response.arrayBuffer());
+          if (bytes.length < 512 || bytes.toString('ascii', 0, 4) !== 'RIFF') throw new Error('Edge TTS returned invalid WAV data');
+          encoded = bytes.toString('base64');
+        } catch (error) {
+          edgeFailures++;
+          console.warn('[music-worker] narration Edge TTS unavailable:', error.message);
+        } finally { clearTimeout(timeout); }
+      }
+      if (!encoded && apiKeys.length) {
+        try { encoded = await synthesizeWithGemini(text, apiKeys, true); }
+        catch (error) { console.warn('[music-worker] narration Gemini TTS unavailable:', error.message); }
+      }
+      if (encoded) audio[text.toLowerCase()] = encoded;
+      await heartbeat(job, 'tts', 5 + Math.round((Object.keys(audio).length / queue.length) * 7),
+        `Preparing spoken narration ${Object.keys(audio).length}/${queue.length}`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, queue.length) }, () => worker()));
+  console.log(`[music-worker] prepared ${Object.keys(audio).length}/${queue.length} spoken narration lines`);
+  return audio;
+}
+
+async function runEngine(job, dir, ttsBank, narrationBank) {
   const bundlePath = path.join(dir, 'music-engine.bundle.js');
   await execFile('bun', ['build', path.join(ROOT, 'lib/studio/background-entry.ts'), '--target=browser', '--outfile', bundlePath, '--format=iife', '--minify']);
   const browser = await openBrowser('chrome', {});
@@ -162,7 +208,7 @@ async function runEngine(job, dir, ttsBank) {
     });
     await page.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#111"></body></html>');
     await page.addScriptTag({ path: bundlePath });
-    await page.evaluate(({ payload, bank }) => { window.__SBA_MUSIC_JOB__ = payload; window.__SBA_MUSIC_TTS_BANK__ = bank; }, { payload: job.payload, bank: ttsBank });
+    await page.evaluate(({ payload, bank, narration }) => { window.__SBA_MUSIC_JOB__ = payload; window.__SBA_MUSIC_TTS_BANK__ = bank; window.__SBA_MUSIC_NARRATION_BANK__ = narration; }, { payload: job.payload, bank: ttsBank, narration: narrationBank });
     const summary = await page.evaluate(async () => {
       if (!window.__SBA_MUSIC_RENDER__) throw new Error('Music renderer bundle did not initialize.');
       return await window.__SBA_MUSIC_RENDER__();
@@ -230,7 +276,8 @@ async function processJob(job) {
     await stage(job,'preparing',5,'Preparing independent music renderer');
     await mkdir(TMP,{recursive:true});
     const ttsBank = await synthesizeTtsBank(job);
-    const summary=await runEngine(job,TMP,ttsBank);
+    const narrationBank = await synthesizeNarrationBank(job);
+    const summary=await runEngine(job,TMP,ttsBank,narrationBank);
     await stage(job,'encoding',87,'Encoding synchronized MP4 video');
     const videoPath=await muxVideo(TMP,summary);
     await stage(job,'uploading',93,'Uploading audio and video to SBA media storage');

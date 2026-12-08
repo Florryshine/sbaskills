@@ -99,24 +99,51 @@ export function drawFrame(
 
   // karaoke layout: measure words
   const active = current.words.find((w) => tSec >= w.startSec && tSec < w.endSec) ?? null;
-  const wordSize = Math.round(H * 0.088);
-  c.font = displayFont(wordSize);
-  const gap = wordSize * 0.34;
+  // Fit the complete lyric block to both axes. Previously only individual
+  // rows were scaled horizontally; long lines could create so many rows that
+  // the lower rows ran underneath the fact ribbon/HUD or outside the frame.
+  let wordSize = Math.round(H * 0.088);
   const maxW = W * 0.86;
-  // wrap words into rows
-  const rows: WordTiming[][] = [];
-  let row: WordTiming[] = [];
-  let rowW = 0;
-  for (const w of current.words) {
-    const ww = c.measureText(w.text).width + gap;
-    if (rowW + ww > maxW && row.length) { rows.push(row); row = []; rowW = 0; }
-    row.push(w); rowW += ww;
+  const safeBlockH = H * 0.34;
+  let gap = wordSize * 0.28;
+  let rows: WordTiming[][] = [];
+  let lineHeight = wordSize * 1.18;
+  const buildRows = (size: number): WordTiming[][] => {
+    c.font = displayFont(size);
+    const wordGap = size * 0.28;
+    const result: WordTiming[][] = [];
+    let activeRow: WordTiming[] = [];
+    let activeWidth = 0;
+    for (const word of current!.words) {
+      const measured = c.measureText(word.text).width;
+      const itemWidth = measured + (activeRow.length ? wordGap : 0);
+      if (activeRow.length && activeWidth + itemWidth > maxW) {
+        result.push(activeRow);
+        activeRow = [];
+        activeWidth = 0;
+      }
+      activeRow.push(word);
+      activeWidth += measured + (activeRow.length > 1 ? wordGap : 0);
+    }
+    if (activeRow.length) result.push(activeRow);
+    return result;
+  };
+  rows = buildRows(wordSize);
+  lineHeight = wordSize * 1.18;
+  while (wordSize > 18 && (rows.length * lineHeight > safeBlockH ||
+    current.words.some((word) => {
+      c.font = displayFont(wordSize);
+      return c.measureText(word.text).width > maxW * 1.35;
+    }))) {
+    wordSize = Math.max(18, Math.floor(wordSize * 0.9));
+    rows = buildRows(wordSize);
+    lineHeight = wordSize * 1.18;
   }
-  if (row.length) rows.push(row);
-  const lineHeight = wordSize * 1.28;
+  gap = wordSize * 0.28;
+  c.font = displayFont(wordSize);
   const blockH = rows.length * lineHeight;
   const centerY = H * 0.46;
-  let y = centerY - blockH / 2 + lineHeight / 2;
+  let y = Math.max(H * 0.25, Math.min(H * 0.62 - blockH / 2, centerY - blockH / 2)) + lineHeight / 2;
 
   rows.forEach((words, ri) => {
     const totalW = words.reduce((a, w) => a + c.measureText(w.text).width + gap, 0) - gap;
