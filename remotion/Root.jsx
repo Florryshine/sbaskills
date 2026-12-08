@@ -1,5 +1,6 @@
 import React from 'react';
 import {StoryAnimationVideo} from './story-animation/StoryAnimationVideo';
+import {Zach3DPreview} from './story-animation/Zach3DPreview';
 import {storyDurationInFrames} from '../lib/story-animation/schema.mjs';
 import {Composition} from 'remotion';
 import {LessonVideo} from './LessonVideo';
@@ -149,6 +150,7 @@ const calculateStoryMetadata = ({props}) => {
 
 export const Root = () => (
   <>
+    <Composition id="SBAZach3DPreview" component={Zach3DPreview} durationInFrames={900} fps={FPS} width={720} height={1280} defaultProps={{}} />
     <Composition id="SBAStoryAnimation" component={StoryAnimationVideo} durationInFrames={600} fps={FPS} width={1080} height={1920} calculateMetadata={calculateStoryMetadata} defaultProps={{project:{title:"Story Motion Preview",orientation:"9:16",theme:{background:"#101827",accent:"#f6c945",text:"#f8fafc",secondary:"#60a5fa"},characters:[{id:"seed",name:"Seed",color:"#f6c945"}],scenes:[{id:"s1",duration:4,location:"the beginning",caption:"EVERYTHING STARTS SOMEWHERE",action:"idle",mood:"wonder",visual:"soil"},{id:"s2",duration:4,location:"a new chance",caption:"KEEP GROWING",action:"grow",mood:"brave",visual:"sprout"}]}}}/>
     <Composition id="TegakiVideo" component={StudioComposition} durationInFrames={1200} fps={FPS} width={1080} height={1920} calculateMetadata={calculateTegakiMetadata} defaultProps={{title:'Tegaki Lesson',scenes:[],template:'tegaki',brand:'SHINEY BRAIN ACADEMY',accent:'#f4c542',narrationVolume:1,musicSrc:null,musicVolume:0.12,aspectRatio:'9:16',styleId:'classic-notebook'}}/>
     <Composition
