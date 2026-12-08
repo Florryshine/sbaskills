@@ -91,6 +91,7 @@ const sections = [
       { href: '/admin/video-studio', label: 'Video Studio' },
       { href: '/admin/camera-animation', label: 'Camera-Directed Animation' },
       { href: '/admin/character-animation', label: 'Character Animation Studio' },
+      { href: '/admin/story-animation', label: 'Story Animation Studio' },
       { href: '/admin/music-studio', label: 'Music Learning Video' },
       { href: '/admin/text-animations', label: 'Text Animations' },
       { href: '/admin/affirmations', label: 'Affirmation Studio' },
