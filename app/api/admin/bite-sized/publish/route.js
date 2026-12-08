@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase-server';
 import { validateLessonContent } from '@/lib/bite-sized/validator';
+import { notifyStudentsOfPublishedContent } from '@/lib/notifications/publish-notifications';
 
 export async function POST(request) {
   const supabase = createRouteHandlerClient();
@@ -25,7 +26,7 @@ export async function POST(request) {
 
   const { data: lesson, error: lessonError } = await supabase
     .from('lessons')
-    .select('id, title, description, content_type, learning_blueprint, generation_diagnostics')
+    .select('id, title, description, content_type, learning_blueprint, generation_diagnostics, is_published')
     .eq('id', lessonId)
     .single();
   if (lessonError || !lesson) return NextResponse.json({ error: 'Lesson not found.' }, { status: 404 });
@@ -69,5 +70,21 @@ export async function POST(request) {
     .eq('id', lessonId);
   if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
 
-  return NextResponse.json({ success: true, published: true, generationStatus: 'published', diagnostics: validation.diagnostics });
+  let notificationsQueued = 0;
+  if (!lesson.is_published) {
+    try {
+      const result = await notifyStudentsOfPublishedContent({
+        sourceType: 'lesson',
+        sourceId: lesson.id,
+        title: `New lesson: ${lesson.title}`,
+        body: lesson.description || 'A new bite-sized lesson is ready for you.',
+        actionUrl: '/courses',
+      });
+      notificationsQueued = result.notified;
+    } catch (notificationError) {
+      console.error('[bite-sized-publish] Student notification failed:', notificationError);
+    }
+  }
+
+  return NextResponse.json({ success: true, published: true, notificationsQueued, generationStatus: 'published', diagnostics: validation.diagnostics });
 }
