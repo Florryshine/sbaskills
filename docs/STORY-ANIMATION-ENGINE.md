@@ -1,20 +1,39 @@
-# SBA Story Animation Engine
+# SBA Story Animation Studio
 
-## Purpose
-An additive, isolated animation engine inspired by the shot-based procedural 2D character and scene systems in the MIT-licensed `claude-animation-skills` fork. It does not replace or modify existing SBA animation engines.
+## Included engines
+1. **Story Motion 2D** — SBA's editable scene/character/caption animation system.
+2. **Stick Figure 2D** — adapted Canvas 2D rig, procedural environments, shot choreography, transitions and caption timing from the MIT-licensed Florryshine fork of `claude-animation-skills`.
+3. **Zach-style 3D** — adapted procedural 3D human rig, materials, procedural textures, pose controls and two-bone inverse kinematics from the same MIT-licensed fork. The preview scene is an original educational solar-system explainer, not the upstream weapons demonstration.
 
-## First test build
-- Route: `/admin/story-animation`
+## Route
+`/admin/story-animation`
+
+Choose an engine from the tabs above the preview. Existing SBA engines are not replaced or modified.
+
+## Stick Figure 2D
+- Original source modules are served from `public/story-animation/stick-figure/`.
+- Uses Canvas 2D at 1080×1920 / 30 FPS.
+- Includes the upstream pirate-eye-patch demonstration scene, shot timing, camera transforms, illustrated environments, character rig, transitions and word-timed captions.
+- Preview runs in a local iframe and loops without external services.
+- The source demonstration's narration audio is not bundled into this preview.
+
+## Zach-style 3D
+- Source rig modules: `remotion/story-animation/zach3d/`.
+- Uses Three.js already installed in SBA.
+- Includes the original procedural human model, generated material/texture system and IK animation helpers.
+- Adapted into a cinematic educational solar-system preview with a speaking presenter, animated planets, stage lighting, camera drift and gestures.
+- Registered as Remotion composition `SBAZach3DPreview`.
+
+## Story Motion
 - Composition: `StoryAnimationVideo`
 - Project contract: `lib/story-animation/schema.mjs`
-- Renderer: Remotion Player, deterministic frame-driven React/SVG animation
-- Test: `node --test tests/story-animation-schema.test.mjs`
+- Includes scene timing, captions, animated environments, and procedural character actions.
 
-## Included
-A procedural expressive character rig; seven character actions; scene timing; captions; animated environment layers; rain, roots, sunrise and sprout visuals; 9:16, 16:9 and 1:1 project orientations; editable JSON project.
+## Current test boundary
+All three modes have browser previews. Stick Figure and Zach-style 3D currently demonstrate their own sample scenes; the JSON editor still controls Story Motion only. MP4 export, audio/TTS integration, word alignment, persistence, and worker publishing are not yet connected for the new studio.
 
-## Current boundary
-This is a playable preview build. It does not yet create an MP4, synthesize narration, align word timings, persist projects, or submit jobs to a worker. Those are deliberate next integration tasks after visual testing. No paid API or external generation service is required.
+## Tests
+Run `npm run test:story-animation`.
 
-## Project schema
-A project contains `title`, `orientation`, `theme`, `characters`, and an ordered `scenes` array. Each scene has `duration`, `location`, `narration`, `caption`, `action`, `mood`, and `visual`.
+## Licensing
+The adapted Stick Figure and Zach-style 3D source modules retain the upstream MIT license. See `remotion/story-animation/zach3d/LICENSE-MIT.txt`.
