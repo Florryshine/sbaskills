@@ -82,6 +82,7 @@ const sections = [
       { href: '/admin/teaching-loops', label: 'Teaching Loops' },
       { href: '/admin/whiteboard-engine', label: 'Whiteboard Animation Studio' },
       { href: '/admin/stickman-engine', label: 'Stickman Animation Studio' },
+      { href: '/admin/stickman-engine/image-presenter', label: 'AI Image Presenter' },
       { href: '/admin/cartoon-studio', label: 'Cartoon Animation Studio' },
       { href: '/admin/motion-graphics', label: 'Motion Graphics Studio' },
       { href: '/admin/visual-learning', label: 'Visual Learning Studio' },
@@ -191,8 +192,7 @@ export default function AdminSidebar() {
                 <button
                   type="button"
                   onClick={() => setExpanded(sectionOpen ? null : section.label)}
-                 
- className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.18em] transition
+                  className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-xs font-extrabold uppercase tracking-[0.18em] transition
                     ${sectionActive ? 'bg-white/10 text-white' : 'text-blue-100 hover:bg-white/10 hover:text-white'}`}
                   aria-expanded={sectionOpen}
                 >
