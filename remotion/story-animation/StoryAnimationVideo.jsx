@@ -68,7 +68,7 @@ function Scene({scene, project, durationFrames, sceneIndex}) {
         </g>
       </svg>
       <div style={{position:"absolute",left:"7%",right:"7%",bottom:"12%",textAlign:"center",color:theme.text}}>
-        <div style={{fontSize:clamp(40,38+scene.caption.length*.45,66),fontWeight:950,lineHeight:1.08,letterSpacing:1,textShadow:"0 5px 25px #000",textTransform:"uppercase"}}>{scene.caption}</div>
+        <div style={{fontSize:clamp(38+scene.caption.length*.45,40,66),fontWeight:950,lineHeight:1.08,letterSpacing:1,textShadow:"0 5px 25px #000",textTransform:"uppercase"}}>{scene.caption}</div>
         <div style={{height:7,width:"68%",margin:"28px auto 0",background:"rgba(255,255,255,.22)",borderRadius:20,overflow:"hidden"}}><div style={{height:"100%",width:`${clamp(frame/durationFrames*100,0,100)}%`,background:theme.accent}}/></div>
       </div>
       <div style={{position:"absolute",right:"7%",top:"5%",fontSize:22,fontWeight:800,color:theme.text,opacity:.7}}>{String(sceneIndex+1).padStart(2,"0")}</div>
