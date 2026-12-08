@@ -1,5 +1,6 @@
 import React from 'react';
 import {StoryAnimationVideo} from './story-animation/StoryAnimationVideo';
+import {storyDurationInFrames} from '../lib/story-animation/schema.mjs';
 import {Composition} from 'remotion';
 import {LessonVideo} from './LessonVideo';
 import {WhiteboardVideo} from './WhiteboardVideo';
@@ -139,9 +140,16 @@ const calculateTegakiMetadata=({props})=>{const scenes=props.scenes||[];const to
 const calculateImageExplainerMetadata = ({props}) => ({ width: props.aspect === '16:9' ? 1920 : 1080, height: props.aspect === '9:16' ? 1920 : 1080, fps: FPS, durationInFrames: Math.max(1, Number(props.durationInFrames) ||
  60) });
 
+const calculateStoryMetadata = ({props}) => {
+  const project = props.project || {};
+  const orientation = project.orientation || '9:16';
+  const dimensions = orientation === '16:9' ? {width:1920,height:1080} : orientation === '1:1' ? {width:1080,height:1080} : {width:1080,height:1920};
+  return {...dimensions, fps:30, durationInFrames:storyDurationInFrames(project)};
+};
+
 export const Root = () => (
   <>
-    <Composition id="SBAStoryAnimation" component={StoryAnimationVideo} durationInFrames={600} fps={FPS} width={1080} height={1920} defaultProps={{project:{title:"Story Motion Preview",orientation:"9:16",theme:{background:"#101827",accent:"#f6c945",text:"#f8fafc",secondary:"#60a5fa"},characters:[{id:"seed",name:"Seed",color:"#f6c945"}],scenes:[{id:"s1",duration:4,location:"the beginning",caption:"EVERYTHING STARTS SOMEWHERE",action:"idle",mood:"wonder",visual:"soil"},{id:"s2",duration:4,location:"a new chance",caption:"KEEP GROWING",action:"grow",mood:"brave",visual:"sprout"}]}}}/>
+    <Composition id="SBAStoryAnimation" component={StoryAnimationVideo} durationInFrames={600} fps={FPS} width={1080} height={1920} calculateMetadata={calculateStoryMetadata} defaultProps={{project:{title:"Story Motion Preview",orientation:"9:16",theme:{background:"#101827",accent:"#f6c945",text:"#f8fafc",secondary:"#60a5fa"},characters:[{id:"seed",name:"Seed",color:"#f6c945"}],scenes:[{id:"s1",duration:4,location:"the beginning",caption:"EVERYTHING STARTS SOMEWHERE",action:"idle",mood:"wonder",visual:"soil"},{id:"s2",duration:4,location:"a new chance",caption:"KEEP GROWING",action:"grow",mood:"brave",visual:"sprout"}]}}}/>
     <Composition id="TegakiVideo" component={StudioComposition} durationInFrames={1200} fps={FPS} width={1080} height={1920} calculateMetadata={calculateTegakiMetadata} defaultProps={{title:'Tegaki Lesson',scenes:[],template:'tegaki',brand:'SHINEY BRAIN ACADEMY',accent:'#f4c542',narrationVolume:1,musicSrc:null,musicVolume:0.12,aspectRatio:'9:16',styleId:'classic-notebook'}}/>
     <Composition
       id="ImageExplainerVideo"
