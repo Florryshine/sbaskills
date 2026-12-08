@@ -109,7 +109,7 @@ export function Zach3DPreview() {
       lHip:[0,0,.025],rHip:[0,0,-.025]
     });
     human.setMouth(.18+.2*(.5+.5*Math.sin(t*7)));
-    const target=V(1.05,1.85,-.05);
+    const target=V(.12,1.85,.05);
     ikArm(human,'l',target,V(-.3,1.8,1.1),V(0,0,1));
     planetGroup.rotation.y=t*.24;
     moons.forEach((moon,i)=>{
