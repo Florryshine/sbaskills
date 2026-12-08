@@ -152,10 +152,20 @@ async function createJob(req, user) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
+  const supabase = createAdminClient();
+  const knowledgeAssetId = body.knowledgeAssetId || null;
+  let selectedAsset = null;
+  if (knowledgeAssetId) {
+    const { data, error } = await supabase.from('knowledge_assets')
+      .select('id,keyword,subject').eq('id', knowledgeAssetId).maybeSingle();
+    if (error) return NextResponse.json({ error: `Knowledge Asset lookup failed: ${error.message}` }, { status: 500 });
+    if (!data) return NextResponse.json({ error: 'Selected Knowledge Asset was not found.' }, { status: 404 });
+    selectedAsset = data;
+  }
   const subject = ['biology', 'chemistry', 'physics', 'mathematics', 'general'].includes(body.subject)
     ? body.subject
     : 'general';
-  const topic = (body.topic || '').trim();
+  const topic = String(body.topic || selectedAsset?.keyword || '').trim();
   const useAI = Boolean(body.useAI);
   const scriptText = (body.script || '').trim();
   const targetDurationSeconds = [30,60,120,180,300,480,600].includes(Number(body.targetDurationSeconds)) ? Number(body.targetDurationSeconds) : 120;
@@ -170,10 +180,9 @@ async function createJob(req, user) {
   // AI path: only the topic is stored. The persistent worker writes + validates the script, so the
   // slow multi-provider LLM call never runs inside this time-limited serverless function.
   if (useAI) {
-    const supabaseAI = createAdminClient();
-    const created = await supabaseAI
+    const created = await supabase
       .from('whiteboard_jobs')
-      .insert({ title: topic.slice(0, 200), topic, subject, target_duration_seconds: targetDurationSeconds, status: 'narrating', script_text: '', created_by: user.id })
+      .insert({ title: topic.slice(0, 200), topic, subject, target_duration_seconds: targetDurationSeconds, knowledge_asset_id: knowledgeAssetId, status: 'narrating', script_text: '', created_by: user.id })
       .select('id')
       .single();
     if (created.error) {
@@ -208,20 +217,21 @@ async function createJob(req, user) {
   // 3. Resolve the shared Knowledge Asset first. content_assets requires a
   //    knowledge_asset_id, so creating a creator_video without this link would
   //    fail later in the worker and never reach the Social Engine.
-  const supabase = createAdminClient();
-  let knowledgeAssetId = null;
-  const { data: matchingAssets, error: assetLookupError } = await supabase
-    .from('knowledge_assets')
-    .select('id')
-    .eq('keyword', spec.title)
-    .eq('subject', resolvedSubject)
-    .limit(1);
-  if (assetLookupError) {
-    return NextResponse.json({ error: `Knowledge Asset lookup failed: ${assetLookupError.message}` }, { status: 500 });
+  let resolvedKnowledgeAssetId = knowledgeAssetId;
+  if (!resolvedKnowledgeAssetId) {
+    const { data: matchingAssets, error: assetLookupError } = await supabase
+      .from('knowledge_assets')
+      .select('id')
+      .eq('keyword', spec.title)
+      .eq('subject', resolvedSubject)
+      .limit(1);
+    if (assetLookupError) {
+      return NextResponse.json({ error: `Knowledge Asset lookup failed: ${assetLookupError.message}` }, { status: 500 });
+    }
+    resolvedKnowledgeAssetId = matchingAssets?.[0]?.id || null;
   }
-  knowledgeAssetId = matchingAssets?.[0]?.id || null;
 
-  if (!knowledgeAssetId) {
+  if (!resolvedKnowledgeAssetId) {
     const { data: createdAsset, error: createAssetError } = await supabase
       .from('knowledge_assets')
       .insert({
@@ -245,7 +255,7 @@ async function createJob(req, user) {
     if (createAssetError) {
       return NextResponse.json({ error: `Knowledge Asset creation failed: ${createAssetError.message}` }, { status: 500 });
     }
-    knowledgeAssetId = createdAsset.id;
+    resolvedKnowledgeAssetId = createdAsset.id;
   }
 
   // 4. Create a durable job. The persistent worker owns narration and rendering;
@@ -256,7 +266,7 @@ async function createJob(req, user) {
       title: spec.title,
       subject: resolvedSubject,
       target_duration_seconds: targetDurationSeconds,
-      knowledge_asset_id: knowledgeAssetId,
+      knowledge_asset_id: resolvedKnowledgeAssetId,
       status: 'narrating',
       script_text: finalScript,
       created_by: user.id,

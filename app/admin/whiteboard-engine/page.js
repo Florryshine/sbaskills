@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { createBrowserClient } from '@/lib/supabase';
 import { WhiteboardEngineComposition } from './WhiteboardEngineComposition';
 
 const SUBJECTS = ['biology', 'chemistry', 'physics', 'mathematics', 'general'];
@@ -85,6 +86,8 @@ async function readApiJson(response) {
 export default function WhiteboardEnginePage() {
   const [topic, setTopic] = useState('');
   const [subject, setSubject] = useState('biology');
+  const [knowledgeAssets, setKnowledgeAssets] = useState([]);
+  const [knowledgeAssetId, setKnowledgeAssetId] = useState('');
   const [targetDuration, setTargetDuration] = useState(120);
   const [useAI, setUseAI] = useState(true);
   const [script, setScript] = useState(SAMPLE_SCRIPT);
@@ -129,6 +132,12 @@ export default function WhiteboardEnginePage() {
   }, [loadJobs]);
 
   useEffect(() => {
+    const supabase = createBrowserClient();
+    supabase.from('knowledge_assets').select('id,keyword,subject').order('created_at', { ascending: false }).limit(200)
+      .then(({ data }) => setKnowledgeAssets(data || []));
+  }, []);
+
+  useEffect(() => {
     if (!jobId) return undefined;
     let cancelled = false;
     let timer = null;
@@ -163,7 +172,7 @@ export default function WhiteboardEnginePage() {
       const res = await fetch('/api/admin/whiteboard-engine', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic, subject, script, useAI, targetDurationSeconds: targetDuration }),
+        body: JSON.stringify({ topic, subject, script, useAI, knowledgeAssetId: knowledgeAssetId || undefined, targetDurationSeconds: targetDuration }),
       });
       const data = await readJson(res);
       if (!res.ok) {
@@ -223,6 +232,20 @@ export default function WhiteboardEnginePage() {
         {/* Form */}
         <div className="rounded-xl border p-4 space-y-4">
           <div>
+            <label className="text-sm font-medium block mb-1">Knowledge Asset / chapter source</label>
+            <select
+              value={knowledgeAssetId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setKnowledgeAssetId(id);
+                const selected = knowledgeAssets.find((asset) => asset.id === id);
+                if (selected) setTopic(selected.keyword);
+              }}
+              className="w-full rounded-xl border px-3 py-2 mb-3"
+            >
+              <option value="">No attached chapter source</option>
+              {knowledgeAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.keyword}{asset.subject ? ` — ${asset.subject}` : ''}</option>)}
+            </select>
             <label className="text-sm font-medium block mb-1">Topic (for AI generation)</label>
             <input
               value={topic}

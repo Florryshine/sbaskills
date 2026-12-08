@@ -14,6 +14,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+import { extractChapterSource, buildChapterEvidenceInstructions } from '../lib/literature/chapter-content.js';
 
 // Load these after dotenv so podcastTTS captures the configured keys.
 const { synthesizeLine } = await import('../lib/podcastTTS.js');
@@ -183,9 +184,19 @@ async function loadKnowledgeAssetContext(knowledgeAssetId, topic, subject) {
   // but do not feed that script back as if it were verified source material.
   const rawContent = typeof data.raw_content === 'string' ? data.raw_content : '';
   const containsGeneratedDsl = /^\s*@title\b/im.test(rawContent) && /^\s*scene\s+/im.test(rawContent);
+  const chapterSource = extractChapterSource(data).slice(0, 16000);
+  const chapterReference = String(data.chapter_reference || data.chapter_title || data.keyword || topic).slice(0, 120);
+  const literatureGuidance = chapterSource
+    ? `\n\nLITERATURE VISUALIZATION GUIDANCE: Use the supplied chapter to build accurate character relationship trees, event timelines, cause-and-effect maps, chapter sequence maps and character-development diagrams where useful. Keep every name, relationship and event in the source's order. Do not invent missing links or dialogue.\n${buildChapterEvidenceInstructions(chapterSource, chapterReference)}`
+    : '';
+  const compactContext = { ...compact };
+  if (chapterSource) {
+    delete compactContext.raw_content;
+    delete compactContext.content;
+  }
   const context = data.source === 'whiteboard_engine_v3' || containsGeneratedDsl
     ? ''
-    : JSON.stringify(compact).slice(0, 12000);
+    : JSON.stringify(compactContext).slice(0, 8000) + literatureGuidance;
   return { id: data.id, context };
 }
 

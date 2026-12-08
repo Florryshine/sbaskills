@@ -17,6 +17,9 @@ import { parseJsonFromText } from "../../lib/robustJsonParse";
 export interface KALike {
   keyword: string; subject: string; summary: string;
   subTopics?: string; keyConcepts?: string; definitions?: string; facts?: string;
+  /** Optional original prescribed-literature chapter text; never inferred from summaries. */
+  rawContent?: string;
+  chapterReference?: string;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -65,6 +68,8 @@ const CONCEPT_HINTS: Record<VisualConcept, string> = {
 
 export function buildPrompt(ka: KALike, customTopic?: string, targetDurationSeconds = 120): string {
   const topic = customTopic || ka.keyword;
+  const chapterSource = String(ka.rawContent || '').trim().slice(0, 18000);
+  const literatureContext = chapterSource ? `\n\nPRESCRIBED LITERATURE SOURCE — ${ka.chapterReference || 'supplied chapter'} (ONLY AUTHORITY FOR NOVEL EVENTS):\n${chapterSource}\n\nWhen this source is present, build the story from its actual sequence of events. Keep the same named characters visually consistent across scenes. Include character actions, entrances, relationships and locations only when supported by the source. Use onScreenText as a short speech bubble only for words that appear in the source; never invent quotations. Preserve small examinable details. Do not import plot knowledge from memory or another edition. If the source does not support a detail, omit it.` : '';
   const sceneCount = Math.max(3, Math.min(9, Math.ceil(targetDurationSeconds / 45)));
   const wordsPerScene = Math.max(12, Math.round(targetDurationSeconds * 2.55 / sceneCount));
   let sub = "";
@@ -85,7 +90,7 @@ Sub-topics:
 ${sub || "- (use summary)"}
 Key concepts: ${concepts}
 Amazing facts:
-${facts || "- (invent none, stay on topic)"}
+${facts || "- (invent none, stay on topic)"}${literatureContext}
 
 STORY RULES:
 - Target finished video duration: approximately ${targetDurationSeconds} seconds. Create exactly ${sceneCount} scenes: an exciting hook, a logical step-by-step explanation with at least one journey scene, a useful recap and a fun ending.

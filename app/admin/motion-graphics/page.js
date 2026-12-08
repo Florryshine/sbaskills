@@ -7,6 +7,7 @@ import {
   Music4, Pause, Play, Plus, RefreshCw, Sparkles, Trash2, Volume2, Wand2, X,
 } from 'lucide-react';
 import { MotionGraphicsVideo } from '@/remotion/motion/MotionGraphicsVideo';
+import { createBrowserClient } from '@/lib/supabase';
 
 const ORIENTATIONS = ['9:16', '16:9', '1:1'];
 const INTENSITIES = ['calm', 'balanced', 'bold'];
@@ -106,6 +107,8 @@ export default function MotionGraphicsStudioPage() {
   // form state
   const [script, setScript] = useState('');
   const [topic, setTopic] = useState('');
+  const [knowledgeAssets, setKnowledgeAssets] = useState([]);
+  const [knowledgeAssetId, setKnowledgeAssetId] = useState('');
   const [orientation, setOrientation] = useState('9:16');
   const [visualIntensity, setVisualIntensity] = useState('balanced');
   const [musicStyle, setMusicStyle] = useState('auto');
@@ -147,6 +150,12 @@ export default function MotionGraphicsStudioPage() {
   useEffect(() => { loadList(); }, [loadList]);
 
   useEffect(() => {
+    const supabase = createBrowserClient();
+    supabase.from('knowledge_assets').select('id,keyword,subject').order('created_at', { ascending: false }).limit(200)
+      .then(({ data }) => setKnowledgeAssets(data || []));
+  }, []);
+
+  useEffect(() => {
     const anyActive = projects.some((p) => ACTIVE_PROJECT_STATUSES.has(p.status));
     if (pollRef.current) clearInterval(pollRef.current);
     pollRef.current = setInterval(async () => {
@@ -178,6 +187,7 @@ export default function MotionGraphicsStudioPage() {
           action: 'create',
           script,
           topic,
+          knowledgeAssetId: knowledgeAssetId || undefined,
           orientation,
           visualIntensity,
           musicStyle: musicStyle === 'auto' ? null : musicStyle,
@@ -191,6 +201,7 @@ export default function MotionGraphicsStudioPage() {
       if (!response.ok) throw new Error(data.error || 'Could not create the project.');
       setScript('');
       setTopic('');
+      setKnowledgeAssetId('');
       await loadList();
       await selectProject(data.project.id);
       setNotice('Project created — the creative direction is being generated.');
@@ -372,12 +383,26 @@ export default function MotionGraphicsStudioPage() {
               placeholder={'Paste a narration script. Short sentences work best — one idea per sentence.'}
               className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-brand-blue focus:outline-none"
             />
-            <div className="flex items-center gap-2">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-slate-700">Knowledge Asset / literature chapter (optional)</label>
+              <select
+                value={knowledgeAssetId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setKnowledgeAssetId(id);
+                  const selected = knowledgeAssets.find((asset) => asset.id === id);
+                  if (selected) setTopic(selected.keyword);
+                }}
+                className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-brand-blue focus:outline-none"
+              >
+                <option value="">Generate from topic or script only</option>
+                {knowledgeAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.keyword}{asset.subject ? ` — ${asset.subject}` : ''}</option>)}
+              </select>
               <input
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="Topic (used when no script, and as the project title)"
-                className="flex-1 rounded-xl border border-slate-300 p-3 text-sm focus:border-brand-blue focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-brand-blue focus:outline-none"
               />
             </div>
           </div>

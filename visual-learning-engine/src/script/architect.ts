@@ -18,9 +18,13 @@ function pickAccentWord(headline: string): string | undefined {
 export function architectScript(job: VLJobSpec): EpisodeScript {
   const topic = job.topic.replace(/\s+/g, ' ').trim() || 'this topic';
   const audience = job.audience.replace(/\s+/g, ' ').trim() || 'students';
-  const brief = (job as VLJobSpec & { keyPoints?: string[] }).keyPoints
+  const extendedJob = job as VLJobSpec & { keyPoints?: string[]; chapterSource?: string };
+  const suppliedPoints = extendedJob.keyPoints
     ?.filter((p) => typeof p === 'string' && p.trim().length > 8)
     .map((p) => p.trim()).slice(0, 8) ?? [];
+  const sourcePoints = String(extendedJob.chapterSource || '').split(/(?<=[.!?])\s+/)
+    .map((p) => p.trim()).filter((p) => p.length > 35).slice(0, 8);
+  const brief = suppliedPoints.length >= 2 ? suppliedPoints : sourcePoints;
   if (brief.length < 2) {
     throw new Error(`Cannot safely create a teaching episode about "${topic}" without lesson content. Add at least two specific, verified key points (definitions, mechanisms, examples or facts), then retry. The fallback will not invent facts or substitute generic motivation for teaching.`);
   }

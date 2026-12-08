@@ -15,6 +15,12 @@ export default function KnowledgeAssetsPage() {
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [newChapterOpen, setNewChapterOpen] = useState(false);
+  const [newNovelTitle, setNewNovelTitle] = useState('');
+  const [newChapterReference, setNewChapterReference] = useState('');
+  const [newChapterText, setNewChapterText] = useState('');
+  const [creatingChapter, setCreatingChapter] = useState(false);
+  const [chapterSchemaAvailable, setChapterSchemaAvailable] = useState(true);
   const supabase = createBrowserClient();
 
   useEffect(() => {
@@ -23,19 +29,25 @@ export default function KnowledgeAssetsPage() {
 
   const loadAssets = async () => {
     setLoading(true);
-    let query = supabase.from('knowledge_assets').select('*').order('created_at', { ascending: false });
+    const buildQuery = (includeChapterColumns) => {
+      const fields = 'id,keyword,subject,topic_type,difficulty,key_concepts,sub_topics,estimated_duration_minutes,summary,exam_type,learning_objectives,prerequisite_ids,related_asset_ids,created_at'
+        + (includeChapterColumns ? ',chapter_reference' : '');
+      let query = supabase.from('knowledge_assets').select(fields).order('created_at', { ascending: false });
+      if (search) query = query.ilike('keyword', `%${search}%`);
+      if (filter !== 'all') query = query.eq('topic_type', filter);
+      if (examFilter !== 'all') query = query.contains('exam_type', [examFilter]);
+      return query;
+    };
 
-    if (search) {
-      query = query.ilike('keyword', `%${search}%`);
+    let { data, error } = await buildQuery(true);
+    if (error && /chapter_reference|column/i.test(error.message)) {
+      // Keep the existing Knowledge Assets editor usable until the additive
+      // chapter-source migration has been applied to this Supabase project.
+      setChapterSchemaAvailable(false);
+      ({ data, error } = await buildQuery(false));
+    } else if (!error) {
+      setChapterSchemaAvailable(true);
     }
-    if (filter !== 'all') {
-      query = query.eq('topic_type', filter);
-    }
-    if (examFilter !== 'all') {
-      query = query.contains('exam_type', [examFilter]);
-    }
-
-    const { data, error } = await query;
     if (error) {
       console.error(error);
     } else {
@@ -45,6 +57,47 @@ export default function KnowledgeAssetsPage() {
   };
 
   const [publishingId, setPublishingId] = useState(null);
+
+  const createChapterAsset = async (event) => {
+    event.preventDefault();
+    if (!chapterSchemaAvailable) {
+      alert('Apply the chapter-source migration before creating literature chapter assets.');
+      return;
+    }
+    if (!newNovelTitle.trim() || !newChapterReference.trim() || !newChapterText.trim()) {
+      alert('Novel title, chapter reference and original chapter text are required.');
+      return;
+    }
+    setCreatingChapter(true);
+    const keyword = `${newNovelTitle.trim()} — ${newChapterReference.trim()}`.slice(0, 200);
+    const { error } = await supabase.from('knowledge_assets').insert({
+      keyword,
+      topic_type: 'learning',
+      subject: 'Literature',
+      summary: `Original prescribed-literature source for ${newChapterReference.trim()}.`,
+      chapter_reference: newChapterReference.trim().slice(0, 120),
+      chapter_text: newChapterText.trim(),
+      source: 'manual_paste',
+      status: 'draft',
+    });
+    setCreatingChapter(false);
+    if (error) {
+      alert(error.message);
+      return;
+    }
+    setNewNovelTitle('');
+    setNewChapterReference('');
+    setNewChapterText('');
+    setNewChapterOpen(false);
+    setSearch('');
+    setFilter('all');
+    setExamFilter('all');
+    const { data: refreshed, error: refreshError } = await supabase
+      .from('knowledge_assets')
+      .select('id,keyword,subject,topic_type,difficulty,key_concepts,sub_topics,estimated_duration_minutes,summary,exam_type,learning_objectives,prerequisite_ids,related_asset_ids,chapter_reference,created_at')
+      .order('created_at', { ascending: false });
+    if (!refreshError) setAssets(refreshed || []);
+  };
 
   const publishToGames = async (id) => {
     setPublishingId(id);
@@ -74,7 +127,21 @@ export default function KnowledgeAssetsPage() {
     else loadAssets();
   };
 
-  const startEdit = (asset) => {
+  const startEdit = async (asset) => {
+    let chapterSource = null;
+    if (chapterSchemaAvailable) {
+      const { data, error } = await supabase
+        .from('knowledge_assets')
+        .select('chapter_text,chapter_reference')
+        .eq('id', asset.id)
+        .maybeSingle();
+      if (error) {
+        setChapterSchemaAvailable(false);
+        alert('The chapter-source migration is not applied yet. Existing Knowledge Asset editing will still work.');
+      } else {
+        chapterSource = data;
+      }
+    }
     setEditingId(asset.id);
     setEditDraft({
       learning_objectives: (asset.learning_objectives || []).join('\n'),
@@ -82,6 +149,8 @@ export default function KnowledgeAssetsPage() {
       estimated_duration_minutes: asset.estimated_duration_minutes ?? '',
       prerequisite_ids: asset.prerequisite_ids || [],
       related_asset_ids: asset.related_asset_ids || [],
+      chapter_reference: chapterSource?.chapter_reference || asset.chapter_reference || '',
+      chapter_text: chapterSource?.chapter_text || '',
     });
   };
 
@@ -107,6 +176,10 @@ export default function KnowledgeAssetsPage() {
   };
 
   const saveEdit = async (id) => {
+    if (editDraft.chapter_text.trim() && !editDraft.chapter_reference.trim()) {
+      alert('Add the chapter reference before saving the original chapter text.');
+      return;
+    }
     setSaving(true);
     const payload = {
       learning_objectives: editDraft.learning_objectives
@@ -117,6 +190,10 @@ export default function KnowledgeAssetsPage() {
       estimated_duration_minutes: editDraft.estimated_duration_minutes === '' ? null : Number(editDraft.estimated_duration_minutes),
       prerequisite_ids: editDraft.prerequisite_ids,
       related_asset_ids: editDraft.related_asset_ids,
+      ...(chapterSchemaAvailable ? {
+        chapter_reference: editDraft.chapter_reference.trim(),
+        chapter_text: editDraft.chapter_text,
+      } : {}),
     };
     const { error } = await supabase.from('knowledge_assets').update(payload).eq('id', id);
     setSaving(false);
@@ -133,15 +210,62 @@ export default function KnowledgeAssetsPage() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
         <h1 className="text-2xl font-bold text-brand-blue">🧠 Knowledge Assets</h1>
-        <Link
-          href="/admin/generate"
-          className="bg-brand-yellow px-4 py-2 rounded-xl font-bold hover:opacity-90"
-        >
-          + Generate New
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {chapterSchemaAvailable ? (
+            <button
+              type="button"
+              onClick={() => setNewChapterOpen((open) => !open)}
+              className="bg-emerald-600 text-white px-4 py-2 rounded-xl font-bold hover:opacity-90"
+            >
+              + Add Literature Chapter
+            </button>
+          ) : (
+            <span className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+              Apply chapter-source migration to enable literature input
+            </span>
+          )}
+          <Link
+            href="/admin/generate"
+            className="bg-brand-yellow px-4 py-2 rounded-xl font-bold hover:opacity-90"
+          >
+            + Generate New
+          </Link>
+        </div>
       </div>
+
+      {newChapterOpen && (
+        <form onSubmit={createChapterAsset} className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 space-y-3">
+          <div>
+            <h2 className="font-bold text-emerald-900">Create a chapter source</h2>
+            <p className="text-xs text-emerald-800 mt-1">Create one Knowledge Asset per chapter. All literature video engines can use this source without changing their renderers.</p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="text-sm font-semibold text-gray-700">
+              Novel title
+              <input value={newNovelTitle} onChange={(e) => setNewNovelTitle(e.target.value)} maxLength={140} required className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2" placeholder="Wounds to Wings" />
+            </label>
+            <label className="text-sm font-semibold text-gray-700">
+              Chapter reference
+              <input value={newChapterReference} onChange={(e) => setNewChapterReference(e.target.value)} maxLength={120} required className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2" placeholder="Chapter 1" />
+            </label>
+          </div>
+          <label className="block text-sm font-semibold text-gray-700">
+            Original chapter text
+            <textarea value={newChapterText} onChange={(e) => setNewChapterText(e.target.value)} rows={12} maxLength={24000} required className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-mono" placeholder="Paste the original chapter wording here..." />
+          </label>
+          <p className="text-xs text-emerald-800">Keep the exact source wording. Up to 24,000 characters are passed into the video engines. Split longer chapters into separate Knowledge Assets.</p>
+          <div className="flex gap-2">
+            <button type="submit" disabled={creatingChapter || !newNovelTitle.trim() || !newChapterReference.trim() || !newChapterText.trim()} className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+              {creatingChapter ? 'Saving chapter…' : 'Save chapter source'}
+            </button>
+            <button type="button" onClick={() => setNewChapterOpen(false)} className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-gray-700 border border-emerald-200">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="flex gap-4 mb-6 flex-wrap">
         <input
@@ -190,6 +314,11 @@ export default function KnowledgeAssetsPage() {
                     {asset.estimated_duration_minutes ? <> • ~{asset.estimated_duration_minutes} min</> : null}
                   </p>
                   <p className="text-sm text-gray-600 mt-1 line-clamp-2">{asset.summary}</p>
+                  {asset.chapter_reference ? (
+                    <span className="inline-flex mt-2 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">
+                      Original chapter source attached{asset.chapter_reference ? ` · ${asset.chapter_reference}` : ''}
+                    </span>
+                  ) : null}
 
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {(asset.exam_type || []).map((code) => (
@@ -303,6 +432,31 @@ export default function KnowledgeAssetsPage() {
                       className="w-full rounded-xl border border-slate-200 px-4 py-2"
                       placeholder="Define isotopes.&#10;Differentiate isotopes from isobars."
                     />
+                  </div>
+
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1">Prescribed literature chapter reference</label>
+                      <input
+                        value={editDraft.chapter_reference}
+                        onChange={(e) => setEditDraft((prev) => ({ ...prev, chapter_reference: e.target.value }))}
+                        maxLength={120}
+                        className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm"
+                        placeholder="e.g. Chapter 4 or Part Two, Chapter 3"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1">Original chapter text</label>
+                      <textarea
+                        value={editDraft.chapter_text}
+                        onChange={(e) => setEditDraft((prev) => ({ ...prev, chapter_text: e.target.value }))}
+                        rows={12}
+                        maxLength={24000}
+                        className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm font-mono"
+                        placeholder="Paste the actual chapter text here. Video engines will use this as the source of truth for names, events, dialogue, sequence and examinable details."
+                      />
+                      <p className="text-xs text-gray-600">Keep the original wording. Use one Knowledge Asset per chapter (e.g. “Wounds to Wings — Chapter 1”). Generated summaries are not a substitute for the chapter source. Up to 24,000 characters are passed into the video engines. Split longer chapters into separate Knowledge Assets.</p>
+                    </div>
                   </div>
 
                   <div>

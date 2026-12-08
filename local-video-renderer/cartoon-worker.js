@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+import { extractChapterSource } from '../lib/literature/chapter-content.js';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -140,7 +141,7 @@ async function loadProject(job) {
 }
 async function loadKnowledgeAsset(id, topic, subject) {
   let query = supabase.from('knowledge_assets')
-    .select('id,keyword,subject,summary,sub_topics,key_concepts,definitions,facts,raw_content');
+    .select('id,keyword,subject,summary,sub_topics,key_concepts,definitions,facts,raw_content,chapter_text,chapter_reference');
   if (id) query = query.eq('id', id);
   else query = query.eq('keyword', topic).eq('subject', subject).limit(1);
   const { data, error } = await query.maybeSingle();
@@ -227,7 +228,9 @@ async function makeStoryboard(job, project) {
     keyConcepts: JSON.stringify(asJsonArray(ka.key_concepts)),
     definitions: JSON.stringify(asJsonArray(ka.definitions)),
     facts: JSON.stringify(asJsonArray(ka.facts)),
-  } : { keyword: topic, subject, summary: topic };
+    rawContent: extractChapterSource(ka),
+    chapterReference: String(ka.chapter_reference || ka.keyword || topic).slice(0, 120),
+  } : { keyword: topic, subject, summary: topic, rawContent: '' };
   await setStage(job, 'scripting', 8, 'Creating the cartoon storyboard...');
   const generated = await generateStoryboard(kaLike, topic, Number(project.target_duration_seconds || job.payload?.targetDurationSeconds || 120));
   let spec = generated.spec;
