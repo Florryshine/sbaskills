@@ -49,3 +49,81 @@ test('cloudinary failure throws unless VIDEO_STORAGE_FALLBACK=supabase', async (
 });
 
 test('unknown provider is rejected', () => assert.throws(() => resolveProvider({ VIDEO_STORAGE_PROVIDER: 'ftp' }), /Unsupported/));
+
+
+test('R2 provider is recognized and requires complete credentials plus a public delivery base URL', async () => {
+  assert.equal(resolveProvider({ VIDEO_STORAGE_PROVIDER: 'r2' }), 'r2');
+  await assert.rejects(
+    uploadFinalVideo({
+      supabase: fakeSupabase(),
+      storagePath: 'lessons/one.mp4',
+      buffer: buf,
+      env: { VIDEO_STORAGE_PROVIDER: 'r2' },
+      fetchImpl: async () => { throw new Error('network should not be reached'); },
+    }),
+    /R2.*(configured|configuration|credentials)/i,
+  );
+});
+
+test('R2 uploads to the bucket with SigV4 and returns the configured public URL', async () => {
+  const requests = [];
+  const fetchImpl = async (url, options = {}) => {
+    requests.push({ url, options });
+    if (options.method === 'PUT') return { ok: true, status: 200, text: async () => '' };
+    return { ok: true, status: 200, headers: { get: () => String(buf.length) } };
+  };
+  const env = {
+    VIDEO_STORAGE_PROVIDER: 'r2',
+    R2_ACCOUNT_ID: 'account123',
+    R2_ACCESS_KEY_ID: 'access123',
+    R2_SECRET_ACCESS_KEY: 'secret123',
+    R2_BUCKET_NAME: 'sbavideo',
+    R2_PUBLIC_BASE_URL: 'https://media.example.com',
+  };
+
+  const result = await uploadFinalVideo({
+    supabase: fakeSupabase('Supabase must not be used'),
+    storagePath: 'lessons/biology/one video.mp4',
+    buffer: buf,
+    env,
+    fetchImpl,
+  });
+
+  assert.equal(result.provider, 'r2');
+  assert.equal(result.videoUrl, 'https://media.example.com/lessons/biology/one%20video.mp4');
+  assert.equal(result.storagePath, 'lessons/biology/one video.mp4');
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0].options.method, 'PUT');
+  assert.match(requests[0].url, /^https:\/\/account123\.r2\.cloudflarestorage\.com\/sbavideo\//);
+  assert.match(requests[0].options.headers.authorization, /^AWS4-HMAC-SHA256 Credential=access123\//);
+  assert.equal(requests[0].options.headers['x-amz-content-sha256']?.length, 64);
+  assert.equal(requests[1].options.method, 'HEAD');
+  assert.equal(requests[1].url, result.videoUrl);
+});
+
+test('R2 upload failures never fall back to Supabase', async () => {
+  let supabaseUploads = 0;
+  const supabase = { storage: { from: () => ({
+    upload: async () => { supabaseUploads += 1; return { error: null }; },
+    getPublicUrl: () => ({ data: { publicUrl: 'https://sb.example/a.mp4' } }),
+  }) } };
+  const env = {
+    VIDEO_STORAGE_PROVIDER: 'r2',
+    R2_ACCOUNT_ID: 'account123',
+    R2_ACCESS_KEY_ID: 'access123',
+    R2_SECRET_ACCESS_KEY: 'secret123',
+    R2_BUCKET_NAME: 'sbavideo',
+    R2_PUBLIC_BASE_URL: 'https://media.example.com',
+  };
+  await assert.rejects(
+    uploadFinalVideo({
+      supabase,
+      storagePath: 'a.mp4',
+      buffer: buf,
+      env,
+      fetchImpl: async () => ({ ok: false, status: 403, text: async () => 'AccessDenied' }),
+    }),
+    /R2 upload failed \(403\)/,
+  );
+  assert.equal(supabaseUploads, 0);
+});
