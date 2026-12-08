@@ -18,7 +18,8 @@
     "test:tegaki-styles": "node scripts/test-tegaki-styles.mjs",
     "test:tegaki-composition": "node scripts/test-tegaki-composition.mjs",
     "test:tegaki-audio": "node scripts/test-tegaki-audio.mjs",
-    "test:tegaki-export": "node scripts/test-tegaki-export.mjs"
+    "test:tegaki-export": "node scripts/test-tegaki-export.mjs",
+    "test:video-storage": "node --test tests/video-storage.test.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
