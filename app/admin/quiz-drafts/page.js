@@ -152,12 +152,14 @@ export default function QuizDraftsPage() {
       return;
     }
 
-    const { error: publishError } = await supabase
-      .from('quizzes')
-      .update({ is_published: true })
-      .eq('id', id);
-    if (publishError) {
-      alert('Quiz is saved but still hidden from students. Publishing failed: ' + publishError.message);
+    const publishResponse = await fetch('/api/admin/quizzes/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quizId: id, publish: true }),
+    });
+    const publishResult = await publishResponse.json();
+    if (!publishResponse.ok) {
+      alert('Quiz is saved but still hidden from students. Publishing failed: ' + (publishResult.error || 'Unknown error'));
       return;
     }
 
