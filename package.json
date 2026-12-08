@@ -20,7 +20,7 @@
     "test:tegaki-audio": "node scripts/test-tegaki-audio.mjs",
     "test:tegaki-export": "node scripts/test-tegaki-export.mjs",
     "test:video-storage": "node --test tests/video-storage.test.mjs",
-    "test:story-animation": "node --test tests/story-animation-schema.test.mjs"
+    "test:story-animation": "node --test tests/story-animation-schema.test.mjs tests/story-animation-engines.test.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
