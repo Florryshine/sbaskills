@@ -47,7 +47,8 @@ function Environment({visual, frame, fps, theme}) {
   </svg>;
 }
 
-function Scene({scene, project, frame, durationFrames, sceneIndex}) {
+function Scene({scene, project, durationFrames, sceneIndex}) {
+  const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const enter = spring({frame, fps, config:{damping:18, stiffness:90}});
   const fade = interpolate(frame,[0,10,durationFrames-10,durationFrames],[0,1,1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
@@ -85,7 +86,7 @@ export function StoryAnimationVideo({project}) {
       const frames = Math.round(duration*fps);
       const from = cursor; cursor += frames;
       return <Sequence key={scene.id || index} from={from} durationInFrames={frames}>
-        <Scene scene={scene} project={project} frame={useCurrentFrame()} durationFrames={frames} sceneIndex={index}/>
+        <Scene scene={scene} project={project} durationFrames={frames} sceneIndex={index}/>
       </Sequence>;
     })}
   </AbsoluteFill>;
