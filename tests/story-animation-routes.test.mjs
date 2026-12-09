@@ -15,8 +15,8 @@ test('each animation engine has its own admin destination', () => {
 test('engine workspaces are locked to one engine and do not render shared tabs', () => {
   const workspace = read('../components/story-animation/EngineWorkspace.jsx');
   assert.match(workspace, /initialEngine/);
-  assert.match(workspace, /engineLocked/);
-  assert.doesNotMatch(workspace, /Story Motion 2D.*Stick Figure 2D.*Zach-style 3D/s);
+  assert.match(workspace, /const engine = initialEngine/);
+  assert.doesNotMatch(workspace, /setEngine|<nav/);
 });
 
 test('legacy combined route redirects to Story Motion without removing existing engine URLs', () => {
