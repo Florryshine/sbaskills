@@ -318,6 +318,7 @@ export const CartoonVideo: React.FC<CartoonProjectProps> = (props) => {
           return 0.32 * Math.min(fadeIn, fadeOut);
         }} />
       )}
+      <MusicReactiveOverlay data={musicReactivity} accent={BRAND.blue} />
     </AbsoluteFill>
   );
 };
