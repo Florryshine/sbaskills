@@ -176,6 +176,7 @@ export const MotionGraphicsVideo = ({
           activeColor={theme.palette.accent}
           fontFamily={theme.type.bodyFamily}
           fontSize={38}
+          musicReactivity={musicReactivity}
         />
       ) : null}
       {audio.musicUrl ? <Audio src={resolveAudioSrc(audio.musicUrl)} volume={audio.musicVolume ?? 0.9} /> : null}
