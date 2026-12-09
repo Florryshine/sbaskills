@@ -97,7 +97,6 @@ export const MotionGraphicsVideo = ({
   if (!scenes.length) {
     return (
       <AbsoluteFill style={{ background: direction.palette?.bg || '#0b0f1a' }}>
-      <MusicReactiveOverlay data={musicReactivity} accent={theme.palette.accent} />
         <div style={{ color: direction.palette?.ink || '#fff', fontSize: 40, textAlign: 'center', paddingTop: '45vh' }}>
           Motion Graphics: no scenes yet
         </div>
@@ -115,6 +114,7 @@ export const MotionGraphicsVideo = ({
 
   return (
     <AbsoluteFill style={{ background: direction.palette?.bg || '#0b0f1a' }}>
+      <MusicReactiveOverlay data={musicReactivity} accent={theme.palette.accent} />
       {boundaries.map((b, i) => {
         const overlapSec = i === 0 ? 0 : transitionOverlap(b.scene.transition?.type, direction.cutSpeed);
         const overlapFrames = Math.round(overlapSec * fps);
