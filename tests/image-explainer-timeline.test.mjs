@@ -42,3 +42,28 @@ test('only explicitly approved and licence-verified assets enter the scene timel
  const blocked=buildExplainerTimeline({script:directed,narrationManifest:manifest,imageDimensions:{width:1000,height:800},components,approvedAssets:[{...asset,license_verified:false}]});
  assert.equal(blocked.scenes[0].supporting_assets.length,0);
 });
+
+
+test('scene-specific matching rejects parent-topic images even when the search query matched',()=>{
+ const directed={...script,scenes:[
+  {...script.scenes[0],id:'s1',headline:'The aorta',visual:{...script.scenes[0].visual,asset_search:['aorta anatomy']}},
+  {...script.scenes[1],id:'s2'}
+ ]};
+ const candidates=[
+  {id:'wrong-parent',scene_id:'s1',title:'Human heart anatomy',query:'aorta anatomy',tags:'heart',media_type:'image',media_url:'https://images.pexels.com/wrong.jpg',review_status:'approved',license_verified:true},
+  {id:'right-part',scene_id:'s1',title:'Aorta anatomical illustration',query:'aorta anatomy',tags:'aorta artery',media_type:'image',media_url:'https://images.pexels.com/right.jpg',review_status:'approved',license_verified:true},
+  {id:'wrong-scene',scene_id:'s2',title:'Aorta anatomy diagram',query:'aorta anatomy',tags:'aorta',media_type:'image',media_url:'https://images.pexels.com/other.jpg',review_status:'approved',license_verified:true},
+ ];
+ const t=buildExplainerTimeline({script:directed,narrationManifest:manifest,imageDimensions:{width:1000,height:800},components,approvedAssets:candidates});
+ assert.deepEqual(t.scenes[0].supporting_assets.map(asset=>asset.id),['right-part']);
+});
+
+test('query text alone cannot make an unrelated search result relevant',()=>{
+ const directed={...script,scenes:[
+  {...script.scenes[0],visual:{...script.scenes[0].visual,asset_search:['vena cava diagram']}},
+  script.scenes[1]
+ ]};
+ const unrelated={id:'unrelated',title:'Red sports car',query:'vena cava diagram',tags:'automobile racing',media_type:'image',media_url:'https://images.pexels.com/car.jpg',review_status:'approved',license_verified:true};
+ const t=buildExplainerTimeline({script:directed,narrationManifest:manifest,imageDimensions:{width:1000,height:800},components,approvedAssets:[unrelated]});
+ assert.equal(t.scenes[0].supporting_assets.length,0);
+});
