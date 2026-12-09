@@ -19,6 +19,7 @@ on:
       - 'lib/music-intelligence/**'
       - 'music-analysis/**'
       - 'tests/music-intelligence.test.cjs'
+      - 'tests/music-timeline-verification.test.cjs'
       - '.github/workflows/music-worker.yml'
   repository_dispatch:
     types: [music-render-job]
