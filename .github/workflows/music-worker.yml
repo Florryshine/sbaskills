@@ -7,6 +7,15 @@ on:
       - 'local-video-renderer/music-worker.js'
       - 'lib/studio/background-entry.ts'
       - 'lib/studio/tts.ts'
+      - 'lib/music-intelligence/**'
+      - 'tests/music-intelligence.test.cjs'
+      - '.github/workflows/music-worker.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'local-video-renderer/music-worker.js'
+      - 'lib/music-intelligence/**'
+      - 'tests/music-intelligence.test.cjs'
       - '.github/workflows/music-worker.yml'
   repository_dispatch:
     types: [music-render-job]
@@ -21,7 +30,7 @@ concurrency:
 
 jobs:
   validate:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     name: Validate background renderer code
     runs-on: ubuntu-latest
     steps:
@@ -36,6 +45,7 @@ jobs:
       - name: Validate worker and browser entry
         run: |
           node --check local-video-renderer/music-worker.js
+          node --test tests/music-intelligence.test.cjs
           bun build lib/studio/background-entry.ts --target=browser --format=iife --outdir=/tmp/sba-music-bundle-check
 
   render:
@@ -63,7 +73,7 @@ jobs:
       - name: Install FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get install -y --no-install-recommends ffmpeg aubio-tools
       - name: Install production dependencies
         run: npm ci --omit=dev
       - name: Install headless Chromium for Remotion
