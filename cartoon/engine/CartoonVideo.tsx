@@ -21,6 +21,7 @@ import { BRAND } from "./palette";
 import { mediaSrc } from "./mediaSrc";
 import { characterX } from "./cartoon-motion.js";
 import { characterStateAt } from "./scene-composition.js";
+import { MusicReactiveOverlay } from "../../lib/music-intelligence/MusicReactiveOverlay";
 
 // Fonts use the SBA global font stack; no extra font binaries are required.
 const LEAD = 0.35; // silence before narration in each scene
@@ -272,7 +273,7 @@ const CartoonScene: React.FC<{
 
 // ---------- root ----------
 export const CartoonVideo: React.FC<CartoonProjectProps> = (props) => {
-  const { spec, narration, orientation, audio } = props;
+  const { spec, narration, orientation, audio, musicReactivity } = props;
   const { width: W, height: H, fps } = useVideoConfig();
 
   // resolve character DNAs (preset or custom), also referenced by scenes
@@ -287,6 +288,7 @@ export const CartoonVideo: React.FC<CartoonProjectProps> = (props) => {
 
   return (
     <AbsoluteFill style={{ background: BRAND.paper }}>
+      <MusicReactiveOverlay data={musicReactivity} accent={BRAND.blue} />
       {spec.scenes.map((scene, i) => {
         const from = durations.slice(0, i).reduce((a, b) => a + b, 0);
         const dur = durations[i];
