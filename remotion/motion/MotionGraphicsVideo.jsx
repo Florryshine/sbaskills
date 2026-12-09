@@ -114,7 +114,6 @@ export const MotionGraphicsVideo = ({
 
   return (
     <AbsoluteFill style={{ background: direction.palette?.bg || '#0b0f1a' }}>
-      <MusicReactiveOverlay data={musicReactivity} accent={theme.palette.accent} />
       {boundaries.map((b, i) => {
         const overlapSec = i === 0 ? 0 : transitionOverlap(b.scene.transition?.type, direction.cutSpeed);
         const overlapFrames = Math.round(overlapSec * fps);
@@ -184,6 +183,7 @@ export const MotionGraphicsVideo = ({
       <ProgressBar color={theme.palette.accent} progress={frame / (totalDurationSeconds(spec) * fps)} />
       <BrandTag text={brandLine} color={theme.palette.ink} accent={theme.palette.accent} fontFamily={theme.type.bodyFamily} />
       <GrainOverlay opacity={theme.light.grain || 0.08} />
+      <MusicReactiveOverlay data={musicReactivity} accent={theme.palette.accent} />
     </AbsoluteFill>
   );
 };
