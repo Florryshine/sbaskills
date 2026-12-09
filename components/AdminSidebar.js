@@ -95,6 +95,7 @@ const sections = [
       { href: '/admin/stick-figure', label: 'Stick Figure 2D' },
       { href: '/admin/zach-3d', label: 'Zach-style 3D' },
       { href: '/admin/template-studio', label: 'Template Studio' },
+      { href: '/admin/mixed-visual-studio', label: 'Mixed Visual Studio' },
       { href: '/admin/music-studio', label: 'Music Learning Video' },
       { href: '/admin/text-animations', label: 'Text Animations' },
       { href: '/admin/affirmations', label: 'Affirmation Studio' },
