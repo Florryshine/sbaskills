@@ -27,7 +27,7 @@ import { CameraMove } from './camera.js';
 import { SceneLayout } from './layouts.jsx';
 import { SubtitleTrack, BrandTag, ProgressBar } from './Subtitles.jsx';
 import { enterStyle, exitStyle, TransitionOverlay, transitionOverlap } from './transitions.js';
-import { MusicReactiveOverlay } from '../../lib/music-intelligence/MusicReactiveOverlay';
+import { MusicReactiveOverlay } from '../../stickman-engine/src/render/MusicReactiveOverlay';
 
 registerMotionFonts();
 
