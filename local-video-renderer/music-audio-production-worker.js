@@ -9,7 +9,7 @@ const { mkdtemp, readFile, rm, writeFile } = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { parseDetectedBpm, parseTimeEvents, summarizeBeatGrid } = require('../lib/music-intelligence/analysis.cjs');
+const { parseDetectedBpm, parseTimeEvents, summarizeBeatGrid, analyseAudioFile } = require('../lib/music-intelligence/analysis.cjs');
 
 const execFile = promisify(execFileCb);
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -99,17 +99,23 @@ async function detectTimeEvents(file, mode) {
 
 async function analyseMusicTrack(file, settings = {}) {
   if (settings.analyze_music === false) return null;
-  const [bpm, beatTimes, onsetTimes] = await Promise.all([
+  const [full, aubioBpm, aubioBeats, aubioOnsets] = await Promise.all([
+    analyseAudioFile(file),
     settings.bpm ? Promise.resolve(Number(settings.bpm)) : detectBpm(file),
     detectTimeEvents(file, 'beat'),
     detectTimeEvents(file, 'onset'),
   ]);
+  const beatTimes = full?.beat_times?.length ? full.beat_times : aubioBeats;
+  const onsetTimes = full?.onset_times?.length ? full.onset_times : aubioOnsets;
+  const measuredBpm = full?.tempo?.bpm || aubioBpm;
   return {
-    bpm: Number.isFinite(bpm) && bpm >= 40 && bpm <= 240 ? bpm : null,
+    ...(full || {}),
+    bpm: Number.isFinite(measuredBpm) && measuredBpm >= 40 && measuredBpm <= 240 ? measuredBpm : null,
     beat_times: beatTimes,
     onset_times: onsetTimes,
     rhythm: summarizeBeatGrid(beatTimes),
-    analyzer: 'aubio',
+    analyzer: full ? 'librosa' : 'aubio',
+    version: full ? 2 : 1,
   };
 }
 
