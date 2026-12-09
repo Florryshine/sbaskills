@@ -1,4 +1,4 @@
-name: Music Studio CPU audio production
+name: Music Studio CPU audio production and UI validation
 
 on:
   push:
