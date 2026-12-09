@@ -12,6 +12,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 import { extractChapterSource } from '../lib/literature/chapter-content.js';
 
@@ -25,6 +26,7 @@ const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
+const require = createRequire(import.meta.url);
 const REPO_ROOT = process.cwd();
 const WORKER_ID = `${hostname()}-cartoon-${process.pid}-${randomUUID().slice(0, 8)}`;
 const POLL_MS = Math.max(3000, Number(process.env.CARTOON_WORKER_POLL_MS || 12000));
@@ -45,8 +47,8 @@ const { failureDisposition } = await import('./cartoon-job-policy.js');
 const { buildMusicPlan } = await import('../lib/motion/direction-engine.js');
 const { renderMusicBed } = await import('../lib/motion/audio/music.js');
 const { buildSfxKit } = await import('../lib/motion/audio/sfx.js');
-const { analyseAudioFile } = await import('../lib/music-intelligence/analysis.cjs');
-const { buildMusicReactiveEvents } = await import('../lib/music-intelligence/reactivity.cjs');
+const { analyseAudioFile } = require('../lib/music-intelligence/analysis.cjs');
+const { buildMusicReactiveEvents } = require('../lib/music-intelligence/reactivity.cjs');
 
 function log(...args) { console.log('[cartoon-worker]', ...args); }
 function wavDuration(buffer) {
