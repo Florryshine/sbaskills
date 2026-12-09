@@ -251,7 +251,7 @@ export default function AudioProductionPanel({ contentAssetId, title, topic }: {
           <div className="flex items-center gap-2 sm:col-span-2"><Switch checked={analyzeMusic} onCheckedChange={setAnalyzeMusic} id="analyze-music" /><Label htmlFor="analyze-music">Analyse each track (BPM, beats, energy, sections, key and chords)</Label></div>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Button onClick={() => void submit()} disabled={submitting || loading || !contentAssetId || !beatId || !audioId} className="bg-[#0B5BC1] text-white">{submitting ? 'Queueing mix…' : job?.status === 'completed' ? 'Re-analyse, mix & export' : 'Analyse, mix & export'}</Button>
-            <Button variant="outline" onClick={applyMeasuredAlignment} disabled={!instrumentalAnalysis || !vocalAnalysis}>Auto-align from measured downbeats</Button>
+            <Button variant="outline" onClick={applyMeasuredAlignment} disabled={!instrumentalAnalysis || !vocalAnalysis}>Auto-align from first reliable beat</Button>
           </div>
         </div>
       )}
