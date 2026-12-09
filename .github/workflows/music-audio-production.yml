@@ -7,6 +7,9 @@ on:
       - 'local-video-renderer/music-audio-production-worker.js'
       - 'tests/music-audio-production-worker.test.cjs'
       - 'tests/music-audio-production-ffmpeg.test.cjs'
+      - 'tests/music-intelligence.test.cjs'
+      - 'lib/music-intelligence/**'
+      - 'app/api/admin/music-studio/audio-production/route.ts'
       - '.github/workflows/music-audio-production.yml'
   pull_request:
     branches: [master]
@@ -15,6 +18,9 @@ on:
       - 'local-video-renderer/character-worker.js'
       - 'tests/music-audio-production-worker.test.cjs'
       - 'tests/music-audio-production-ffmpeg.test.cjs'
+      - 'tests/music-intelligence.test.cjs'
+      - 'lib/music-intelligence/**'
+      - 'app/api/admin/music-studio/audio-production/route.ts'
       - 'tests/character-worker-lease.test.mjs'
       - 'supabase/migrations/20261207090000_music_audio_production_github_actions.sql'
       - 'sql/20261201_character_animation_jobs.sql'
@@ -52,7 +58,7 @@ jobs:
       - name: Validate audio production worker
         run: |
           node --check local-video-renderer/music-audio-production-worker.js
-          node --test tests/music-audio-production-worker.test.cjs tests/music-audio-production-ffmpeg.test.cjs tests/character-worker-lease.test.mjs
+          node --test tests/music-audio-production-worker.test.cjs tests/music-audio-production-ffmpeg.test.cjs tests/music-intelligence.test.cjs tests/character-worker-lease.test.mjs
 
   process:
     if: github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch'
@@ -77,6 +83,6 @@ jobs:
       - name: Validate worker runtime
         run: |
           node --check local-video-renderer/music-audio-production-worker.js
-          node --test tests/music-audio-production-worker.test.cjs
+          node --test tests/music-audio-production-worker.test.cjs tests/music-intelligence.test.cjs
       - name: Drain queued audio-production jobs
         run: node local-video-renderer/music-audio-production-worker.js
