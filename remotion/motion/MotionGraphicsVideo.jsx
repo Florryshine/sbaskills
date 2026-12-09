@@ -27,6 +27,7 @@ import { CameraMove } from './camera.js';
 import { SceneLayout } from './layouts.jsx';
 import { SubtitleTrack, BrandTag, ProgressBar } from './Subtitles.jsx';
 import { enterStyle, exitStyle, TransitionOverlay, transitionOverlap } from './transitions.js';
+import { MusicReactiveOverlay } from '../../lib/music-intelligence/MusicReactiveOverlay';
 
 registerMotionFonts();
 
@@ -73,6 +74,7 @@ export const MotionGraphicsVideo = ({
   orientation = '9:16',
   subtitles = true,
   brandLine = 'Shiney Brain Academy',
+  musicReactivity = null,
 }) => {
   const { fps } = useVideoConfig();
   const frame = useCurrentFrame();
@@ -95,6 +97,7 @@ export const MotionGraphicsVideo = ({
   if (!scenes.length) {
     return (
       <AbsoluteFill style={{ background: direction.palette?.bg || '#0b0f1a' }}>
+      <MusicReactiveOverlay data={musicReactivity} accent={theme.palette.accent} />
         <div style={{ color: direction.palette?.ink || '#fff', fontSize: 40, textAlign: 'center', paddingTop: '45vh' }}>
           Motion Graphics: no scenes yet
         </div>
