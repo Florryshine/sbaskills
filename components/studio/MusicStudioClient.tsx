@@ -865,9 +865,9 @@ export default function StudioPage() {
                         {job.status === 'completed' && job.timeline_verification && (
                           <div className="mt-2 rounded-md border border-[#D8E6F5] bg-[#F7FAFE] p-2 text-[11px] text-[#526B89]">
                             <p className="font-semibold text-[#17365D]">Audio / lyric timing check · {job.timeline_verification.status === 'verified' ? 'Verified' : 'Insufficient beat data'}</p>
-                            <p>Beat drift: {job.payload.timeline_verification.beat_drift.median_ms == null ? 'Unavailable' : `${job.payload.timeline_verification.beat_drift.median_ms > 0 ? '+' : ''}${job.payload.timeline_verification.beat_drift.median_ms} ms`} · matched {job.payload.timeline_verification.beat_drift.matched_beats}/{job.payload.timeline_verification.beat_drift.expected_beats}</p>
-                            <p>Lyric onset proxy: {Math.round(job.payload.timeline_verification.lyric_timing.coverage * 100)}% ({job.payload.timeline_verification.lyric_timing.matched_words}/{job.payload.timeline_verification.lyric_timing.total_words} words)</p>
-                            {job.payload.timeline_verification.alignment.auto_correction_eligible && <p className="font-medium text-[#0B5BC1]">Suggested visual offset: {job.payload.timeline_verification.alignment.suggested_visual_offset_ms} ms (not applied)</p>}
+                            <p>Beat drift: {job.timeline_verification.beat_drift.median_ms == null ? 'Unavailable' : `${job.timeline_verification.beat_drift.median_ms > 0 ? '+' : ''}${job.timeline_verification.beat_drift.median_ms} ms`} · matched {job.timeline_verification.beat_drift.matched_beats}/{job.timeline_verification.beat_drift.expected_beats}</p>
+                            <p>Lyric onset proxy: {Math.round(job.timeline_verification.lyric_timing.coverage * 100)}% ({job.timeline_verification.lyric_timing.matched_words}/{job.timeline_verification.lyric_timing.total_words} words)</p>
+                            {job.timeline_verification.alignment.auto_correction_eligible && <p className="font-medium text-[#0B5BC1]">Suggested visual offset: {job.timeline_verification.alignment.suggested_visual_offset_ms} ms (not applied)</p>}
                           </div>
                         )}
                         {job.status === 'failed' && (
