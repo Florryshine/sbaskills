@@ -95,7 +95,6 @@ export const StickmanComposition: React.FC<{
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#f2f6f8', fontFamily: "'DejaVu Sans', sans-serif" }}>
-      <MusicReactiveOverlay data={musicReactivity} accent="#F4C542" />
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H}>
         <g transform={camTransform}>
           <Environment env={env} cx={cam.cx} frameNo={frame} />
@@ -142,6 +141,7 @@ export const StickmanComposition: React.FC<{
           <Audio src={audioUrl(a.file, audioUrls)} />
         </Sequence>
       ))}
+      <MusicReactiveOverlay data={musicReactivity} accent="#F4C542" />
     </AbsoluteFill>
   );
 };
