@@ -46,11 +46,14 @@ Never fabricate analysis values. Missing analyser output must be represented as 
 - Fixes source-bucket resolution for saved generated/mastered audio so the UI passes the actual SBA bucket and the API validates the source against existing media/job records.
 - Extends the existing jobs API response with the audio storage paths and analysis/export metadata needed by the panel. No database migration is introduced.
 
-### Stage 4 — Musical Learning Studio verification
-- Keep generated `Timeline` as the source of truth for authored beat/word/section timing.
-- Analyse the rendered song and compare actual beat/onset positions with the generated timeline.
-- Report timing drift and lyric coverage; allow a non-destructive alignment correction only when confidence is adequate.
-- Use measured musical events to trigger typography accents, scene transitions, impact effects and visual intensity.
+### Stage 4 — Musical Learning Studio verification (implemented; validation pending)
+- Adds a pure shared verifier that compares the rendered audio's detected beat grid and onset events against the actual authored timeline returned by the browser renderer.
+- Persists timeline_verification beside music_analysis in the existing render-job payload; no schema migration or new table.
+- Reports expected/matched beats, beat match ratio, median timing offset, residual p95 drift, analyzer confidence, lyric-word timing coverage, and words falling outside measured audio duration.
+- Word-onset coverage is explicitly a proxy: instrument transients can match a word and sung words may not create distinct onsets. It must not be described as guaranteed vocal transcription.
+- A suggested visual offset is emitted only when at least eight beats match, match ratio is at least 70%, and rhythm confidence is at least 0.75. It is diagnostic only, marked unapplied; it never mutates the authored timeline, generated audio, or rendered frames.
+- Adds deterministic unit tests for zero drift, constant offset, weak/insufficient data, lyric coverage and non-mutation.
+- The existing worker logs a compact verification summary after analysis. No new render path or external service.
 
 ### Stage 5 — reusable music-reactive skills
 - Expose a shared event stream to Motion Graphics, Cartoon, Stickman and other video engines.
