@@ -29,6 +29,7 @@ function cleanTrack(value: TrackInput, index: number) {
     pan: Number(input.pan ?? 0),
     pitch_shift_semitones: Number(input.pitch_shift_semitones ?? 0),
     auto_detect_bpm: input.auto_detect_bpm === true,
+    analyze_music: input.analyze_music !== false,
   };
   if (settings.bpm !== null && (!Number.isFinite(settings.bpm) || settings.bpm < 40 || settings.bpm > 240)) return null;
   if (!Number.isFinite(settings.gain_db) || settings.gain_db < -24 || settings.gain_db > 12) return null;
