@@ -36,9 +36,12 @@ type Job = {
 };
 
 function firstBeat(analysis?: Analysis | null): number | null {
-  const candidates = analysis?.downbeats?.times;
+  if (!analysis) return null;
+  const confidence = Number(analysis.downbeats?.confidence ?? analysis.tempo?.confidence ?? analysis.rhythm?.confidence ?? 0);
+  if (confidence < 0.4) return null;
+  const candidates = analysis.downbeats?.times;
   if (candidates?.length && Number(analysis.downbeats?.confidence ?? 0) >= 0.35) return candidates[0];
-  return analysis?.beat_times?.length ? analysis.beat_times[0] : null;
+  return analysis.beat_times?.length ? analysis.beat_times[0] : null;
 }
 
 function Confidence({ value }: { value?: number }) {
