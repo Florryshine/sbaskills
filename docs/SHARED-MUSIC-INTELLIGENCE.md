@@ -37,11 +37,14 @@ Never fabricate analysis values. Missing analyser output must be represented as 
 - PR #151 was inspected selectively. Its separate Python audio-production worker, queue migration and UI are not transplanted wholesale because they are tied to its stale base branch. The DSP extraction is independently implemented against current master architecture.
 - Do not run heavy DSP in Vercel Functions.
 
-### Stage 3 — Music Studio 2 user controls (next)
-- Display the Stage 2 analysis metadata already persisted per track and add confidence-aware auto-align controls.
-- Display analysed BPM, beat grid, onsets, energy, sections, key/chord candidates and confidence for each track.
-- Add optional auto-align to beat/downbeat, manual override, and re-analysis.
-- Preserve user-entered BPM and offsets; analysis must not silently overwrite manual values.
+### Stage 3 — Music Studio 2 user controls (implemented in this PR)
+- Adds an Audio Production and Music Intelligence panel to the existing authenticated Musical Learning Studio route. It reuses the existing saved-beat library, saved-song sources, audio-production API, durable job queue and worker; no duplicate studio or queue is introduced.
+- Displays per-track BPM and confidence, beat-grid preview, energy envelope, detected sections, key candidates, chord candidates and analyzer/version metadata.
+- Adds analysis on/off, manual vocal BPM override, target BPM, gain, pitch and editable timing offset controls.
+- Adds confidence-gated auto-alignment. It compares the first reliable downbeat/beat event from the instrumental and vocal stems and proposes an offset correction. The user must explicitly click the control; the offset remains editable and is never silently overwritten.
+- Adds re-analysis by re-running the mix with analysis enabled. Job polling refreshes analysis and exposes WAV, MP3 and stem exports.
+- Fixes source-bucket resolution for saved generated/mastered audio so the UI passes the actual SBA bucket and the API validates the source against existing media/job records.
+- Extends the existing jobs API response with the audio storage paths and analysis/export metadata needed by the panel. No database migration is introduced.
 
 ### Stage 4 — Musical Learning Studio verification
 - Keep generated `Timeline` as the source of truth for authored beat/word/section timing.
