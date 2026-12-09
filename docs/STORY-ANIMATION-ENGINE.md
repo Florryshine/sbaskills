@@ -1,39 +1,47 @@
-# SBA Story Animation Studio
+# SBA Animation Studio
 
-## Included engines
-1. **Story Motion 2D** — SBA's editable scene/character/caption animation system.
-2. **Stick Figure 2D** — adapted Canvas 2D rig, procedural environments, shot choreography, transitions and caption timing from the MIT-licensed Florryshine fork of `claude-animation-skills`.
-3. **Zach-style 3D** — adapted procedural 3D human rig, materials, procedural textures, pose controls and two-bone inverse kinematics from the same MIT-licensed fork. The preview scene is an original educational solar-system explainer, not the upstream weapons demonstration.
+## Independent admin destinations
 
-## Route
-`/admin/story-animation`
+- `/admin/story-motion` — Story Motion 2D.
+- `/admin/stick-figure` — Stick Figure 2D.
+- `/admin/zach-3d` — Zach-style 3D.
+- `/admin/story-animation` remains as a compatibility redirect to Story Motion 2D.
 
-Choose an engine from the tabs above the preview. Existing SBA engines are not replaced or modified.
+Each route locks its workspace to one engine. No cross-engine tabs or shared visual controls are rendered. The engines retain their own visual implementation and Remotion/Canvas runtime. Shared production services may be connected later only through explicit contracts.
+
+## Story Motion 2D
+
+- Composition: `StoryAnimationVideo`.
+- Project contract: `lib/story-animation/schema.mjs`.
+- Editable scene JSON, timing, captions, animated environments and procedural character actions.
 
 ## Stick Figure 2D
+
 - Original source modules are served from `public/story-animation/stick-figure/`.
-- Uses Canvas 2D at 1080×1920 / 30 FPS.
-- Includes the upstream pirate-eye-patch demonstration scene, shot timing, camera transforms, illustrated environments, character rig, transitions and word-timed captions.
-- Preview runs in a local iframe and loops without external services.
-- The source demonstration's narration audio is not bundled into this preview.
+- Canvas 2D at 1080×1920 / 30 FPS.
+- Shot timing, camera transforms, illustrated environments, character rig, transitions and word-timed captions.
+- Preview runs in a local iframe without external services.
+- Current sample narration audio is not bundled.
 
 ## Zach-style 3D
+
 - Source rig modules: `remotion/story-animation/zach3d/`.
-- Uses Three.js already installed in SBA.
-- Includes the original procedural human model, generated material/texture system and IK animation helpers.
-- Adapted into a cinematic educational solar-system preview with a speaking presenter, animated planets, stage lighting, camera drift and gestures.
+- Uses the existing Three.js dependency.
+- Includes procedural human model, material/texture system and IK animation helpers.
 - Registered as Remotion composition `SBAZach3DPreview`.
 
-## Story Motion
-- Composition: `StoryAnimationVideo`
-- Project contract: `lib/story-animation/schema.mjs`
-- Includes scene timing, captions, animated environments, and procedural character actions.
+## Production completion boundary
 
-## Current test boundary
-All three modes have browser previews. Stick Figure and Zach-style 3D currently demonstrate their own sample scenes; the JSON editor still controls Story Motion only. MP4 export, audio/TTS integration, word alignment, persistence, and worker publishing are not yet connected for the new studio.
+These are independent visual workspaces and previews, not yet one-click production generators. Each still needs its own topic-to-script and scene adapter, narration/audio integration, audio synchronisation, automatic render/export, R2 output handling, Supabase project/job metadata and failure recovery. Do not mark an engine production-ready until its complete topic-to-MP4 flow is tested independently.
+
+## Future studios
+
+Template Studio and Mixed Visual Studio are separate future destinations. Templates will only be selectable after their adapter can produce a valid output. Mixed Visual orchestration may combine compatible engines through their interfaces. The existing SBA Whiteboard engine is not part of the new Mixed Visual examples or this new-engine scope; it remains untouched as a separate, already-established SBA engine.
 
 ## Tests
+
 Run `npm run test:story-animation`.
 
 ## Licensing
-The adapted Stick Figure and Zach-style 3D source modules retain the upstream MIT license. See `remotion/story-animation/zach3d/LICENSE-MIT.txt`.
+
+Adapted Stick Figure and Zach-style 3D source modules retain the upstream MIT license. See `remotion/story-animation/zach3d/LICENSE-MIT.txt`.
