@@ -5,6 +5,7 @@ import { Player } from '@remotion/player';
 import { DEFAULT_STORY_PROJECT, normalizeStoryProject, storyDurationInFrames } from '@/lib/story-animation/schema.mjs';
 import { StoryAnimationVideo } from '@/remotion/story-animation/StoryAnimationVideo';
 import { Zach3DPreview } from '@/remotion/story-animation/Zach3DPreview';
+import StickFigureProductionPanel from './StickFigureProductionPanel';
 
 const ENGINE_DETAILS = {
   story: {
@@ -50,6 +51,7 @@ export default function StoryAnimationEngineWorkspace({ initialEngine }) {
   };
 
   return <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+    {engine === 'stick' && <StickFigureProductionPanel />}
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p className="text-xs font-black uppercase tracking-[.24em] text-blue-700">{details.eyebrow}</p>
