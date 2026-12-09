@@ -10,6 +10,7 @@ on:
       - 'lib/music-intelligence/**'
       - 'music-analysis/**'
       - 'tests/music-intelligence.test.cjs'
+      - 'tests/music-timeline-verification.test.cjs'
       - '.github/workflows/music-worker.yml'
   pull_request:
     branches: [master]
@@ -56,7 +57,7 @@ jobs:
       - name: Validate worker and browser entry
         run: |
           node --check local-video-renderer/music-worker.js
-          node --test tests/music-intelligence.test.cjs
+          node --test tests/music-intelligence.test.cjs tests/music-timeline-verification.test.cjs
           bun build lib/studio/background-entry.ts --target=browser --format=iife --outdir=/tmp/sba-music-bundle-check
 
   render:
