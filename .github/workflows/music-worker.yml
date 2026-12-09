@@ -8,6 +8,7 @@ on:
       - 'lib/studio/background-entry.ts'
       - 'lib/studio/tts.ts'
       - 'lib/music-intelligence/**'
+      - 'music-analysis/**'
       - 'tests/music-intelligence.test.cjs'
       - '.github/workflows/music-worker.yml'
   pull_request:
