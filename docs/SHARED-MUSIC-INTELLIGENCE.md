@@ -55,10 +55,14 @@ Never fabricate analysis values. Missing analyser output must be represented as 
 - Adds deterministic unit tests for zero drift, constant offset, weak/insufficient data, lyric coverage and non-mutation.
 - The existing worker logs a compact verification summary after analysis. No new render path or external service.
 
-### Stage 5 — reusable music-reactive skills
-- Expose a shared event stream to Motion Graphics, Cartoon, Stickman and other video engines.
-- Add reusable recipes: beat-synced kinetic type, chorus/section reveal, downbeat impact, energy-driven camera/scale, transient particles, waveform/spectrum visualisation, and lyric-word emphasis.
-- Keep recipes deterministic and render locally through SBA's existing Remotion/workers.
+### Stage 5 — reusable music-reactive events for visual engines (implemented; validation pending)
+- Adds `lib/music-intelligence/reactivity.cjs`, a renderer-neutral adapter that converts measured analysis into bounded, chronological frame-addressable beat, downbeat, section and normalized-energy events.
+- Adds a shared Remotion `MusicReactiveOverlay`: subtle downbeat edge pulses, short section labels and an energy-driven baseline. It does not change scene duration, authored choreography, audio playback or camera tracks.
+- Cartoon Studio and Motion Graphics workers analyze their locally generated music WAV using the same local librosa analyzer, then pass the resulting event contract to their existing Remotion compositions. If analysis is unavailable, rendering continues without music-reactive visuals.
+- Stickman composition and CLI accept the same optional event contract. Its current worker forwards the field only when supplied by the job; the Stickman engine does not currently author a background music track itself.
+- Adds tests for chronological events, beat/downbeat de-duplication, malformed/out-of-duration values, missing analysis and output bounds.
+- No paid API, new renderer, queue, storage bucket or database migration. Music remains the source of detected events; authored scene timing remains authoritative.
+- Current visual reactions are intentionally restrained and generic. Engine-specific beat choreography (e.g. character actions, kinetic typography emphasis or scene transition timing) remains a later refinement, not silently inferred in this stage.
 
 ## Safety and release gates
 - Preserve existing music creation, editing, saving, publishing and export behavior.
