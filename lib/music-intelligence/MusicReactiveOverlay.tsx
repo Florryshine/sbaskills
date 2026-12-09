@@ -33,13 +33,13 @@ export const MusicReactiveOverlay: React.FC<{
     if (point.frame > frame) break;
     level = point.value;
   }
-  const barWidth = 8 + level * 24;
+  const barWidth = 1 + level * 3;
 
   return (
     <AbsoluteFill style={{ pointerEvents: 'none' }}>
       <svg width="100%" height="100%" viewBox="0 0 1000 1000" preserveAspectRatio="none">
-        {pulse > 0.02 && <rect x="8" y="8" width="984" height="984" rx="18" fill="none" stroke={accent} strokeWidth={2 + pulse * 13} opacity={pulse * 0.48} />}
-        <rect x="0" y="990" width="1000" height={barWidth} fill={accent} opacity={0.12 + level * 0.28} />
+        {pulse > 0.02 && <rect x="8" y="8" width="984" height="984" rx="18" fill="none" stroke={accent} strokeWidth={1 + pulse * 4} opacity={pulse * 0.48} />}
+        <rect x="0" y="997" width="1000" height={barWidth} fill={accent} opacity={0.12 + level * 0.28} />
       </svg>
       {latestSection && frame - latestSection.frame < 18 && latestSection.label && (
         <div style={{
