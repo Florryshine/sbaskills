@@ -41,7 +41,7 @@ class MusicAnalysisTests(unittest.TestCase):
             size = 22050 * (module.MAX_SECONDS + 1)
         original_load = module.librosa.load
         try:
-            module.librosa.load = lambda *args, **kwargs: (np.zeros(FakeAudio.size, dtype=np.float32), 22050)
+            module.librosa.load = lambda *args, **kwargs: (FakeAudio(), 22050)
             with self.assertRaisesRegex(ValueError, "15-minute"):
                 module.analyse(Path("unused.wav"))
         finally:
