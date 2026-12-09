@@ -26,7 +26,7 @@ type Analysis = {
 };
 type Stem = { role: string; music_analysis?: Analysis | null; settings?: { offset_ms?: number } };
 type Job = {
-  id: string; status: string; stage?: string; stage_message?: string | null; progress?: number;
+  id: string; content_asset_id?: string | null; status: string; stage?: string; stage_message?: string | null; progress?: number;
   generation_mode?: string;
   generated_audio_storage_path?: string | null;
   audio_storage_path?: string | null;
