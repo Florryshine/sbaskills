@@ -101,7 +101,8 @@ function TrackAnalysis({ stem }: { stem: Stem }) {
           {analysis.chord_candidates?.length ? <div className="flex flex-wrap gap-1">{analysis.chord_candidates.slice(0, 10).map((chord, index) => <span key={index} className="rounded bg-amber-50 px-2 py-1 text-[10px] text-amber-900">{chord.chord} · {Math.round(chord.start_sec)}s</span>)}</div> : <p className="text-xs text-slate-400">No chord candidates available.</p>}
         </div>
       </div>
-      <p className="text-[10px] text-slate-500">Downbeat hypothesis: {analysis.downbeats?.meter_assumption || "—"} · <Confidence value={analysis.downbeats?.confidence} /></p>\n      <div><p className="mb-1 text-[11px] font-semibold text-slate-600">Onset / transient preview</p>
+      <p className="text-[10px] text-slate-500">Downbeat hypothesis: {analysis.downbeats?.meter_assumption || "—"} · <Confidence value={analysis.downbeats?.confidence} /></p>
+      <div><p className="mb-1 text-[11px] font-semibold text-slate-600">Onset / transient preview</p>
         {analysis.onset_times?.length ? <div className="flex flex-wrap gap-1">{analysis.onset_times.slice(0, 16).map((time, index) => <span key={index} className="rounded bg-emerald-50 px-2 py-1 text-[10px] text-emerald-800">{time.toFixed(2)}s</span>)}</div> : <p className="text-xs text-slate-400">No onset timestamps detected.</p>}
       </div>
       <div><p className="mb-1 text-[11px] font-semibold text-slate-600">Beat grid preview</p>
