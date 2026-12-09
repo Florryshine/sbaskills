@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { syllabify } from '../lib/studio/theory.ts';
 const require = createRequire(import.meta.url);
-const { parseDetectedBpm, parseTimeEvents, summarizeBeatGrid } = require('../lib/music-intelligence/analysis.cjs');
+const { parseDetectedBpm, parseTimeEvents, summarizeBeatGrid, analyseAudioFile } = require('../lib/music-intelligence/analysis.cjs');
 
 const execFile = promisify(execFileCb);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -245,6 +245,16 @@ async function downloadGeneratedAudio(job, destination) {
 }
 
 async function analyseRenderedMusic(file) {
+  const full = await analyseAudioFile(file);
+  if (full) {
+    return {
+      ...full,
+      bpm: full.tempo?.bpm || null,
+      rhythm: summarizeBeatGrid(full.beat_times || []),
+      analyzer: 'librosa',
+      version: 2,
+    };
+  }
   const run = async (mode) => {
     try {
       const { stdout, stderr } = await execFile('aubio', [mode, '-i', file], { timeout: 30000, maxBuffer: 2 * 1024 * 1024 });
