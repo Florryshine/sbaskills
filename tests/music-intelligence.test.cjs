@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseTimeEvents, summarizeBeatGrid } = require('../lib/music-intelligence/analysis.cjs');
+const { parseDetectedBpm, parseTimeEvents, summarizeBeatGrid } = require('../lib/music-intelligence/analysis.cjs');
 
 test('parses, sorts and deduplicates Aubio event timestamps', () => {
   assert.deepEqual(parseTimeEvents('0.000000\n0.500000\n0.505000\n1.000000\nnoise\n'), [0, 0.5, 1]);
@@ -28,4 +28,10 @@ test('reports lower confidence for inconsistent beat intervals', () => {
   const result = summarizeBeatGrid([0, 0.5, 1.02, 1.5, 2.1]);
   assert.ok(result.confidence < 1);
   assert.ok(result.confidence >= 0);
+});
+
+test('parses plausible BPM values and rejects implausible analyser output', () => {
+  assert.equal(parseDetectedBpm('BPM: 124.500000'), 124.5);
+  assert.equal(parseDetectedBpm('no tempo detected'), null);
+  assert.equal(parseDetectedBpm('BPM: 12.0'), null);
 });
