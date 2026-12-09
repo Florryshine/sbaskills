@@ -26,6 +26,13 @@ on:
       - 'music-analysis/**'
       - 'tests/music-intelligence.test.cjs'
       - 'tests/music-timeline-verification.test.cjs'
+      - 'tests/music-reactivity.test.cjs'
+      - 'local-video-renderer/cartoon-worker.js'
+      - 'local-video-renderer/motion-graphics-worker.js'
+      - 'local-video-renderer/stickman-worker.js'
+      - 'stickman-engine/src/render/**'
+      - 'cartoon/engine/**'
+      - 'remotion/motion/**'
       - '.github/workflows/music-worker.yml'
   repository_dispatch:
     types: [music-render-job]
