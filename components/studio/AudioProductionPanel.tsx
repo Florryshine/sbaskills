@@ -83,14 +83,14 @@ function TrackAnalysis({ stem }: { stem: Stem }) {
         <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700">{stem.role} analysis</h4>
         <span className="text-[10px] text-slate-400">{analysis.analyzer || 'unknown analyzer'} · v{analysis.version ?? 1}</span>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Detected BPM</p><p className="text-lg font-bold text-slate-800">{bpm ? Math.round(bpm * 10) / 10 : '—'}</p><Confidence value={beatConfidence} /></div>
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Key candidate</p><p className="text-lg font-bold text-slate-800">{analysis.key?.tonic ? `${analysis.key.tonic} ${analysis.key.mode || ''}` : '—'}</p><Confidence value={analysis.key?.confidence} /></div>
         <div className="rounded-lg bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Beat events</p><p className="text-lg font-bold text-slate-800">{analysis.beat_times?.length ?? 0}</p></div>
-        <div className="rounded-lg bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Sections</p><p className="text-lg font-bold text-slate-800">{analysis.sections?.length ?? 0}</p></div>
+        <div className="rounded-lg bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Onsets</p><p className="text-lg font-bold text-slate-800">{analysis.onset_times?.length ?? 0}</p></div><div className="rounded-lg bg-slate-50 p-2"><p className="text-[10px] text-slate-500">Sections</p><p className="text-lg font-bold text-slate-800">{analysis.sections?.length ?? 0}</p></div>
       </div>
       <div>
-        <div className="mb-1 flex items-center justify-between"><p className="text-[11px] font-semibold text-slate-600">Energy envelope</p><Confidence value={analysis.tempo?.confidence} /></div>
+        <div className="mb-1 flex items-center justify-between"><p className="text-[11px] font-semibold text-slate-600">Energy envelope</p><span className="text-[10px] text-slate-400">RMS level over time</span></div>
         <EnergyChart points={analysis.energy_envelope} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -101,7 +101,7 @@ function TrackAnalysis({ stem }: { stem: Stem }) {
           {analysis.chord_candidates?.length ? <div className="flex flex-wrap gap-1">{analysis.chord_candidates.slice(0, 10).map((chord, index) => <span key={index} className="rounded bg-amber-50 px-2 py-1 text-[10px] text-amber-900">{chord.chord} · {Math.round(chord.start_sec)}s</span>)}</div> : <p className="text-xs text-slate-400">No chord candidates available.</p>}
         </div>
       </div>
-      <div><p className="mb-1 text-[11px] font-semibold text-slate-600">Beat grid preview</p>
+      <p className="text-[10px] text-slate-500">Downbeat hypothesis: {analysis.downbeats?.meter_assumption || "—"} · <Confidence value={analysis.downbeats?.confidence} /></p>\n      <div><p className="mb-1 text-[11px] font-semibold text-slate-600">Beat grid preview</p>
         {analysis.beat_times?.length ? <div className="flex h-8 items-end gap-[2px] overflow-hidden rounded bg-slate-50 px-2 py-1">{analysis.beat_times.slice(0, 100).map((time, index) => <span key={index} title={`${time.toFixed(2)}s`} className="min-w-[2px] flex-1 rounded-t bg-blue-500" style={{ height: index % 4 === 0 ? '100%' : '55%' }} />)}</div> : <p className="text-xs text-slate-400">No beat timestamps detected.</p>}
       </div>
     </div>
