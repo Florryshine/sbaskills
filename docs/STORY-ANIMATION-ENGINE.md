@@ -73,3 +73,22 @@ Adapted Stick Figure and Zach-style 3D source modules retain the upstream MIT li
 ### Production readiness
 
 The eight visual renderers are animated preview implementations. They are not yet complete topic-to-MP4 production adapters. Production readiness remains false until topic-to-script/scene planning, narration, audio synchronisation, render/export and failure handling are implemented and independently tested for each compatible engine target. Keep generation disabled until then.
+
+
+## Stage 3 — Mixed Visual Studio
+
+Route: `/admin/mixed-visual-studio`.
+
+The orchestration contract lives in `lib/mixed-visual-studio/orchestrator.mjs`. It accepts an ordered segment manifest and validates:
+- at least two distinct supported engines are used;
+- segment IDs are unique and narration, titles and durations are valid;
+- optional templates exist and are compatible with the selected engine;
+- the existing SBA Whiteboard is never an eligible engine.
+
+Each planned segment receives a stable engine adapter ID, optional visual adapter ID, order, duration and explicit pending status. The result is a deterministic hand-off manifest for the future topic-to-scene planner and render coordinator.
+
+### Current boundary
+
+Stage 3 currently validates and emits the orchestration manifest; it does not combine engine output into a finished MP4. Story Motion, Stick Figure and Zach-style 3D still require complete independent production pipelines. Template previews are also not production adapters. The Mixed Visual Studio therefore labels its output as plan-only and non-renderable rather than presenting a false production-ready control.
+
+The admin workspace is an integration surface for testing the contract with a generated segment manifest. It is not intended as a student-facing manual scene assembly workflow. The eventual user experience remains topic-to-finished-video, with scene planning and engine routing performed automatically.
