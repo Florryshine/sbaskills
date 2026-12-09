@@ -248,7 +248,7 @@ async function analyseRenderedMusic(file) {
   const run = async (mode) => {
     try {
       const { stdout, stderr } = await execFile('aubio', [mode, '-i', file], { timeout: 30000, maxBuffer: 2 * 1024 * 1024 });
-      return `${stdout}\\n${stderr}`;
+      return `${stdout}\n${stderr}`;
     } catch (error) {
       console.warn(`[music-worker] ${mode} analysis unavailable:`, error.message);
       return '';
