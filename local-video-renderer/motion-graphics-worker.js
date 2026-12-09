@@ -44,6 +44,8 @@ const { renderMusicBed } = await import('../lib/motion/audio/music.js');
 const { buildSfxKit } = await import('../lib/motion/audio/sfx.js');
 const { synthesizeLine, getAudioMimeType, getAudioExtension } = await import('../lib/podcastTTS.js');
 const { normalizeAudio } = await import('../lib/whiteboard/audio.js');
+const { analyseAudioFile } = await import('../lib/music-intelligence/analysis.cjs');
+const { buildMusicReactiveEvents } = await import('../lib/music-intelligence/reactivity.cjs');
 
 function log(...args) { console.log('[motion-worker]', ...args); }
 
@@ -385,6 +387,15 @@ async function narrateScenes(job, project, spec) {
       narrationWindows,
       seed: spec.seed || 7,
     });
+    try {
+      const analysisPath = path.join(workDir, `${project.id}-music-analysis.wav`);
+      await writeFile(analysisPath, music.wav);
+      const analysis = await analyseAudioFile(analysisPath);
+      await rm(analysisPath, { force: true }).catch(() => {});
+      if (analysis) audioMeta.musicReactivity = buildMusicReactiveEvents(analysis, { durationSeconds: music.durationSeconds, fps: 30 });
+    } catch (error) {
+      log('music-reactive analysis unavailable; continuing without visual sync:', error.message);
+    }
     const musicPath = `music/${project.id}/bed.wav`;
     const musicUrl = await uploadAsset(music.wav, musicPath, 'audio/wav');
     audioMeta.music = { url: musicUrl, storagePath: musicPath, durationSeconds: music.durationSeconds, style: spec.musicPlan?.style, tempo: spec.musicPlan?.tempo };
@@ -441,6 +452,7 @@ async function renderVideo(job, project, spec) {
       title: spec.title,
       seed: spec.seed,
     },
+    musicReactivity: project.audio_meta?.musicReactivity || null,
     audio: {
       musicUrl: project.audio_meta?.music?.url || null,
       musicVolume: 0.9,
