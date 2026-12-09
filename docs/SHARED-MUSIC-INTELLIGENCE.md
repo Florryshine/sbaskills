@@ -64,6 +64,13 @@ Never fabricate analysis values. Missing analyser output must be represented as 
 - No paid API, new renderer, queue, storage bucket or database migration. Music remains the source of detected events; authored scene timing remains authoritative.
 - Current visual reactions are intentionally restrained and generic. Engine-specific beat choreography (e.g. character actions, kinetic typography emphasis or scene transition timing) remains a later refinement, not silently inferred in this stage.
 
+### Stage 6 — beat-aligned kinetic word emphasis (implemented; validation pending)
+- Motion Graphics' existing word-by-word narration captions now compare each authored word start against measured beat/downbeat events.
+- When a word begins within 120 ms of a detected beat, its existing active-word highlight receives a brief, bounded scale/glow accent; downbeats receive a slightly stronger accent than ordinary beats.
+- Narration word timing, caption order, audio, scene boundaries and authored transitions remain unchanged. This is a visual accent only; no words are moved to a beat and no beat is inferred when analysis is missing.
+- The matcher ignores section markers and malformed timestamps, chooses the nearest eligible beat and returns no match outside tolerance.
+- Adds focused tests for nearest-beat matching, downbeat priority, malformed input, tolerance and missing analysis. The existing Motion Graphics composition receives the same Stage 5 event contract; no new renderer or dependency.
+
 ## Safety and release gates
 - Preserve existing music creation, editing, saving, publishing and export behavior.
 - No production migrations or worker deployment without explicit review.
