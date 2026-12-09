@@ -125,11 +125,30 @@ def analyse(path: Path) -> dict:
     for point in energy:
         point["normalized"] = round(float(point["rms"] / max_rms), 4) if max_rms > 1e-9 else 0.0
 
-    # Detect coarse structural changes from spectral novelty and energy change.
-    novelty = librosa.onset.onset_strength(y=audio, sr=sr, hop_length=hop)
-    smooth = np.convolve(novelty, np.ones(9, dtype=np.float32) / 9, mode="same") if len(novelty) >= 9 else novelty
-    peaks, _ = find_peaks(smooth, distance=max(1, int(8 * sr / hop)), prominence=max(0.05, float(np.std(smooth) * 0.6)))
-    boundaries = [0.0] + [float(librosa.frames_to_time(p, sr=sr, hop_length=hop)) for p in peaks if 2.0 < librosa.frames_to_time(p, sr=sr, hop_length=hop) < duration - 2.0]
+    # Compare adjacent multi-second chroma/energy windows to find coarse
+    # structural changes; this is deliberately not semantic verse/chorus labelling.
+    feature_energy = rms / max(float(np.max(rms)), 1e-9)
+    structure = np.vstack([chroma, feature_energy.reshape(1, -1)])
+    cumulative = np.pad(np.cumsum(structure, axis=1), ((0, 0), (1, 0)))
+    window_frames = max(2, int(round(4.0 * sr / hop)))
+    step_frames = max(1, int(round(2.0 * sr / hop)))
+    novelty = np.zeros(structure.shape[1], dtype=np.float32)
+    for frame in range(window_frames, structure.shape[1] - window_frames, step_frames):
+        left = (cumulative[:, frame] - cumulative[:, frame - window_frames]) / window_frames
+        right = (cumulative[:, frame + window_frames] - cumulative[:, frame]) / window_frames
+        denom = float(np.linalg.norm(left) * np.linalg.norm(right))
+        novelty[frame] = 1.0 - float(np.dot(left, right) / denom) if denom > 1e-9 else 0.0
+    smooth = np.convolve(novelty, np.ones(5, dtype=np.float32) / 5, mode="same") if len(novelty) >= 5 else novelty
+    peaks, _ = find_peaks(
+        smooth,
+        distance=max(1, int(8 * sr / hop)),
+        prominence=max(0.025, float(np.std(smooth) * 0.5)),
+    )
+    boundaries = [0.0] + [
+        float(librosa.frames_to_time(p, sr=sr, hop_length=hop))
+        for p in peaks
+        if 2.0 < librosa.frames_to_time(p, sr=sr, hop_length=hop) < duration - 2.0
+    ]
     boundaries = sorted(set(round(x, 2) for x in boundaries))[:MAX_SECTIONS]
     sections = []
     for idx, start in enumerate(boundaries):
