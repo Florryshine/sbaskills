@@ -25,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'push' && format('music-worker-validation-{0}', github.run_id) || 'music-render-queue-v3' }}
+  group: ${{ github.event_name == 'pull_request' && format('music-worker-validation-pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && format('music-worker-validation-{0}', github.run_id) || 'music-render-queue-v3' }}
   cancel-in-progress: false
 
 jobs:
@@ -49,7 +49,7 @@ jobs:
           bun build lib/studio/background-entry.ts --target=browser --format=iife --outdir=/tmp/sba-music-bundle-check
 
   render:
-    if: github.event_name != 'push'
+    if: github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch'
     name: Claim and render a queued learning song
     runs-on: ubuntu-latest
     timeout-minutes: 30
