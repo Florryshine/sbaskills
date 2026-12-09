@@ -214,8 +214,9 @@ export default function AudioProductionPanel({ contentAssetId, title, topic }: {
       setError('Auto-align needs reliable beat and vocal timestamps from both tracks.');
       return;
     }
-    const correction = Math.round((beatStart - vocalStart) * 1000);
-    const next = Math.max(-30000, Math.min(30000, Number(offset || 0) + correction));
+    // Worker analysis is measured on downloaded source audio before FFmpeg applies this offset.
+    const proposedOffset = Math.round((beatStart - vocalStart) * 1000);
+    const next = Math.max(-30000, Math.min(30000, proposedOffset));
     setOffset(String(next));
     setError('');
   };
