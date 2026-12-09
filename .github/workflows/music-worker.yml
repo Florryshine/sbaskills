@@ -76,6 +76,8 @@ jobs:
           node --check local-video-renderer/stickman-worker.js
           node --test tests/music-intelligence.test.cjs tests/music-timeline-verification.test.cjs tests/music-reactivity.test.cjs
           bun build lib/studio/background-entry.ts --target=browser --format=iife --outdir=/tmp/sba-music-bundle-check
+          bun build remotion/index.js --target=bun --outdir=/tmp/sba-remotion-bundle-check
+          bun build stickman-engine/src/render/index.tsx --target=bun --outdir=/tmp/sba-stickman-bundle-check
 
   render:
     if: github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch'
