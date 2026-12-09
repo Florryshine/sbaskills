@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Player } from '@remotion/player';
 import { TemplateStudioVideo } from '@/remotion/template-studio/TemplateStudioVideo';
-import { TEMPLATE_CATALOG, getTemplateById } from '@/lib/template-studio/catalog.mjs';
+import { TEMPLATE_CATALOG, getTemplateById, getTemplateVisualAdapter, getTemplateEngineAdapter } from '@/lib/template-studio/catalog.mjs';
 
 const themes = {
   kurzgesagt:['#10172F','#F5F5FF','#45D9CB','#F6B84B'],
@@ -36,6 +36,8 @@ export default function TemplateStudio() {
   const [topic,setTopic] = useState('How the human heart works');
   const [selectedId,setSelectedId] = useState('kurzgesagt');
   const selected = useMemo(()=>getTemplateById(selectedId),[selectedId]);
+  const visualAdapter = useMemo(()=>getTemplateVisualAdapter(selectedId),[selectedId]);
+  const engineAdapter = useMemo(()=>getTemplateEngineAdapter(selectedId),[selectedId]);
   return <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
     <header className="rounded-3xl bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 p-6 text-white sm:p-8">
       <p className="text-xs font-black uppercase tracking-[.25em] text-yellow-300">SBA CREATIVE SYSTEM</p>
@@ -45,7 +47,7 @@ export default function TemplateStudio() {
       <input id="template-topic" value={topic} onChange={e=>setTopic(e.target.value)} maxLength={140} placeholder="Enter a topic..." className="mt-2 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-base text-white outline-none placeholder:text-blue-200 focus:border-yellow-300 sm:max-w-2xl"/>
     </header>
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,.75fr)]">
-      <div><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black text-slate-900">Choose a visual template</h2><span className="text-xs font-semibold text-slate-500">8 animated styles · live preview gallery</span></div>
+      <div><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black text-slate-900">Choose a visual template</h2><span className="text-xs font-semibold text-slate-500">8 animated visual templates · live preview gallery</span></div>
         <div className="grid gap-4 sm:grid-cols-2">{TEMPLATE_CATALOG.map(item=><button key={item.id} type="button" onClick={()=>setSelectedId(item.id)} aria-pressed={selectedId===item.id} className={`rounded-2xl border-2 p-2 text-left transition hover:-translate-y-0.5 hover:shadow-lg ${selectedId===item.id?'border-blue-600 bg-blue-50 shadow-md':'border-slate-200 bg-white'}`}>
           <Artwork template={item} topic={topic}/><div className="px-2 pb-2 pt-3"><div className="flex items-center justify-between gap-2"><span className="font-extrabold text-slate-900">{item.name}</span><span className="rounded-full bg-amber-100 px-2 py-1 text-[9px] font-black uppercase text-amber-800">Preview</span></div><p className="mt-1 text-xs leading-5 text-slate-600">{item.description}</p><p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Best for: {item.bestFor}</p></div>
         </button>)}</div>
@@ -53,8 +55,8 @@ export default function TemplateStudio() {
       <aside className="h-fit space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm xl:sticky xl:top-5">
         <div><p className="text-xs font-black uppercase tracking-[.2em] text-blue-700">Selected template</p><h2 className="mt-1 text-2xl font-black text-slate-950">{selected.name}</h2><p className="mt-1 text-xs font-semibold text-slate-500">{selected.family}</p></div>
         <div className="overflow-hidden rounded-xl bg-slate-950"><Player component={TemplateStudioVideo} inputProps={{topic,template:selected.id}} durationInFrames={240} fps={30} compositionWidth={1920} compositionHeight={1080} controls loop style={{width:'100%',aspectRatio:'16/9'}}/></div><p className="text-sm leading-6 text-slate-600">{selected.description}</p>
-        <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-bold text-slate-700">Compatible engine targets</p><p className="mt-1 text-xs text-slate-500">{selected.engineTargets.join(' · ')}</p></div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3"><p className="text-xs font-extrabold text-amber-900">Animated visual preview available · Production generation pending</p><p className="mt-1 text-xs leading-5 text-amber-800">The selected visual renderer is implemented and previewable. Topic-to-script generation, scene planning, narration, audio sync and final MP4 export are still being connected. Generation stays disabled until that complete path passes tests.</p></div>
+        <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-bold text-slate-700">Intended production engine</p><p className="mt-1 text-sm font-extrabold text-slate-900">{engineAdapter.label}</p><p className="mt-1 text-xs text-slate-500">Adapter: {visualAdapter.id} · {visualAdapter.mode} preview</p><p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-amber-700">Engine integration pending</p></div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3"><p className="text-xs font-extrabold text-amber-900">Animated visual preview available · Production generation pending</p><p className="mt-1 text-xs leading-5 text-amber-800">This template has an animated visual preview adapter. Its production adapter is mapped to {engineAdapter.label}, but is not connected to that engine's scene generator yet. Topic-to-script, scene planning, narration, audio sync, final MP4 export and job recovery must pass before generation is enabled.</p></div>
         <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-4 py-3 text-sm font-extrabold text-slate-500">Production generation not enabled yet</button>
       </aside>
     </section>
