@@ -5,10 +5,12 @@
 2. **Stick Figure 2D** — adapted Canvas 2D rig, procedural environments, shot choreography, transitions and caption timing from the MIT-licensed Florryshine fork of `claude-animation-skills`.
 3. **Zach-style 3D** — adapted procedural 3D human rig, materials, procedural textures, pose controls and two-bone inverse kinematics from the same MIT-licensed fork. The preview scene is an original educational solar-system explainer, not the upstream weapons demonstration.
 
-## Route
-`/admin/story-animation`
+## Independent admin destinations
+- Story Motion 2D: `/admin/story-motion`
+- Stick Figure 2D: `/admin/stick-figure`
+- Zach-style 3D: `/admin/zach-3d`
 
-Choose an engine from the tabs above the preview. Existing SBA engines are not replaced or modified.
+Each engine has its own page and preview surface. The old combined `/admin/story-animation` route redirects to Story Motion 2D. Existing SBA engines, including the established Whiteboard Animation Studio, are not replaced or modified.
 
 ## Stick Figure 2D
 - Original source modules are served from `public/story-animation/stick-figure/`.
