@@ -54,11 +54,8 @@ test('plan explicitly records production readiness and never routes through Whit
   assert.equal(MIXED_VISUAL_ENGINES.whiteboard, undefined);
 });
 
-test('Mixed Visual Studio is independently routed in the admin sidebar', () => {
-  const { existsSync, readFileSync } = require('node:fs');
-  const { fileURLToPath } = require('node:url');
-  const { dirname, resolve } = require('node:path');
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  assert.equal(existsSync(resolve(root, 'app/admin/mixed-visual-studio/page.js')), true);
-  assert.match(readFileSync(resolve(root, 'components/AdminSidebar.js'), 'utf8'), /\/admin\/mixed-visual-studio/);
+test('Mixed Visual Studio is independently routed in the admin sidebar', async () => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  assert.equal(existsSync(new URL('../app/admin/mixed-visual-studio/page.js', import.meta.url)), true);
+  assert.match(readFileSync(new URL('../components/AdminSidebar.js', import.meta.url), 'utf8'), /\/admin\/mixed-visual-studio/);
 });
