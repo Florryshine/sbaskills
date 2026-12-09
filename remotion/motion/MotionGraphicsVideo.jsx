@@ -27,6 +27,7 @@ import { CameraMove } from './camera.js';
 import { SceneLayout } from './layouts.jsx';
 import { SubtitleTrack, BrandTag, ProgressBar } from './Subtitles.jsx';
 import { enterStyle, exitStyle, TransitionOverlay, transitionOverlap } from './transitions.js';
+import { MusicReactiveOverlay } from '../../stickman-engine/src/render/MusicReactiveOverlay';
 
 registerMotionFonts();
 
@@ -73,6 +74,7 @@ export const MotionGraphicsVideo = ({
   orientation = '9:16',
   subtitles = true,
   brandLine = 'Shiney Brain Academy',
+  musicReactivity = null,
 }) => {
   const { fps } = useVideoConfig();
   const frame = useCurrentFrame();
@@ -174,6 +176,7 @@ export const MotionGraphicsVideo = ({
           activeColor={theme.palette.accent}
           fontFamily={theme.type.bodyFamily}
           fontSize={38}
+          musicReactivity={musicReactivity}
         />
       ) : null}
       {audio.musicUrl ? <Audio src={resolveAudioSrc(audio.musicUrl)} volume={audio.musicVolume ?? 0.9} /> : null}
@@ -181,6 +184,7 @@ export const MotionGraphicsVideo = ({
       <ProgressBar color={theme.palette.accent} progress={frame / (totalDurationSeconds(spec) * fps)} />
       <BrandTag text={brandLine} color={theme.palette.ink} accent={theme.palette.accent} fontFamily={theme.type.bodyFamily} />
       <GrainOverlay opacity={theme.light.grain || 0.08} />
+      <MusicReactiveOverlay data={musicReactivity} accent={theme.palette.accent} />
     </AbsoluteFill>
   );
 };

@@ -5,8 +5,9 @@
 import React from 'react';
 import { useCurrentFrame, useVideoConfig } from 'remotion';
 import { ease } from './easing.js';
+import { matchWordToBeat } from '../../lib/music-intelligence/word-emphasis.cjs';
 
-export function SubtitleTrack({ words, sceneStartFrame, color, accent, fontFamily, fontSize = 40, activeColor }) {
+export function SubtitleTrack({ words, sceneStartFrame, color, accent, fontFamily, fontSize = 40, activeColor, musicReactivity }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   if (!words?.length) return null;
@@ -36,13 +37,23 @@ export function SubtitleTrack({ words, sceneStartFrame, color, accent, fontFamil
         const appeared = localSeconds >= w.start;
         const p = appeared ? ease('quintOut', (localSeconds - w.start) / 0.16) : 0;
         const isActive = i === activeLocal;
+        const beat = musicReactivity?.events?.length
+          ? matchWordToBeat(w.start, musicReactivity.events)
+          : null;
+        const beatAge = Math.max(0, localSeconds - w.start);
+        const beatPulse = isActive && beat?.matched && beatAge <= 0.22
+          ? beat.strength * (1 - beatAge / 0.22)
+          : 0;
+        const scale = isActive ? 1.1 + beatPulse * (beat.type === 'downbeat' ? 0.12 : 0.06) : 1;
         return (
           <span key={i} style={{
             color: isActive ? (activeColor || accent) : color,
             opacity: isActive ? 1 : appeared ? 0.78 : 0.28,
-            transform: `translateY(${(1 - p) * 8}px) scale(${isActive ? 1.1 : 1})`,
+            transform: `translateY(${(1 - p) * 8}px) scale(${scale})`,
             display: 'inline-block',
-            textShadow: '0 2px 14px rgba(0,0,0,0.45)',
+            textShadow: beatPulse > 0.02
+              ? `0 2px ${14 + beatPulse * 14}px rgba(0,0,0,0.55), 0 0 ${8 + beatPulse * 12}px ${accent}`
+              : '0 2px 14px rgba(0,0,0,0.45)',
           }}>{w.word}</span>
         );
       })}

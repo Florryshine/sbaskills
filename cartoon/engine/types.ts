@@ -213,7 +213,13 @@ export interface SceneNarration {
   words: WordTiming[];
 }
 
+export interface CartoonMusicReactivity {
+  events?: Array<{ type: string; frame: number; strength?: number; label?: string }>;
+  energy?: Array<{ frame: number; value: number }>;
+}
+
 export interface CartoonProjectProps {
+  musicReactivity?: CartoonMusicReactivity | null;
   spec: Storyboard;
   narration: Record<string, { audioUrl: string; durationSeconds: number; words: WordTiming[] }>;
   orientation: Orientation;

@@ -8,6 +8,7 @@ import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from 'remo
 import { Timeline, Emotion } from '../rig/character';
 import { Stickman, Prop, Environment, OverlayArrows, FormulaCard, TitleCard, Captions, Wipe } from './parts';
 import { visemeAtFrame } from './visemes';
+import { MusicReactiveOverlay } from './MusicReactiveOverlay';
 
 const SPEAKER_COLORS: Record<string, string> = {
   narr: '#8fa4b5',
@@ -48,7 +49,8 @@ export const StickmanComposition: React.FC<{
    * the bundler's static public dir. The CLI render omits it and uses
    * staticFile(). */
   audioUrls?: Record<string, string>;
-}> = ({ timeline, audioUrls, imagePresenter }) => {
+  musicReactivity?: { events?: Array<{ type: string; frame: number; strength?: number; label?: string }>; energy?: Array<{ frame: number; value: number }> } | null;
+}> = ({ timeline, audioUrls, imagePresenter, musicReactivity }) => {
   const frame = useCurrentFrame();
   const { width: W, height: H } = timeline;
   const cam = timeline.camera[Math.min(frame, timeline.camera.length - 1)] ?? { cx: 0, cy: -160, scale: 1.8, rot: 0 };
@@ -139,6 +141,7 @@ export const StickmanComposition: React.FC<{
           <Audio src={audioUrl(a.file, audioUrls)} />
         </Sequence>
       ))}
+      <MusicReactiveOverlay data={musicReactivity} accent="#F4C542" />
     </AbsoluteFill>
   );
 };

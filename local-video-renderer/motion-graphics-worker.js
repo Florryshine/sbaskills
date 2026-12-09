@@ -13,6 +13,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 import { extractChapterSource, buildChapterEvidenceInstructions } from '../lib/literature/chapter-content.js';
 
@@ -26,6 +27,7 @@ const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
+const require = createRequire(import.meta.url);
 const REPO_ROOT = process.cwd();
 const WORKER_ID = `${hostname()}-motion-${process.pid}-${randomUUID().slice(0, 8)}`;
 const POLL_MS = Math.max(3000, Number(process.env.MOTION_WORKER_POLL_MS || 12000));
@@ -44,6 +46,8 @@ const { renderMusicBed } = await import('../lib/motion/audio/music.js');
 const { buildSfxKit } = await import('../lib/motion/audio/sfx.js');
 const { synthesizeLine, getAudioMimeType, getAudioExtension } = await import('../lib/podcastTTS.js');
 const { normalizeAudio } = await import('../lib/whiteboard/audio.js');
+const { analyseAudioFile } = require('../lib/music-intelligence/analysis.cjs');
+const { buildMusicReactiveEvents } = require('../lib/music-intelligence/reactivity.cjs');
 
 function log(...args) { console.log('[motion-worker]', ...args); }
 
@@ -385,6 +389,15 @@ async function narrateScenes(job, project, spec) {
       narrationWindows,
       seed: spec.seed || 7,
     });
+    try {
+      const analysisPath = path.join(workDir, `${project.id}-music-analysis.wav`);
+      await writeFile(analysisPath, music.wav);
+      const analysis = await analyseAudioFile(analysisPath);
+      await rm(analysisPath, { force: true }).catch(() => {});
+      if (analysis) audioMeta.musicReactivity = buildMusicReactiveEvents(analysis, { durationSeconds: music.durationSeconds, fps: 30 });
+    } catch (error) {
+      log('music-reactive analysis unavailable; continuing without visual sync:', error.message);
+    }
     const musicPath = `music/${project.id}/bed.wav`;
     const musicUrl = await uploadAsset(music.wav, musicPath, 'audio/wav');
     audioMeta.music = { url: musicUrl, storagePath: musicPath, durationSeconds: music.durationSeconds, style: spec.musicPlan?.style, tempo: spec.musicPlan?.tempo };
@@ -441,6 +454,7 @@ async function renderVideo(job, project, spec) {
       title: spec.title,
       seed: spec.seed,
     },
+    musicReactivity: project.audio_meta?.musicReactivity || null,
     audio: {
       musicUrl: project.audio_meta?.music?.url || null,
       musicVolume: 0.9,

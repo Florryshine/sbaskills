@@ -25,6 +25,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: music-analysis/requirements.txt
+
+      - name: Install local music analysis dependencies
+        run: python -m pip install -r music-analysis/requirements.txt
+
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest

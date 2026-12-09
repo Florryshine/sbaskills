@@ -34,6 +34,7 @@ import {
 import StagePlayer from '@/components/studio/StagePlayer';
 import LyricsEditor from '@/components/studio/LyricsEditor';
 import SelfTestPanel from '@/components/studio/SelfTestPanel';
+import AudioProductionPanel from '@/components/studio/AudioProductionPanel';
 import { createBrowserClient } from '@/lib/supabase';
 import {
   DEFAULT_SETTINGS, type AspectId, type BackgroundId, type GenreId, type MoodId,
@@ -122,7 +123,7 @@ export default function StudioPage() {
   const [publishing, setPublishing] = useState(false);
   const [publishMsg, setPublishMsg] = useState('');
   const [mp4Ready, setMp4Ready] = useState(false);
-  const [backgroundJobs, setBackgroundJobs] = useState<Array<{ id: string; title: string; status: string; stage: string; stage_message: string | null; progress: number; video_url: string | null; audio_url: string | null; error_message: string | null; created_at: string }>>([]);
+  const [backgroundJobs, setBackgroundJobs] = useState<Array<{ id: string; title: string; status: string; stage: string; stage_message: string | null; progress: number; video_url: string | null; audio_url: string | null; error_message: string | null; created_at: string; timeline_verification?: { status: string; beat_drift: { median_ms: number | null; residual_p95_ms: number | null; matched_beats: number; expected_beats: number }; lyric_timing: { coverage: number; matched_words: number; total_words: number }; alignment: { auto_correction_eligible: boolean; suggested_visual_offset_ms: number | null } } | null }>>([]);
   const [queueBusy, setQueueBusy] = useState(false);
 
   const audioUrlRef = useRef<string | null>(null);
@@ -861,6 +862,14 @@ export default function StudioPage() {
                         {job.status !== 'completed' && job.status !== 'failed' && <Progress value={job.progress} className="mt-2 h-1.5" />}
                         <p className="mt-1 text-[11px] text-[#7188A4]">{job.stage_message || job.stage} · {job.progress}%</p>
                         {job.status === 'completed' && job.video_url && <a className="mt-1 inline-block text-xs font-semibold text-[#0B5BC1] underline" href={job.video_url} target="_blank" rel="noreferrer">Open rendered video</a>}
+                        {job.status === 'completed' && job.timeline_verification && (
+                          <div className="mt-2 rounded-md border border-[#D8E6F5] bg-[#F7FAFE] p-2 text-[11px] text-[#526B89]">
+                            <p className="font-semibold text-[#17365D]">Audio / lyric timing check · {job.timeline_verification.status === 'verified' ? 'Verified' : 'Insufficient beat data'}</p>
+                            <p>Median beat offset: {job.timeline_verification.beat_drift.median_ms == null ? 'Unavailable' : `${job.timeline_verification.beat_drift.median_ms > 0 ? '+' : ''}${job.timeline_verification.beat_drift.median_ms} ms`} · residual p95 {job.timeline_verification.beat_drift.residual_p95_ms == null ? '—' : `${job.timeline_verification.beat_drift.residual_p95_ms} ms`} · matched {job.timeline_verification.beat_drift.matched_beats}/{job.timeline_verification.beat_drift.expected_beats}</p>
+                            <p>Lyric onset proxy: {Math.round(job.timeline_verification.lyric_timing.coverage * 100)}% ({job.timeline_verification.lyric_timing.matched_words}/{job.timeline_verification.lyric_timing.total_words} words)</p>
+                            {job.timeline_verification.alignment.auto_correction_eligible && <p className="font-medium text-[#0B5BC1]">Suggested visual offset: {job.timeline_verification.alignment.suggested_visual_offset_ms} ms (not applied)</p>}
+                          </div>
+                        )}
                         {job.status === 'failed' && (
                           <div className="mt-1 flex items-start justify-between gap-2">
                             <p className="text-[11px] text-red-600">{job.error_message || 'Render failed'}</p>
@@ -916,6 +925,7 @@ export default function StudioPage() {
                 </div>
               )}
             </div>
+            <AudioProductionPanel contentAssetId={currentScriptId} title={rawSpec?.title || topic} topic={topic} />
           </section>
 
           {/* ============ RIGHT: lyrics & notes ============ */}

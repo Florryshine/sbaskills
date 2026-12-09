@@ -14,7 +14,7 @@ export async function GET() {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('music_render_jobs')
-    .select('id,title,topic,status,stage,stage_message,progress,attempt_count,max_attempts,audio_url,video_url,error_message,created_at,updated_at,completed_at,content_asset_id,generation_mode,worker_pool,generated_audio_url,generation_metadata,audio_stems,audio_exports,audio_mastering_metadata')
+    .select('id,title,topic,status,stage,stage_message,progress,attempt_count,max_attempts,audio_url,video_url,error_message,created_at,updated_at,completed_at,content_asset_id,generation_mode,worker_pool,generated_audio_url,generated_audio_storage_path,audio_storage_path,generation_metadata,audio_stems,audio_exports,audio_mastering_metadata,payload')
     .order('created_at', { ascending: false })
     .limit(50);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -26,7 +26,13 @@ export async function GET() {
     (worker.info as Record<string, unknown> | null)?.pool === 'gpu_music'
   );
   return NextResponse.json({
-    jobs: data ?? [],
+    jobs: (data ?? []).map((job) => ({
+      ...job,
+      timeline_verification: isRecord(job.payload) && isRecord(job.payload.timeline_verification)
+        ? job.payload.timeline_verification
+        : null,
+      payload: undefined,
+    })),
     capabilities: { neuralEnabled: neuralEnabledByConfig && gpuWorkerOnline, gpuWorkerOnline },
   });
 }

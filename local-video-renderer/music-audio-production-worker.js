@@ -9,6 +9,7 @@ const { mkdtemp, readFile, rm, writeFile } = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const { parseDetectedBpm, parseTimeEvents, summarizeBeatGrid, analyseAudioFile } = require('../lib/music-intelligence/analysis.cjs');
 
 const execFile = promisify(execFileCb);
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -74,16 +75,6 @@ function buildTrackFilters(settings = {}, targetBpm = null, detectedBpm = null) 
   return filters;
 }
 
-function parseDetectedBpm(output) {
-  const lines = String(output || '').split(/\r?\n/);
-  for (const line of lines) {
-    const match = line.match(/^\s*(?:BPM\s*[:=]\s*)?(\d{2,3}(?:\.\d+)?)\s*$/i);
-    const bpm = match ? Number(match[1]) : NaN;
-    if (Number.isFinite(bpm) && bpm >= 40 && bpm <= 240) return bpm;
-  }
-  return null;
-}
-
 async function detectBpm(file) {
   try {
     const { stdout, stderr } = await execFile('aubio', ['tempo', '-i', file], { timeout: 30000, maxBuffer: 1024 * 1024 });
@@ -92,6 +83,40 @@ async function detectBpm(file) {
     console.warn('[music-audio-worker] BPM detection unavailable:', error.message);
     return null;
   }
+}
+
+async function detectTimeEvents(file, mode) {
+  try {
+    const { stdout, stderr } = await execFile('aubio', [mode, '-i', file], {
+      timeout: 30000, maxBuffer: 2 * 1024 * 1024,
+    });
+    return parseTimeEvents(`${stdout}\n${stderr}`);
+  } catch (error) {
+    console.warn(`[music-audio-worker] ${mode} analysis unavailable:`, error.message);
+    return [];
+  }
+}
+
+async function analyseMusicTrack(file, settings = {}) {
+  if (settings.analyze_music === false) return null;
+  const [full, aubioBpm, aubioBeats, aubioOnsets] = await Promise.all([
+    analyseAudioFile(file),
+    settings.bpm ? Promise.resolve(Number(settings.bpm)) : detectBpm(file),
+    detectTimeEvents(file, 'beat'),
+    detectTimeEvents(file, 'onset'),
+  ]);
+  const beatTimes = full?.beat_times?.length ? full.beat_times : aubioBeats;
+  const onsetTimes = full?.onset_times?.length ? full.onset_times : aubioOnsets;
+  const measuredBpm = full?.tempo?.bpm || aubioBpm;
+  return {
+    ...(full || {}),
+    bpm: Number.isFinite(measuredBpm) && measuredBpm >= 40 && measuredBpm <= 240 ? measuredBpm : null,
+    beat_times: beatTimes,
+    onset_times: onsetTimes,
+    rhythm: summarizeBeatGrid(beatTimes),
+    analyzer: full ? 'librosa' : 'aubio',
+    version: full ? 2 : 1,
+  };
 }
 
 async function updateClaimed(job, patch, label = 'job update') {
@@ -225,9 +250,9 @@ async function processJob(job) {
       const input = path.join(dir, `source-${i + 1}`);
       await downloadTrack(track, input);
       const settings = track.settings || {};
-      let bpm = Number(settings.bpm || 0) || null;
-      if (!bpm && settings.auto_detect_bpm) bpm = await detectBpm(input);
-      if (targetBpm && !bpm && settings.auto_detect_bpm) {
+      const analysis = await analyseMusicTrack(input, settings);
+      const bpm = Number(settings.bpm || analysis?.bpm || 0) || null;
+      if (targetBpm && !bpm && settings.analyze_music !== false) {
         console.warn(`[music-audio-worker] Could not detect BPM for ${track.role || i + 1}; tempo left unchanged.`);
       }
       const stem = path.join(dir, `stem-${i + 1}.wav`);
@@ -239,7 +264,7 @@ async function processJob(job) {
       ], { timeout: 10 * 60 * 1000, maxBuffer: 4 * 1024 * 1024 });
       inputs.push(stem);
       stems.push({ role: String(track.role || `track-${i + 1}`), source_bucket: track.bucket,
-        source_storage_path: track.storage_path, detected_bpm: bpm, settings });
+        source_storage_path: track.storage_path, detected_bpm: bpm, settings, music_analysis: analysis });
       await heartbeat(job, 'processing', Math.min(35, 8 + Math.round(((i + 1) / job.payload.tracks.length) * 27)),
         `Prepared audio track ${i + 1}/${job.payload.tracks.length}`);
     }
@@ -286,6 +311,9 @@ async function processJob(job) {
       audio_mastering_metadata: {
         sample_rate: 44100, channels: 2, bit_depth: 24, mp3_bitrate_kbps: 320,
         target_bpm: targetBpm, duration_seconds: duration, limiter: '0.95',
+        analysis_version: 1,
+        analysed_tracks: stems.filter((stem) => stem.music_analysis).length,
+        beat_grid_available: stems.some((stem) => (stem.music_analysis?.beat_times || []).length > 0),
       },
       media_file_ids: mediaIds,
       completed_at: new Date().toISOString(),

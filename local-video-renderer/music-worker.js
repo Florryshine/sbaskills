@@ -9,8 +9,11 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { syllabify } from '../lib/studio/theory.ts';
+const require = createRequire(import.meta.url);
+const { parseDetectedBpm, parseTimeEvents, summarizeBeatGrid, analyseAudioFile, verifyTimelineAgainstAudio } = require('../lib/music-intelligence/analysis.cjs');
 
 const execFile = promisify(execFileCb);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -241,6 +244,54 @@ async function downloadGeneratedAudio(job, destination) {
   return true;
 }
 
+async function probeAudioDuration(file) {
+  try {
+    const { stdout } = await execFile('ffprobe', [
+      '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', file,
+    ], { timeout: 15000, maxBuffer: 1024 * 1024 });
+    const duration = Number(String(stdout).trim());
+    return Number.isFinite(duration) && duration > 0 ? Number(duration.toFixed(3)) : null;
+  } catch (error) {
+    console.warn('[music-worker] audio duration probe unavailable:', error.message);
+    return null;
+  }
+}
+
+async function analyseRenderedMusic(file) {
+  const full = await analyseAudioFile(file);
+  const measuredDuration = await probeAudioDuration(file);
+  if (full) {
+    return {
+      ...full,
+      duration_seconds: full.duration_seconds || measuredDuration,
+      bpm: full.tempo?.bpm || null,
+      rhythm: summarizeBeatGrid(full.beat_times || []),
+      analyzer: 'librosa',
+      version: 2,
+    };
+  }
+  const run = async (mode) => {
+    try {
+      const { stdout, stderr } = await execFile('aubio', [mode, '-i', file], { timeout: 30000, maxBuffer: 2 * 1024 * 1024 });
+      return `${stdout}\n${stderr}`;
+    } catch (error) {
+      console.warn(`[music-worker] ${mode} analysis unavailable:`, error.message);
+      return '';
+    }
+  };
+  const [tempoOutput, beatOutput, onsetOutput] = await Promise.all([run('tempo'), run('beat'), run('onset')]);
+  const beatTimes = parseTimeEvents(beatOutput);
+  return {
+    bpm: parseDetectedBpm(tempoOutput),
+    duration_seconds: measuredDuration,
+    beat_times: beatTimes,
+    onset_times: parseTimeEvents(onsetOutput),
+    rhythm: summarizeBeatGrid(beatTimes),
+    analyzer: 'aubio',
+    version: 1,
+  };
+}
+
 async function processJob(job) {
   currentJob=job; leaseLost=false; await startHeartbeat(job);
   try {
@@ -270,11 +321,22 @@ async function processJob(job) {
       uploadFile(videoPath,`${base}/song.mp4`,'video/mp4'),
     ]);
     const mediaIds=await attachMedia(job,audio,video,summary);
-    await stage(job,'completed',100,'Song rendered and saved successfully');
+    await stage(job,'analysis',96,'Analysing final song rhythm and musical events');
+    const musicAnalysis = await analyseRenderedMusic(path.join(TMP,'audio.wav'));
+    const timelineVerification = verifyTimelineAgainstAudio(summary.timeline, musicAnalysis);
+    console.log('[music-worker] timeline verification:', JSON.stringify({
+      status: timelineVerification.status,
+      beatDriftMs: timelineVerification.beat_drift.median_ms,
+      lyricCoverage: timelineVerification.lyric_timing.coverage,
+      correctionEligible: timelineVerification.alignment.auto_correction_eligible,
+    }));
+    await stage(job,'completed',100,'Song rendered, analysed and saved successfully');
     const {error}=await supabase.from('music_render_jobs').update({
       status:'completed',stage:'completed',stage_message:'Song rendered and saved successfully',progress:100,
       audio_url:audio.url,audio_storage_path:audio.path,video_url:video.url,video_storage_path:video.path,
-      media_file_ids:mediaIds,error_message:summary.warnings?.length?summary.warnings.join(' | ').slice(0,1800):null,
+      media_file_ids:mediaIds,
+      payload:{ ...(job.payload || {}), music_analysis:musicAnalysis, timeline_verification:timelineVerification },
+      error_message:summary.warnings?.length?summary.warnings.join(' | ').slice(0,1800):null,
       completed_at:new Date().toISOString(),updated_at:new Date().toISOString(),
       claim_token:null,worker_id:null,claimed_at:null,heartbeat_at:null,
     }).eq('id',job.id).eq('claim_token',job.claim_token);

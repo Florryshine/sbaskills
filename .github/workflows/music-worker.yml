@@ -7,6 +7,33 @@ on:
       - 'local-video-renderer/music-worker.js'
       - 'lib/studio/background-entry.ts'
       - 'lib/studio/tts.ts'
+      - 'lib/music-intelligence/**'
+      - 'music-analysis/**'
+      - 'tests/music-intelligence.test.cjs'
+      - 'tests/music-timeline-verification.test.cjs'
+      - 'tests/music-reactivity.test.cjs'
+      - 'tests/music-word-emphasis.test.cjs'
+      - 'local-video-renderer/cartoon-worker.js'
+      - 'local-video-renderer/motion-graphics-worker.js'
+      - 'stickman-engine/src/render/**'
+      - 'cartoon/engine/**'
+      - 'remotion/motion/**'
+      - '.github/workflows/music-worker.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'local-video-renderer/music-worker.js'
+      - 'lib/music-intelligence/**'
+      - 'music-analysis/**'
+      - 'tests/music-intelligence.test.cjs'
+      - 'tests/music-timeline-verification.test.cjs'
+      - 'tests/music-reactivity.test.cjs'
+      - 'local-video-renderer/cartoon-worker.js'
+      - 'local-video-renderer/motion-graphics-worker.js'
+      - 'local-video-renderer/stickman-worker.js'
+      - 'stickman-engine/src/render/**'
+      - 'cartoon/engine/**'
+      - 'remotion/motion/**'
       - '.github/workflows/music-worker.yml'
   repository_dispatch:
     types: [music-render-job]
@@ -16,12 +43,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.event_name == 'push' && format('music-worker-validation-{0}', github.run_id) || 'music-render-queue-v3' }}
+  group: ${{ github.event_name == 'pull_request' && format('music-worker-validation-pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && format('music-worker-validation-{0}', github.run_id) || 'music-render-queue-v3' }}
   cancel-in-progress: false
 
 jobs:
   validate:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     name: Validate background renderer code
     runs-on: ubuntu-latest
     steps:
@@ -30,16 +57,31 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: music-analysis/requirements.txt
+      - name: Install local music-analysis dependencies
+        run: python -m pip install -r music-analysis/requirements.txt
+      - name: Test local DSP analyzer
+        run: python -m unittest discover -s music-analysis -p 'test_*.py' -v
       - uses: oven-sh/setup-bun@v2
       - name: Install production dependencies
         run: npm ci --omit=dev
       - name: Validate worker and browser entry
         run: |
           node --check local-video-renderer/music-worker.js
+          node --check local-video-renderer/cartoon-worker.js
+          node --check local-video-renderer/motion-graphics-worker.js
+          node --check local-video-renderer/stickman-worker.js
+          node --test tests/music-intelligence.test.cjs tests/music-timeline-verification.test.cjs tests/music-reactivity.test.cjs tests/music-word-emphasis.test.cjs
           bun build lib/studio/background-entry.ts --target=browser --format=iife --outdir=/tmp/sba-music-bundle-check
+          bun build remotion/index.js --target=bun --outdir=/tmp/sba-remotion-bundle-check
+          bun build stickman-engine/src/render/index.tsx --target=bun --outdir=/tmp/sba-stickman-bundle-check
 
   render:
-    if: github.event_name != 'push'
+    if: github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch'
     name: Claim and render a queued learning song
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -60,10 +102,17 @@ jobs:
           node-version: 24
           cache: npm
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: music-analysis/requirements.txt
+      - name: Install local music-analysis dependencies
+        run: python -m pip install -r music-analysis/requirements.txt
       - name: Install FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get install -y --no-install-recommends ffmpeg aubio-tools
       - name: Install production dependencies
         run: npm ci --omit=dev
       - name: Install headless Chromium for Remotion
