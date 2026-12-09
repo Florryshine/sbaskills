@@ -28,14 +28,18 @@ Never fabricate analysis values. Missing analyser output must be represented as 
 - Make analysis graceful when Aubio is unavailable; audio production must still complete.
 - Add focused Node tests for timestamp parsing, deduplication, BPM derivation and confidence.
 
-### Stage 2 — full audio feature extraction
-- Reconcile the current Music Studio 2 branch against master.
-- Add a free/local Python analysis worker using librosa only if its runtime can be installed and maintained in existing GitHub Actions/worker infrastructure.
-- Extract energy envelope, tempo confidence, downbeats, chroma/key and chord candidates; validate with fixtures from different genres and noisy vocals.
+### Stage 2 — full audio feature extraction (implemented in this PR)
+- Adds a local Python/librosa DSP analyzer under `music-analysis/`; no hosted service, paid API, GPU or Vercel Function is involved.
+- Both existing workers call the same Node bridge. If Python/librosa is unavailable or analysis fails, the jobs continue using Stage 1 Aubio rhythm analysis; no made-up feature values are written.
+- Extracts a bounded RMS energy envelope (250 ms sampling), beat and onset timestamps, tempo confidence, 4/4 downbeat hypotheses, coarse novelty-based section boundaries, key candidates and per-window chord candidates with confidence.
+- Adds deterministic synthetic-audio tests and installs the Python runtime/dependencies in the existing worker validation and render workflows.
+- The downbeat detector is explicitly a 4/4 phase hypothesis, not reliable meter recognition. Section boundaries are coarse novelty peaks and are not semantic verse/chorus labels. Key/chord output is candidate-level analysis and must be shown with confidence rather than presented as ground truth.
+- PR #151 was inspected selectively. Its separate Python audio-production worker, queue migration and UI are not transplanted wholesale because they are tied to its stale base branch. The DSP extraction is independently implemented against current master architecture.
 - Do not run heavy DSP in Vercel Functions.
 
-### Stage 3 — Music Studio 2 user controls
-- Display analysed BPM, beat grid, onsets and confidence for each track.
+### Stage 3 — Music Studio 2 user controls (next)
+- Display the Stage 2 analysis metadata already persisted per track and add confidence-aware auto-align controls.
+- Display analysed BPM, beat grid, onsets, energy, sections, key/chord candidates and confidence for each track.
 - Add optional auto-align to beat/downbeat, manual override, and re-analysis.
 - Preserve user-entered BPM and offsets; analysis must not silently overwrite manual values.
 
