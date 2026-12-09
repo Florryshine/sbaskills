@@ -9,7 +9,7 @@ test('Template Studio has its own admin destination and navigation entry', () =>
   assert.match(read('../components/AdminSidebar.js'), /\/admin\/template-studio/);
 });
 
-test('template registry excludes the existing SBA Whiteboard and contains the fork styles', () => {
+test('template registry excludes the existing SBA Whiteboard and contains the fork styles', async () => {
   const { TEMPLATE_CATALOG } = await import('../lib/template-studio/catalog.mjs');
   const ids = TEMPLATE_CATALOG.map((item) => item.id);
   for (const id of ['kurzgesagt','dan-koe','breakdown','graph','map-route','low-poly','minecraft','minimalistic-graphics']) assert.ok(ids.includes(id), id);
