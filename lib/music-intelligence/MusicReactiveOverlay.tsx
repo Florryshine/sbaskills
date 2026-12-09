@@ -3,8 +3,9 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 
+type ReactiveEvent = { type: string; frame: number; strength?: number; label?: string };
 type ReactiveData = {
-  events?: Array<{ type: string; frame: number; strength?: number; label?: string }>;
+  events?: ReactiveEvent[];
   energy?: Array<{ frame: number; value: number }>;
 };
 
@@ -16,8 +17,8 @@ export const MusicReactiveOverlay: React.FC<{
   if (!data?.events?.length && !data?.energy?.length) return null;
 
   const events = data?.events || [];
-  let latestDownbeat: ReactiveData['events'][number] | undefined;
-  let latestSection: ReactiveData['events'][number] | undefined;
+  let latestDownbeat: ReactiveEvent | undefined;
+  let latestSection: ReactiveEvent | undefined;
   for (const event of events) {
     if (event.frame > frame) break;
     if (event.type === 'downbeat') latestDownbeat = event;
