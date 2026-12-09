@@ -36,6 +36,17 @@ class MusicAnalysisTests(unittest.TestCase):
         self.assertTrue(result["chord_candidates"])
         self.assertTrue(all(0 <= item["normalized"] <= 1 for item in result["energy_envelope"]))
 
+
+    def test_silence_does_not_receive_a_fabricated_key(self):
+        sr = 22050
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "silence.wav"
+            sf.write(path, np.zeros(sr * 10, dtype=np.float32), sr)
+            result = module.analyse(path)
+        self.assertIsNone(result["key"]["tonic"])
+        self.assertEqual(result["key"]["confidence"], 0.0)
+        self.assertIsNone(result["tempo"]["bpm"])
+
     def test_rejects_audio_longer_than_analysis_limit(self):
         class FakeAudio:
             size = 22050 * (module.MAX_SECONDS + 1)
