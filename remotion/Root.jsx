@@ -1,5 +1,4 @@
 import React from 'react';
-import {TemplateStudioVideo} from './templates/TemplateStudioVideo';
 import {StoryAnimationVideo} from './story-animation/StoryAnimationVideo';
 import {Zach3DPreview} from './story-animation/Zach3DPreview';
 import {storyDurationInFrames} from '../lib/story-animation/schema.mjs';
