@@ -57,3 +57,19 @@ Adapted Stick Figure and Zach-style 3D source modules retain the upstream MIT li
 - All eight are marked preview-only. None is enabled for finished-video production yet. A template must have a real engine adapter, valid input contract, render/export path and tests before `productionReady` can be changed to true.
 - The upstream fork's scripts use Python, Node, FFmpeg and (for some styles) Three.js/WebGL/HyperFrames. Those renderer dependencies and full build scripts have not been wired into SBA by this gallery implementation. Keep this distinction explicit; a preview is not the upstream production renderer.
 - Test with `npm run test:template-studio` or `npm run test:story-animation`.
+
+
+## Template Studio
+
+- Admin route: `/admin/template-studio`.
+- Template registry: `lib/template-studio/catalog.mjs`.
+- Animated Remotion renderer: `remotion/template-studio/TemplateStudioVideo.jsx`.
+- Live preview UI: `components/template-studio/TemplateStudio.jsx`.
+- Eight available visual renderers: Kurzgesagt-inspired flat-vector science, Dan Koe-inspired branching line art, Breakdown exploded layers, Graph animated data line, Map Route journey line, Low-Poly geometric story scene, Minecraft-inspired block build, and Minimalistic Graphics progressive bars.
+- Each preview is rendered through Remotion Player at 1920×1080, 30 FPS. The selected topic is passed into the visual composition.
+- The existing SBA Whiteboard is intentionally excluded.
+- Template cards describe the visual direction and intended use. They do not imply that a template is production-ready.
+
+### Production readiness
+
+The eight visual renderers are animated preview implementations. They are not yet complete topic-to-MP4 production adapters. Production readiness remains false until topic-to-script/scene planning, narration, audio synchronisation, render/export and failure handling are implemented and independently tested for each compatible engine target. Keep generation disabled until then.
