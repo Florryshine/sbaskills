@@ -302,7 +302,7 @@ async function processJob(job) {
       status:'completed',stage:'completed',stage_message:'Song rendered and saved successfully',progress:100,
       audio_url:audio.url,audio_storage_path:audio.path,video_url:video.url,video_storage_path:video.path,
       media_file_ids:mediaIds,
-      audio_mastering_metadata:{ ...(job.audio_mastering_metadata || {}), music_analysis:musicAnalysis },
+      payload:{ ...(job.payload || {}), music_analysis:musicAnalysis },
       error_message:summary.warnings?.length?summary.warnings.join(' | ').slice(0,1800):null,
       completed_at:new Date().toISOString(),updated_at:new Date().toISOString(),
       claim_token:null,worker_id:null,claimed_at:null,heartbeat_at:null,
