@@ -9,7 +9,7 @@ const { mkdtemp, readFile, rm, writeFile } = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { parseTimeEvents, summarizeBeatGrid } = require('../lib/music-intelligence/analysis.cjs');
+const { parseDetectedBpm, parseTimeEvents, summarizeBeatGrid } = require('../lib/music-intelligence/analysis.cjs');
 
 const execFile = promisify(execFileCb);
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -73,16 +73,6 @@ function buildTrackFilters(settings = {}, targetBpm = null, detectedBpm = null) 
   const right = pan < 0 ? 1 + pan : 1;
   filters.push(`pan=stereo|c0=${left.toFixed(4)}*c0|c1=${right.toFixed(4)}*c1`);
   return filters;
-}
-
-function parseDetectedBpm(output) {
-  const lines = String(output || '').split(/\r?\n/);
-  for (const line of lines) {
-    const match = line.match(/^\s*(?:BPM\s*[:=]\s*)?(\d{2,3}(?:\.\d+)?)\s*$/i);
-    const bpm = match ? Number(match[1]) : NaN;
-    if (Number.isFinite(bpm) && bpm >= 40 && bpm <= 240) return bpm;
-  }
-  return null;
 }
 
 async function detectBpm(file) {
