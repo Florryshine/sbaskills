@@ -34,6 +34,7 @@ import {
 import StagePlayer from '@/components/studio/StagePlayer';
 import LyricsEditor from '@/components/studio/LyricsEditor';
 import SelfTestPanel from '@/components/studio/SelfTestPanel';
+import AudioProductionPanel from '@/components/studio/AudioProductionPanel';
 import { createBrowserClient } from '@/lib/supabase';
 import {
   DEFAULT_SETTINGS, type AspectId, type BackgroundId, type GenreId, type MoodId,
@@ -916,6 +917,7 @@ export default function StudioPage() {
                 </div>
               )}
             </div>
+            <AudioProductionPanel contentAssetId={currentScriptId} title={rawSpec?.title || topic} topic={topic} />
           </section>
 
           {/* ============ RIGHT: lyrics & notes ============ */}
