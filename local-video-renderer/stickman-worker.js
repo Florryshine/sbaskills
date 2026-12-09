@@ -409,6 +409,7 @@ async function renderVideo(job, script, entries, workDir, imagePresenter = null)
     publicDir: path.join(workDir, 'public'),
     browserExecutable: process.env.CHROME_PATH || undefined,
     ...(imagePresenter ? { imagePresenter } : {}),
+    ...(job.music_reactivity || job.payload?.music_reactivity ? { musicReactivity: job.music_reactivity || job.payload.music_reactivity } : {}),
   }));
   const cli = path.join(ENGINE_DIR, 'src', 'render', 'cli.ts');
   const args = [cli, '--job', jobFile];
