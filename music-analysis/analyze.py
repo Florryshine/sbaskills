@@ -75,7 +75,6 @@ def chord_candidates(chroma: np.ndarray, times: np.ndarray) -> list:
             vector[(np.array(intervals) + root) % 12] = 1.0
             templates.append((root, mode, vector))
     events = []
-    frames_per_window = max(1, int(round(2.0 * librosa.feature.tempo.__defaults__[0])) if False else 1)
     # Chroma is sampled at roughly 2.15 frames/second with hop_length=512.
     frames_per_window = max(1, int(round(2.0 * 22050 / 512)))
     for start in range(0, chroma.shape[1], frames_per_window):
@@ -128,7 +127,7 @@ def analyse(path: Path) -> dict:
 
     # Detect coarse structural changes from spectral novelty and energy change.
     novelty = librosa.onset.onset_strength(y=audio, sr=sr, hop_length=hop)
-    smooth = np.convolve(novelty, np.ones( nine := 9, dtype=np.float32) / nine, mode="same") if len(novelty) >= 9 else novelty
+    smooth = np.convolve(novelty, np.ones(9, dtype=np.float32) / 9, mode="same") if len(novelty) >= 9 else novelty
     peaks, _ = find_peaks(smooth, distance=max(1, int(8 * sr / hop)), prominence=max(0.05, float(np.std(smooth) * 0.6)))
     boundaries = [0.0] + [float(librosa.frames_to_time(p, sr=sr, hop_length=hop)) for p in peaks if 2.0 < librosa.frames_to_time(p, sr=sr, hop_length=hop) < duration - 2.0]
     boundaries = sorted(set(round(x, 2) for x in boundaries))[:MAX_SECTIONS]
