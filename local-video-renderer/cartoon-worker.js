@@ -45,6 +45,8 @@ const { failureDisposition } = await import('./cartoon-job-policy.js');
 const { buildMusicPlan } = await import('../lib/motion/direction-engine.js');
 const { renderMusicBed } = await import('../lib/motion/audio/music.js');
 const { buildSfxKit } = await import('../lib/motion/audio/sfx.js');
+const { analyseAudioFile } = await import('../lib/music-intelligence/analysis.cjs');
+const { buildMusicReactiveEvents } = await import('../lib/music-intelligence/reactivity.cjs');
 
 function log(...args) { console.log('[cartoon-worker]', ...args); }
 function wavDuration(buffer) {
@@ -345,6 +347,15 @@ async function prepareCartoonAudio(job, project) {
       scenes: timingScenes, seed, totalDuration, overrideStyle: musicStyle,
     });
     const music = renderMusicBed({ musicPlan, totalDuration, narrationWindows, seed });
+    try {
+      const analysisPath = path.join(workDir, `${project.id}-music-analysis.wav`);
+      await writeFile(analysisPath, music.wav);
+      const analysis = await analyseAudioFile(analysisPath);
+      await rm(analysisPath, { force: true }).catch(() => {});
+      if (analysis) audio.musicReactivity = buildMusicReactiveEvents(analysis, { durationSeconds: music.durationSeconds, fps: 30 });
+    } catch (error) {
+      log('music-reactive analysis unavailable; continuing without visual sync:', error.message);
+    }
     const mp3 = await encodeCartoonMusicMp3(music.wav, workDir, project.id);
     const musicPath = `audio/${project.id}/music-bed.mp3`;
     audio.musicUrl = await uploadCartoonAudio(mp3, musicPath, 'audio/mpeg');
