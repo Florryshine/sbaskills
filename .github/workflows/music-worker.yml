@@ -9,7 +9,6 @@ on:
       - 'lib/studio/tts.ts'
       - 'lib/music-intelligence/**'
       - 'music-analysis/**'
-      - 'music-analysis/**'
       - 'tests/music-intelligence.test.cjs'
       - '.github/workflows/music-worker.yml'
   pull_request:
@@ -17,6 +16,7 @@ on:
     paths:
       - 'local-video-renderer/music-worker.js'
       - 'lib/music-intelligence/**'
+      - 'music-analysis/**'
       - 'tests/music-intelligence.test.cjs'
       - '.github/workflows/music-worker.yml'
   repository_dispatch:
