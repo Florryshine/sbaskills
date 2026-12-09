@@ -10,6 +10,7 @@ on:
       - 'tests/music-intelligence.test.cjs'
       - 'lib/music-intelligence/**'
       - 'music-analysis/**'
+      - 'music-analysis/**'
       - 'app/api/admin/music-studio/audio-production/route.ts'
       - '.github/workflows/music-audio-production.yml'
   pull_request:
