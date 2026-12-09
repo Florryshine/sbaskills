@@ -21,3 +21,9 @@ test('the legacy combined studio is not the destination for the three engines',(
   const sidebar=read('../components/AdminSidebar.js');
   assert.ok(!sidebar.includes("href: '/admin/story-animation', label: 'Story Animation Studio'"));
 });
+
+test('legacy combined route redirects to Story Motion instead of showing shared tabs',()=>{
+  const legacy=read('../app/admin/story-animation/page.js');
+  assert.match(legacy,/redirect\('\/admin\/story-motion'\)/);
+  assert.doesNotMatch(legacy,/Stick Figure 2D|Zach-style 3D/);
+});
