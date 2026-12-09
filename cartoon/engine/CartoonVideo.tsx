@@ -288,7 +288,7 @@ export const CartoonVideo: React.FC<CartoonProjectProps> = (props) => {
 
   return (
     <AbsoluteFill style={{ background: BRAND.paper }}>
-      <MusicReactiveOverlay data={musicReactivity} accent={BRAND.blue} />
+
       {spec.scenes.map((scene, i) => {
         const from = durations.slice(0, i).reduce((a, b) => a + b, 0);
         const dur = durations[i];
