@@ -414,6 +414,7 @@ async function renderVideo(job, project) {
     subtitles: project.subtitles !== false,
     brandLine: 'Shiney Brain Academy',
     audio,
+    musicReactivity: audio.musicReactivity || null,
   };
   const outDir = path.join(tmpdir(), 'sba-cartoon-render');
   await mkdir(outDir, { recursive: true });
