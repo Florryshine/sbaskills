@@ -26,7 +26,13 @@ export async function GET() {
     (worker.info as Record<string, unknown> | null)?.pool === 'gpu_music'
   );
   return NextResponse.json({
-    jobs: data ?? [],
+    jobs: (data ?? []).map((job) => ({
+      ...job,
+      timeline_verification: isRecord(job.payload) && isRecord(job.payload.timeline_verification)
+        ? job.payload.timeline_verification
+        : null,
+      payload: undefined,
+    })),
     capabilities: { neuralEnabled: neuralEnabledByConfig && gpuWorkerOnline, gpuWorkerOnline },
   });
 }
