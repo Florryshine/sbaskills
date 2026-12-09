@@ -8,7 +8,7 @@ import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from 'remo
 import { Timeline, Emotion } from '../rig/character';
 import { Stickman, Prop, Environment, OverlayArrows, FormulaCard, TitleCard, Captions, Wipe } from './parts';
 import { visemeAtFrame } from './visemes';
-import { MusicReactiveOverlay } from '../../../lib/music-intelligence/MusicReactiveOverlay';
+import { MusicReactiveOverlay } from './MusicReactiveOverlay';
 
 const SPEAKER_COLORS: Record<string, string> = {
   narr: '#8fa4b5',
