@@ -147,7 +147,7 @@ export default function AudioProductionPanel({ contentAssetId, title, topic }: {
         .filter((media: { media_type: string; storage_path?: string | null }) => media.media_type === 'audio' && media.storage_path)
         .map((media: { id: string; role: string; storage_path: string; duration_seconds?: number | null }) => ({
           id: media.id, title: media.role || 'Saved song audio', storage_path: media.storage_path,
-          bucket: generatedPaths.has(media.storage_path) ? 'music-studio-media' : 'lesson-videos',
+          bucket: generatedPaths.has(media.storage_path) || media.storage_path.startsWith('music-render/') || media.storage_path.startsWith('music-audio-production/') ? 'music-studio-media' : 'lesson-videos',
           duration_seconds: media.duration_seconds,
         }));
       setAudioSources(sources);
