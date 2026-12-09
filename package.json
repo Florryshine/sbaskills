@@ -22,7 +22,8 @@
     "test:video-storage": "node --test tests/video-storage.test.mjs",
     "test:story-animation": "node --test tests/story-animation-schema.test.mjs tests/story-animation-engines.test.mjs tests/story-animation-routes.test.mjs tests/template-studio.test.mjs tests/mixed-visual-studio.test.mjs",
     "test:template-studio": "node --test tests/template-studio.test.mjs",
-    "test:mixed-visual-studio": "node --test tests/mixed-visual-studio.test.mjs"
+    "test:mixed-visual-studio": "node --test tests/mixed-visual-studio.test.mjs",
+    "test:animation-production-gate": "node --test tests/animation-production-readiness.test.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
