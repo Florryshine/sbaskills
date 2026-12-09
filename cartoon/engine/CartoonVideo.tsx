@@ -21,7 +21,7 @@ import { BRAND } from "./palette";
 import { mediaSrc } from "./mediaSrc";
 import { characterX } from "./cartoon-motion.js";
 import { characterStateAt } from "./scene-composition.js";
-import { MusicReactiveOverlay } from "../../lib/music-intelligence/MusicReactiveOverlay";
+import { MusicReactiveOverlay } from "../../stickman-engine/src/render/MusicReactiveOverlay";
 
 // Fonts use the SBA global font stack; no extra font binaries are required.
 const LEAD = 0.35; // silence before narration in each scene
