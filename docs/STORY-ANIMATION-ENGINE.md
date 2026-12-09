@@ -45,3 +45,15 @@ Run `npm run test:story-animation`.
 ## Licensing
 
 Adapted Stick Figure and Zach-style 3D source modules retain the upstream MIT license. See `remotion/story-animation/zach3d/LICENSE-MIT.txt`.
+
+
+## Template Studio
+
+- Admin destination: `/admin/template-studio`.
+- The catalog contains eight styles from the `Florryshine/claude-animation-skills` fork: Kurzgesagt, Dan Koe, Breakdown, Graph, Map Route, Low-Poly, Minecraft and Minimalistic Graphics.
+- Existing SBA Whiteboard is deliberately excluded and remains untouched.
+- Catalog metadata records each template's intended use and compatible engine targets.
+- The current gallery produces local animated SVG/CSS visual previews from a user-entered topic. It does not call a paid generation API.
+- All eight are marked preview-only. None is enabled for finished-video production yet. A template must have a real engine adapter, valid input contract, render/export path and tests before `productionReady` can be changed to true.
+- The upstream fork's scripts use Python, Node, FFmpeg and (for some styles) Three.js/WebGL/HyperFrames. Those renderer dependencies and full build scripts have not been wired into SBA by this gallery implementation. Keep this distinction explicit; a preview is not the upstream production renderer.
+- Test with `npm run test:template-studio` or `npm run test:story-animation`.
