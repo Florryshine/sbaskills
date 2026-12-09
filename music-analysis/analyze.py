@@ -46,6 +46,8 @@ def normalized_correlation(a: np.ndarray, b: np.ndarray) -> float:
 
 def estimate_key(chroma: np.ndarray) -> dict:
     profile = np.mean(chroma, axis=1)
+    if float(np.linalg.norm(profile)) < 1e-6:
+        return {"tonic": None, "mode": None, "confidence": 0.0, "alternatives": []}
     candidates = []
     for root in range(12):
         major_score = normalized_correlation(profile, np.roll(MAJOR, root))
@@ -164,6 +166,8 @@ def analyse(path: Path) -> dict:
     downbeat_confidence = round(beat_confidence * 0.65, 3) if downbeats else 0.0
 
     key = estimate_key(chroma)
+    tempo_value = float(np.asarray(tempo).reshape(-1)[0]) if np.size(tempo) else 0.0
+    tempo_value = round(tempo_value, 2) if 40 <= tempo_value <= 240 else None
     chord_times = frame_times
     chords = chord_candidates(chroma, chord_times)
     return {
@@ -172,7 +176,7 @@ def analyse(path: Path) -> dict:
         "duration_seconds": round(duration, 3),
         "sample_rate": sr,
         "tempo": {
-            "bpm": round(float(np.asarray(tempo).reshape(-1)[0]), 2) if np.size(tempo) else None,
+            "bpm": tempo_value,
             "confidence": beat_confidence,
         },
         "beat_times": [round(float(x), 4) for x in beat_times[:5000]],
