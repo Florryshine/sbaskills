@@ -11,6 +11,12 @@ on:
       - 'music-analysis/**'
       - 'tests/music-intelligence.test.cjs'
       - 'tests/music-timeline-verification.test.cjs'
+      - 'tests/music-reactivity.test.cjs'
+      - 'local-video-renderer/cartoon-worker.js'
+      - 'local-video-renderer/motion-graphics-worker.js'
+      - 'stickman-engine/src/render/**'
+      - 'cartoon/engine/**'
+      - 'remotion/motion/**'
       - '.github/workflows/music-worker.yml'
   pull_request:
     branches: [master]
@@ -58,7 +64,10 @@ jobs:
       - name: Validate worker and browser entry
         run: |
           node --check local-video-renderer/music-worker.js
-          node --test tests/music-intelligence.test.cjs tests/music-timeline-verification.test.cjs
+          node --check local-video-renderer/cartoon-worker.js
+          node --check local-video-renderer/motion-graphics-worker.js
+          node --check local-video-renderer/stickman-worker.js
+          node --test tests/music-intelligence.test.cjs tests/music-timeline-verification.test.cjs tests/music-reactivity.test.cjs
           bun build lib/studio/background-entry.ts --target=browser --format=iife --outdir=/tmp/sba-music-bundle-check
 
   render:
