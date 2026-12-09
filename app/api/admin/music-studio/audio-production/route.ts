@@ -84,13 +84,16 @@ export async function POST(req: NextRequest) {
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
       if (!data) return NextResponse.json({ error: 'A selected beat is missing or not ready.' }, { status: 404 });
     } else {
-      const [{ data: media, error: mediaError }, { data: generated, error: generatedError }] = await Promise.all([
+      const [{ data: media, error: mediaError }, { data: generated, error: generatedError }, { data: mastered, error: masteredError }] = await Promise.all([
         supabase.from('media_files').select('id').eq('storage_path', track.storage_path).limit(1).maybeSingle(),
         supabase.from('music_render_jobs').select('id').eq('generated_audio_storage_path', track.storage_path).limit(1).maybeSingle(),
+        supabase.from('music_render_jobs').select('id').eq('audio_storage_path', track.storage_path).limit(1).maybeSingle(),
       ]);
-      if (mediaError || generatedError) return NextResponse.json({ error: mediaError?.message || generatedError?.message }, { status: 500 });
+      if (mediaError || generatedError || masteredError) {
+        return NextResponse.json({ error: mediaError?.message || generatedError?.message || masteredError?.message }, { status: 500 });
+      }
       const sourceExists = track.bucket === 'lesson-videos' ? Boolean(media)
-        : track.bucket === 'music-studio-media' ? Boolean(generated) : false;
+        : track.bucket === 'music-studio-media' ? Boolean(generated || mastered) : false;
       if (!sourceExists) return NextResponse.json({ error: 'The selected audio source does not belong to the requested SBA storage bucket.' }, { status: 404 });
     }
   }
