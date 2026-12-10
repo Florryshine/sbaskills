@@ -34,7 +34,7 @@ function Artwork({ template, topic }) {
 }
 
 export default function TemplateStudio() {
-  const [topic,setTopic] = useState('How the human heart works');
+  const [topic,setTopic] = useState('Untitled visual clip');
   const [selectedId,setSelectedId] = useState('kurzgesagt');
   const [specText,setSpecText] = useState(JSON.stringify(UPSTREAM_TEMPLATE_SPEC_DEFAULTS.kurzgesagt,null,2));
   const [jobs,setJobs] = useState([]);
@@ -63,8 +63,8 @@ export default function TemplateStudio() {
       <p className="text-xs font-black uppercase tracking-[.25em] text-yellow-300">SBA CREATIVE SYSTEM</p>
       <h1 className="mt-2 text-3xl font-black sm:text-4xl">Template Studio</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">Choose the visual language for a lesson or story. Templates shape how information looks; they do not replace the animation engine that produces it.</p>
-      <label className="mt-6 block text-xs font-bold uppercase tracking-wider text-blue-100" htmlFor="template-topic">What should the video explain?</label>
-      <input id="template-topic" value={topic} onChange={e=>setTopic(e.target.value)} maxLength={140} placeholder="Enter a topic..." className="mt-2 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-base text-white outline-none placeholder:text-blue-200 focus:border-yellow-300 sm:max-w-2xl"/>
+      <label className="mt-6 block text-xs font-bold uppercase tracking-wider text-blue-100" htmlFor="template-topic">Video title for the SBA library</label>
+      <input id="template-topic" value={topic} onChange={e=>setTopic(e.target.value)} maxLength={140} placeholder="Enter a video title..." className="mt-2 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-base text-white outline-none placeholder:text-blue-200 focus:border-yellow-300 sm:max-w-2xl"/><p className="mt-2 max-w-2xl text-xs text-blue-100">This title labels the saved MP4; it does not rewrite the scene. Edit the original renderer JSON below. Some upstream skills depict specific scenes (planets, a phone teardown, a Shibuya station dog, or a voxel cottage), so only use them when that visual matches the lesson.</p>
     </header>
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,.75fr)]">
       <div><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black text-slate-900">Choose a visual template</h2><span className="text-xs font-semibold text-slate-500">8 animated visual templates · live preview gallery</span></div>
