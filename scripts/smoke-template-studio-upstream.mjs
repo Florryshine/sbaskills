@@ -10,7 +10,7 @@ const specs = {
   graph: { label: 'Synthetic smoke-test data', values: [2,4,3,7,9], labels: ['A','B','C','D','E'], final: 9, prefix: '', suffix: ' units', decimals: 0, dark: false },
   'map-route': { destination: 'Test destination', minutes: 12, distance: 3.2, unit: 'km', places: ['Start','North','Central','South','Finish'], accent: '#2f7cf6', seed: 7 },
   'low-poly': { lines: ['a quiet moment', 'in a test scene'], sign: 'SBA TEST', prev: 'START', next: 'FINISH', snow: false },
-  minecraft: { lines: ['build it well', 'block by block'] },
+  minecraft: { lines: ['build it well', 'at home'] },
   'minimalistic-graphics': { lines: ['small steps matter.', 'progress adds up.'], steps: 5, light: false },
 };
 
