@@ -171,6 +171,8 @@ export interface StoryboardScene {
   heading: string;
   narration: string;
   visualConcept: VisualConcept;
+  /** Optional Code Cartoon-inspired renderer treatment; clean preserves the original look. */
+  artStyle?: 'clean' | 'graphite' | 'chalk' | 'notebook' | 'kraft' | 'ink' | 'crayon' | 'blueprint' | 'halftone' | 'collage';
   layout: SceneLayout;
   cast: SceneCastMember[];
   beats?: SceneBeat[]; // optional timed character choreography
