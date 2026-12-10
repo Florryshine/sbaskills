@@ -124,7 +124,7 @@ describe('Nispa comic visual style', () => {
 
   it('accepts comic variants in the same SceneScript validation and compiler path', () => {
     const script = structuredClone(baseScript);
-    script.cast = { ben: { style: 'ben_comic' } };
+    script.cast.ben.style = 'ben_comic';
     script.scenes[0].cast = { ben: { x: -100, facing: 1 } };
     expect(validateSceneScript(script)).toEqual([]);
     const timeline = compile(script as any, {});
