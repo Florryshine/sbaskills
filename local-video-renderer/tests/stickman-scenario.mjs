@@ -34,6 +34,20 @@ db.social_channels_v2.push(
 );
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://fake.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'fake';
+
+// uploadFinalVideo verifies its public URL with a HEAD request. The in-memory
+// Supabase fake intentionally has no network endpoint, so answer that storage
+// verification locally with the exact size written by the fake renderer.
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init = {}) => {
+  const url = typeof input === 'string' ? input : input?.url;
+  const method = String(init.method || input?.method || 'GET').toUpperCase();
+  if (url?.startsWith('https://fake.supabase.co/') && method === 'HEAD') {
+    globalThis.__fakeSupabaseHeadCalls = (globalThis.__fakeSupabaseHeadCalls || 0) + 1;
+    return new Response(null, { status: 200, headers: { 'content-length': '4096' } });
+  }
+  return realFetch(input, init);
+};
 process.env.STICKMAN_WORKER_POLL_MS = '3000';
 
 if (name.startsWith('ai_')) {
