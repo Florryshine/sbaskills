@@ -19,7 +19,7 @@ Requirements: Node, Python 3.9+, FFmpeg, Playwright Chromium, and the local voic
 - Browser entrypoint and renderer: `skills/zach-d-films/engine/index.html` and `render.mjs`
 - Caption utility: `captions.py`
 
-The renderer starts a loopback-only HTTP server, drives the scene with Playwright Chromium, and pipes rendered frames to FFmpeg for H.264 MP4. It requires Node, Three.js, Playwright and Chromium; set `GL=swiftshader` for software WebGL where needed. From the engine directory, run `node render.mjs video output.mp4 30`. The upstream renderer outputs silent video; narration/audio mix is a separate stage.
+The renderer starts a loopback-only HTTP server, drives the scene with Playwright Chromium, and pipes rendered frames to FFmpeg for H.264 MP4. It requires Node, Three.js, Playwright and Chromium; set `GL=swiftshader` for software WebGL where needed. The original setup guide's important dependency link must be preserved: after copying `engine/` into a writable project folder, create `project/node_modules` as a symlink to `vendor/claude-animation-skills/kit/node_modules` (Windows: use a directory junction). From the project directory, run `node render.mjs video silent.mp4 30`. For narration, use the included `kit/words.py` to create word timings, `captions.py` to generate caption timing data for `src/shots.js`, then mux the voice into the rendered video with FFmpeg as specified in the upstream skill. The upstream renderer outputs silent video by design.
 
 ## SBA integration boundary
 
