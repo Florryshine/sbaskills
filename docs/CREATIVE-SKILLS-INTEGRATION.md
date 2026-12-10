@@ -11,6 +11,16 @@ Upstream projects reviewed:
 
 Preserve upstream attribution and applicable third-party notices. Reimplement/adapt concepts against SBA's own contracts; do not copy entire unrelated runtimes or pin incompatible dependencies.
 
+
+
+## Implementation status (branch `feat/creative-skills-integration`)
+
+- **Stickman alternate style:** implemented in `NispaComicFigure.tsx`; `ben_comic`, `maya_comic`, and `prof_comic` are registered in the existing style map and selected by the existing SceneScript compiler. The existing styles remain unchanged. Focused regression tests were added but have not yet been executed in this environment.
+- **Cartoon art treatments:** implemented as optional, deterministic SVG overlays. The storyboard prompt and normalizer accept the selected style; omitted style defaults to `clean`.
+- **Motion Graphics:** the engine already contains the upstream workflow equivalents (launch-ready scene plans, kinetic type, animated charts, milestone/counter reveals, reel aspect ratios and QA). This integration adds a stricter source-evidence rule: data charts must use numeric values found in the supplied script; no random substitute metrics are generated.
+- **Music intelligence:** shared analysis is already merged in master via PR #186. Both existing music workers use the local analysis bridge, and the audio-production workflow exposes beat/energy/section/key/chord metadata and alignment controls. Stickman, Cartoon and Motion Graphics already consume shared music-reactivity events. Do not duplicate this system.
+- **Verification:** a Vercel preview build was queued for the branch. Runtime test suites, worker tests and representative MP4 renders still need confirmation. No production deployment is authorized by this plan.
+
 ## Existing SBA foundations to preserve
 
 - Stickman: canonical Timeline/SkeletonFrame, existing character styles, face events, visemes, camera, props, environments, image presenter and Remotion renderer.
