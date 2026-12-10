@@ -108,7 +108,8 @@ const CartoonScene: React.FC<{
         {/* background world */}
         <AbsoluteFill>
           <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style={{ display: "block" }}>
-            <VisualConceptBackground concept={scene.visualConcept} W={W} H={H} t={t} seed={scene.id} label={scene.heading} />\n            <CartoonArtTreatment artStyle={scene.artStyle ?? "clean"} W={W} H={H} seed={scene.id} />
+            <VisualConceptBackground concept={scene.visualConcept} W={W} H={H} t={t} seed={scene.id} label={scene.heading} />
+            <CartoonArtTreatment artStyle={scene.artStyle ?? "clean"} W={W} H={H} seed={scene.id} />
           </svg>
         </AbsoluteFill>
 
