@@ -150,7 +150,8 @@ function DataViz({ scene, theme, direction }) {
   const type = theme.type;
   const frame = useCurrentFrame();
   const { height, width } = useVideoConfig();
-  const viz = scene.viz || { type: 'bars', values: [40, 70, 55], labels: [] };
+  const viz = scene.viz;
+  if (!viz) return <KineticHeadline scene={scene} theme={theme} direction={direction} />;
   return (
     <LayoutShell theme={theme} particles={direction.particles} seed={scene.seed}>
       <div style={{ position: 'absolute', left: 90, right: 90, top: height * 0.13 }}>
@@ -172,7 +173,7 @@ function DataViz({ scene, theme, direction }) {
       <div style={{ position: 'absolute', left: '50%', top: height * 0.56, transform: 'translate(-50%,-50%)', display: 'flex', justifyContent: 'center' }}>
         {viz.type === 'bars' ? (
           <BarChart
-            values={viz.values || [42, 68, 84]}
+            values={viz.values}
             labels={viz.labels || []}
             color={palette.accent2}
             accent={palette.accent}
@@ -183,7 +184,7 @@ function DataViz({ scene, theme, direction }) {
           />
         ) : viz.type === 'line' ? (
           <LineChart
-            values={viz.values || [20, 45, 38, 70, 88]}
+            values={viz.values}
             color={palette.accent2}
             accent={palette.accent}
             fontFamily={type.numericFamily}
@@ -192,7 +193,7 @@ function DataViz({ scene, theme, direction }) {
           />
         ) : (
           <DonutChart
-            value={parseFloat(String(viz.value || 60).replace(/[^\d.]/g, '')) || 60}
+            value={parseFloat(String(viz.value))}
             color={palette.accent}
             accent={palette.ink}
             track={palette.dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)'}
