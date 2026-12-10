@@ -8,6 +8,13 @@ on:
       - 'lib/template-studio/**'
       - 'scripts/smoke-template-studio-upstream.mjs'
       - '.github/workflows/template-studio-upstream-smoke.yml'
+  pull_request:
+    branches: [restore-template-animation-skills]
+    paths:
+      - 'vendor/claude-animation-skills/**'
+      - 'lib/template-studio/**'
+      - 'scripts/smoke-template-studio-upstream.mjs'
+      - '.github/workflows/template-studio-upstream-smoke.yml'
   workflow_dispatch:
 
 permissions:
