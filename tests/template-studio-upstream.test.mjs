@@ -24,3 +24,18 @@ test('the shared original renderer, setup and font assets are present', () => {
     assert.equal(existsSync(resolve(root, 'kit/fonts', file)), true, file);
   }
 });
+
+test('Template Studio exposes the original per-skill renderer paths without falsely enabling production', async () => {
+  const { TEMPLATE_CATALOG } = await import('../lib/template-studio/catalog.mjs');
+  const { getUpstreamTemplateRuntime } = await import('../lib/template-studio/upstream-runtime.mjs');
+  for (const item of TEMPLATE_CATALOG) {
+    assert.equal(item.productionReady, false, item.id);
+    assert.equal(item.upstreamSkillPath, `upstream-animation-skills/skills/${item.id}/SKILL.md`);
+    assert.equal(item.upstreamBuildPath, `upstream-animation-skills/skills/${item.id}/build.py`);
+    assert.equal(item.upstreamTemplatePath, `upstream-animation-skills/skills/${item.id}/template.html`);
+    const runtime = getUpstreamTemplateRuntime(item.id);
+    assert.equal(runtime.templateId, item.id);
+    assert.equal(runtime.requiresThree, item.renderer === 'hyperframes-three');
+  }
+  assert.equal(getUpstreamTemplateRuntime('not-a-template'), null);
+});
