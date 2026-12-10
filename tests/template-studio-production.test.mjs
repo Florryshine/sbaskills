@@ -26,7 +26,7 @@ test('Map Route refuses incomplete route facts', () => {
   assert.throws(() => validateUpstreamTemplateSpec('map-route', { destination: 'Ekpoma' }), /minutes.*distance/i);
   assert.deepEqual(
     validateUpstreamTemplateSpec('map-route', { destination: 'Ekpoma', minutes: 25, distance: 18 }),
-    { destination: 'Ekpoma', minutes: 25, distance: 18, unit: 'km', places: ['North Quay', 'Botanic Gardens', 'Market Hall', 'Elm Park', 'The Canal'], accent: '#2f7cf6', seed: 7 },
+    { destination: 'Ekpoma', minutes: 25, distance: 18, unit: 'km', places: [], accent: '#2f7cf6', seed: 7 },
   );
 });
 
