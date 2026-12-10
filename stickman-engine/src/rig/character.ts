@@ -6,6 +6,8 @@
 
 export type CharStyle = {
   id: string;
+  /** Optional renderer treatment; omitted means the original SBA Classic renderer. */
+  renderStyle?: 'classic' | 'nispa_comic';
   headR: number;
   neck: number;
   torso: number;
@@ -43,6 +45,24 @@ export const STYLES: Record<string, CharStyle> = {
     id: 'prof', headR: 46, neck: 6, torso: 74, upperArm: 42, foreArm: 38,
     handR: 10, thigh: 48, shin: 44, ankleH: 12, strokeW: 11,
     headFill: '#1a1a1a', ink: '#1a1a1a',
+  },
+  // Alternate Nispa-inspired comic stick figure treatment. These styles
+  // preserve character identity colours only as metadata; the renderer uses
+  // a clean ink-only figure with expressive motion accents.
+  ben_comic: {
+    id: 'ben_comic', renderStyle: 'nispa_comic', headR: 42, neck: 6, torso: 78,
+    upperArm: 40, foreArm: 38, handR: 7, thigh: 48, shin: 46, ankleH: 10,
+    strokeW: 9, headFill: '#ffffff', ink: '#171717',
+  },
+  maya_comic: {
+    id: 'maya_comic', renderStyle: 'nispa_comic', headR: 42, neck: 6, torso: 78,
+    upperArm: 40, foreArm: 38, handR: 7, thigh: 48, shin: 46, ankleH: 10,
+    strokeW: 9, headFill: '#ffffff', ink: '#171717',
+  },
+  prof_comic: {
+    id: 'prof_comic', renderStyle: 'nispa_comic', headR: 46, neck: 6, torso: 80,
+    upperArm: 42, foreArm: 40, handR: 7, thigh: 50, shin: 48, ankleH: 10,
+    strokeW: 9, headFill: '#ffffff', ink: '#171717',
   },
 };
 
