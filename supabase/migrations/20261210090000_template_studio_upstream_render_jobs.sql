@@ -55,7 +55,7 @@ create index if not exists idx_template_render_jobs_queue
 create or replace function public.claim_template_render_job(p_worker_id text)
 returns setof public.template_render_jobs
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 begin
