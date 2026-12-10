@@ -34,6 +34,9 @@ comment on table public.template_render_jobs is
   'Template Studio jobs executed by the dedicated upstream HyperFrames/Three.js worker. Output is registered in content_assets and media_files.';
 
 alter table public.template_render_jobs enable row level security;
+-- The authenticated admin API and isolated worker use the server-side service role.
+-- No direct anon/authenticated table grants are needed; RLS remains enabled as defence in depth.
+grant select, insert, update on table public.template_render_jobs to service_role;
 drop policy if exists "Admins can read template render jobs" on public.template_render_jobs;
 create policy "Admins can read template render jobs" on public.template_render_jobs
   for select using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
