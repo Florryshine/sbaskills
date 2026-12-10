@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const root = resolve(process.cwd(), 'upstream-animation-skills');
+const root = resolve(process.cwd(), 'vendor/claude-animation-skills');
 const ids = ['kurzgesagt','dan-koe','breakdown','graph','map-route','low-poly','minecraft','minimalistic-graphics'];
 
 test('all eight upstream template skills retain their original instructions, builder and HTML renderer', () => {
@@ -30,9 +30,9 @@ test('Template Studio exposes the original per-skill renderer paths without fals
   const { getUpstreamTemplateRuntime } = await import('../lib/template-studio/upstream-runtime.mjs');
   for (const item of TEMPLATE_CATALOG) {
     assert.equal(item.productionReady, false, item.id);
-    assert.equal(item.upstreamSkillPath, `upstream-animation-skills/skills/${item.id}/SKILL.md`);
-    assert.equal(item.upstreamBuildPath, `upstream-animation-skills/skills/${item.id}/build.py`);
-    assert.equal(item.upstreamTemplatePath, `upstream-animation-skills/skills/${item.id}/template.html`);
+    assert.equal(item.upstreamSkillPath, `vendor/claude-animation-skills/skills/${item.id}/SKILL.md`);
+    assert.equal(item.upstreamBuildPath, `vendor/claude-animation-skills/skills/${item.id}/build.py`);
+    assert.equal(item.upstreamTemplatePath, `vendor/claude-animation-skills/skills/${item.id}/template.html`);
     const runtime = getUpstreamTemplateRuntime(item.id);
     assert.equal(runtime.templateId, item.id);
     assert.equal(runtime.requiresThree, item.renderer === 'hyperframes-three');
