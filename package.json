@@ -24,7 +24,7 @@
     "test:template-studio": "node --test tests/template-studio.test.mjs",
     "test:mixed-visual-studio": "node --test tests/mixed-visual-studio.test.mjs",
     "test:animation-production-gate": "node --test tests/animation-production-readiness.test.mjs",
-    "test:upstream-animation-restoration": "node --test tests/upstream-animation-restoration.test.mjs"
+    "test:upstream-animation-restoration": "node --test tests/upstream-animation-restoration.test.mjs tests/upstream-animation-runner.test.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
