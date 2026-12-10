@@ -163,3 +163,27 @@ check('a script without numeric evidence never receives a fabricated data chart'
   assert.ok(spec.scenes.every((scene) => scene.layout !== 'dataViz' && !scene.viz?.values),
     'a no-number script unexpectedly received chart data');
 });
+
+
+check('launch workflow surfaces only an explicit source CTA', () => {
+  const withCta = buildCreativeDirection({ scriptText: 'We are launching our new learning platform today. Join the academy and start learning now.' });
+  assert.strictEqual(withCta.workflow.kind, 'launch');
+  assert.match(withCta.workflow.cta || '', /join|start/i);
+  assert.strictEqual(withCta.workflow.evidenceStatus, 'no-numeric-evidence');
+  const withoutCta = buildCreativeDirection({ scriptText: 'We are launching our new learning platform today. It helps students learn with confidence.' });
+  assert.strictEqual(withoutCta.workflow.cta, null);
+  assert.ok(withoutCta.warnings.some((warning) => /do not invent CTA/i.test(warning)));
+});
+
+check('milestone workflow exposes only source-backed metrics', () => {
+  const noEvidence = buildCreativeDirection({ scriptText: 'Our students achieved an amazing milestone this year. Their hard work deserves celebration.' });
+  assert.strictEqual(noEvidence.workflow.kind, 'milestone');
+  assert.deepStrictEqual(noEvidence.workflow.proofPoints, []);
+  assert.ok(noEvidence.warnings.some((warning) => /do not invent student results/i.test(warning)));
+
+  const withEvidence = buildCreativeDirection({ scriptText: 'Our students achieved a milestone: 12 students scored 300 and 8 students scored 290. Join our next class.' });
+  assert.strictEqual(withEvidence.workflow.kind, 'milestone');
+  assert.ok(withEvidence.workflow.proofPoints.includes('12'));
+  assert.ok(withEvidence.workflow.proofPoints.includes('300'));
+  assert.match(withEvidence.workflow.cta || '', /join/i);
+});
