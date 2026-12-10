@@ -9,8 +9,7 @@ test('Stick Figure resolves the original build script and uses its native mixed-
   assert.equal(resolved.entrypoint, path.join(root, 'vendor/claude-animation-skills/skills/stick-figure/engine/make.sh'));
   const command = buildUpstreamAnimationRenderCommand('stick-figure', '/tmp/my-reel', { repoRoot: root, voice: 'kokoro' });
   assert.equal(command.command, 'bash');
-  assert.deepEqual(command.args.slice(-2), [resolved.entrypoint, '/tmp/my-reel']);
-  assert.equal(command.args.at(-1), 'kokoro');
+  assert.deepEqual(command.args, [resolved.entrypoint, '/tmp/my-reel', 'kokoro']);
   assert.equal(command.audioMode, 'mixed');
 });
 test('Zach 3D resolves its independent renderer and emits a silent render before optional mux', () => {
