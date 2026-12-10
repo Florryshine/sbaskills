@@ -28,13 +28,15 @@ const definition = resolveUpstreamAnimationEngine(engineId, repoRoot);
 const projectDir = path.resolve(targetArg);
 
 if (action === 'init') {
+  const zachModules = path.join(definition.kitDir, 'node_modules');
+  if (engineId === 'zach-3d' && !(await exists(zachModules))) {
+    throw new Error(`Dependencies are not installed. Run: bash ${path.join(definition.kitDir, 'setup.sh')}`);
+  }
   if (await exists(projectDir)) throw new Error(`Refusing to overwrite existing project: ${projectDir}`);
   await mkdir(path.dirname(projectDir), { recursive: true });
   await cp(definition.starterDir, projectDir, { recursive: true, errorOnExist: true });
   if (engineId === 'zach-3d') {
-    const modules = path.join(definition.kitDir, 'node_modules');
-    if (!(await exists(modules))) throw new Error(`Dependencies are not installed. Run: bash ${path.join(definition.kitDir, 'setup.sh')}`);
-    await symlink(modules, path.join(projectDir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+    await symlink(zachModules, path.join(projectDir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   }
   console.log(`Initialized ${engineId} project: ${projectDir}`);
   if (engineId === 'stick-figure') console.log('Edit script.json and web/shots.js, then run the render command.');
