@@ -7,6 +7,12 @@ name: Motion Graphics Engine Smoke
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'remotion/**'
+      - 'lib/motion/**'
+      - 'local-video-renderer/tests/motion-variation-check.mjs'
+      - '.github/workflows/motion-graphics-smoke.yml'
   push:
     branches: [master]
     paths:

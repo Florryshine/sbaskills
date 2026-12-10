@@ -110,3 +110,25 @@ describe('Stickman locomotion quality', () => {
     expect(result.frames[result.arrivalFrame].pel[0]).toBeCloseTo(-180, 1);
   });
 });
+
+
+describe('Nispa comic visual style', () => {
+  it('keeps the original SBA styles intact and registers selectable comic variants', () => {
+    expect(STYLES.ben.renderStyle ?? 'classic').toBe('classic');
+    expect(STYLES.maya.renderStyle ?? 'classic').toBe('classic');
+    expect(STYLES.prof.renderStyle ?? 'classic').toBe('classic');
+    expect(STYLES.ben_comic.renderStyle).toBe('nispa_comic');
+    expect(STYLES.maya_comic.renderStyle).toBe('nispa_comic');
+    expect(STYLES.prof_comic.renderStyle).toBe('nispa_comic');
+  });
+
+  it('accepts comic variants in the same SceneScript validation and compiler path', () => {
+    const script = structuredClone(baseScript);
+    script.cast.ben.style = 'ben_comic';
+    script.scenes[0].cast = { ben: { x: -100, facing: 1 } };
+    expect(validateSceneScript(script)).toEqual([]);
+    const timeline = compile(script as any, {});
+    expect(timeline.characters).toHaveLength(1);
+    expect(timeline.characters[0].style.renderStyle).toBe('nispa_comic');
+  });
+});

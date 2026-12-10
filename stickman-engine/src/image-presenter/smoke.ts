@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, selectComposition } from '@remotion/renderer';
 import { compileImagePresenterTimeline } from './timeline';
+import { compile as compileSceneScript } from '../scene/compiler';
 import { validateImagePresenterProject } from './validate';
 import type { ImagePresenterProject, PresenterImageAsset } from './types';
 
@@ -49,4 +50,33 @@ for (const project of projects) {
   if (stat.size < 10000) throw new Error(project.mode + ' render is unexpectedly small (' + stat.size + ' bytes).');
   console.log('[image-presenter-smoke] rendered ' + project.mode + ': ' + stat.size + ' bytes');
 }
+// Render the new Nispa-inspired visual style through the same production
+// StickmanVideo composition, not a separate demo renderer.
+const comicScript = {
+  title: 'Nispa Comic Stickman smoke test',
+  fps: 30,
+  width: 720,
+  height: 1280,
+  environment: { type: 'abstract', seed: 7, accent: '#e8862e' },
+  cast: { ben: { style: 'ben_comic' } },
+  scenes: [{
+    id: 'comic-action',
+    duration: 5,
+    cast: { ben: { x: -160, facing: 1 } },
+    actions: [
+      { char: 'ben', do: 'run', from: -160, to: 70, speed: 210, dur: 1.5 },
+      { char: 'ben', do: 'cheer', t0: 2.4, dur: 1.2 },
+    ],
+    dialogue: [{ who: 'ben', text: 'A new comic stickman style!', t0: 0.4, duration: 2.2 }],
+  }],
+};
+const comicTimeline = compileSceneScript(comicScript as any, {});
+const comicProps = { timeline: comicTimeline };
+const comicComposition = await selectComposition({ serveUrl, id: 'StickmanVideo', inputProps: comicProps });
+const comicOutput = path.join(outDir, 'nispa-comic-style-smoke.mp4');
+await renderMedia({ composition: comicComposition, serveUrl, inputProps: comicProps, codec: 'h264', outputLocation: comicOutput, concurrency: 2 });
+const comicStat = await fs.stat(comicOutput);
+if (comicStat.size < 10000) throw new Error('Nispa comic Stickman render is unexpectedly small (' + comicStat.size + ' bytes).');
+console.log('[image-presenter-smoke] rendered Nispa comic Stickman style: ' + comicStat.size + ' bytes');
+
 console.log('[image-presenter-smoke] all four modes plus mixed comparison/supporting sequence rendered successfully');
