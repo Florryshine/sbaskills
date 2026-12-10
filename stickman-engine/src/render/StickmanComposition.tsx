@@ -9,6 +9,7 @@ import { Timeline, Emotion } from '../rig/character';
 import { Stickman, Prop, Environment, OverlayArrows, FormulaCard, TitleCard, Captions, Wipe } from './parts';
 import { visemeAtFrame } from './visemes';
 import { MusicReactiveOverlay } from './MusicReactiveOverlay';
+import { NispaComicFigure } from './NispaComicFigure';
 
 const SPEAKER_COLORS: Record<string, string> = {
   narr: '#8fa4b5',
@@ -86,7 +87,9 @@ export const StickmanComposition: React.FC<{
     if (kf.pel[0] < -2000) continue;   // parked offscreen
     drawables.push({
       z: c.z + 2,
-      el: <Stickman key={c.id} style={c.style} frame={kf} emotion={emotionAt(c.faceEvents, frame)} frameNo={frame} mouth={activeVisemeFor(c.id)} />,
+      el: c.style.renderStyle === 'nispa_comic'
+        ? <NispaComicFigure key={c.id} style={c.style} frame={kf} previousFrame={c.frames[Math.max(0, frame - 1)]} emotion={emotionAt(c.faceEvents, frame)} frameNo={frame} mouth={activeVisemeFor(c.id)} />
+        : <Stickman key={c.id} style={c.style} frame={kf} emotion={emotionAt(c.faceEvents, frame)} frameNo={frame} mouth={activeVisemeFor(c.id)} />,
     });
   }
   drawables.sort((a, b) => a.z - b.z);
