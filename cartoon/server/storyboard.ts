@@ -10,6 +10,7 @@ import {
   ACTIONS, EXPRESSIONS, VISUAL_CONCEPTS, SCENE_LAYOUTS, PROP_KINDS, CONCEPT_LABELS,
 } from "../engine/types";
 import { CHARACTER_PRESETS } from "../engine/characters/presets";
+import { CARTOON_ART_STYLES } from "../engine/artStyles";
 import { defaultCastPosition, defaultPropPosition, layoutGuidance } from "../engine/scene-composition.js";
 import { generateWithFallback } from "../../lib/llmFallbackChain";
 import { parseJsonFromText } from "../../lib/robustJsonParse";
@@ -99,7 +100,7 @@ STORY RULES:
 - onScreenText: optional short spoken-style text shown in a speech bubble above ONE speaking character (max 6 words). Omit for most scenes.
 - choreography: add 1-3 timed beats only when the action changes during a scene. Each beat is seconds from scene start and includes ref, action, expression, x and y. Keep beats in chronological order; use them to make a character walk to a prop, turn, point, react or celebrate.
 - sound effects: add 0-2 sparse cues only when a visible event deserves sound (prop appears, reveal, movement or transition). Use type pop, whoosh, riser, tick, shimmer, impact, glitch or alarm; include at (seconds from scene start) and strength 0.1-0.7.
-- Choose visualConcept from exactly: ${VISUAL_CONCEPTS.map((c) => `${c} = ${CONCEPT_HINTS[c]}`).join("; ")}.
+- Choose visualConcept from exactly: ${VISUAL_CONCEPTS.map((c) => `${c} = ${CONCEPT_HINTS[c]}`).join("; ")}.\n- Choose artStyle from clean, graphite, chalk, notebook, kraft, ink, crayon, blueprint, halftone or collage. Use clean when a treatment would distract; choose a matching surface style when it strengthens the lesson or story.
 - props: 0-3 per scene from exactly: ${PROP_KINDS.join(", ")}. Use props that support the lesson (heart for circulation, leaf for photosynthesis, flask/molecule for chemistry; bed for sleep/health, computer for technology, vehicle for transport, table/plate for food). Do NOT use chair unless a character sits (the engine places chairs automatically).
 - camera: one of none, zoom-in, zoom-out, pan-left, pan-right. transition: one of fade, slide, wipe, iris.
 - Layout composition rules (follow the selected layout, not just its label):\n${layoutInstructions}\n- Positions: x is 0-1000 across the width, y is 0-1000 where y is where the character's FEET stand (ground is usually 780-840). Keep characters inside x=150..850. Avoid character overlap; place props in the reserved teaching area. scale 0.6-1.4 (1.0 default).
@@ -115,7 +116,7 @@ OUTPUT: ONLY raw JSON exactly in this shape (no markdown, no comments):
   "characters": [{ "ref": "a", "name": "Tobi", "presetKey": "tobi" }],
   "scenes": [{
     "id": "s1", "heading": "max 22 chars", "narration": "approximately ${wordsPerScene} words, matching the requested target duration",
-    "visualConcept": "park", "layout": "focus-center|focus-left|focus-right|split|journey|diagram",
+    "visualConcept": "park", "artStyle": "notebook", "layout": "focus-center|focus-left|focus-right|split|journey|diagram",
     "cast": [{ "ref": "a", "action": "wave", "expression": "excited", "x": 500, "y": 810, "scale": 1.1, "speaking": true }],
     "props": [{ "kind": "book", "x": 250, "y": 700, "scale": 0.8, "popAt": 0 }],
     "beats": [{ "at": 2, "ref": "a", "action": "walk", "expression": "curious", "x": 620, "y": 810 }],
@@ -237,7 +238,7 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
       id: typeof sc.id === "string" && sc.id.trim() ? sc.id.trim().slice(0, 16) : `s${i + 1}`,
       heading: typeof sc.heading === "string" && sc.heading.trim() ? sc.heading.trim().slice(0, 24) : `Scene ${i + 1}`,
       narration,
-      visualConcept: pick(sc.visualConcept, VISUAL_CONCEPTS, "abstract") as VisualConcept,
+      visualConcept: pick(sc.visualConcept, VISUAL_CONCEPTS, "abstract") as VisualConcept,\n      artStyle: pick(sc.artStyle, CARTOON_ART_STYLES, "clean"),
       layout,
       cast,
       beats,
