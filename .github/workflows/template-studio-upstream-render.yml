@@ -42,7 +42,7 @@ jobs:
           body=$(curl -sS --fail-with-body --get \
             "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/template_render_jobs" \
             --data-urlencode "select=id" \
-            --data-urlencode "or=(status.eq.queued,and(status.in.(rendering,uploading),or(claim_token.is.null,heartbeat_at.is.null,heartbeat_at.lt.$cutoff)))" \
+            --data-urlencode "status=in.(queued,rendering,uploading)" \
             --data-urlencode "limit=1" \
             -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
             -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY") || { echo "::error::Supabase queue query failed: $body"; exit 1; }
