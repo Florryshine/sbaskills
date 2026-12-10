@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Player } from '@remotion/player';
 import { TemplateStudioVideo } from '@/remotion/template-studio/TemplateStudioVideo';
 import { TEMPLATE_CATALOG, getTemplateById, getTemplateVisualAdapter, getTemplateEngineAdapter } from '@/lib/template-studio/catalog.mjs';
+import { UPSTREAM_TEMPLATE_SPEC_DEFAULTS } from '@/lib/template-studio/spec-contract.mjs';
 
 const themes = {
   kurzgesagt:['#10172F','#F5F5FF','#45D9CB','#F6B84B'],
@@ -35,9 +36,28 @@ function Artwork({ template, topic }) {
 export default function TemplateStudio() {
   const [topic,setTopic] = useState('How the human heart works');
   const [selectedId,setSelectedId] = useState('kurzgesagt');
+  const [specText,setSpecText] = useState(JSON.stringify(UPSTREAM_TEMPLATE_SPEC_DEFAULTS.kurzgesagt,null,2));
+  const [jobs,setJobs] = useState([]);
+  const [rendering,setRendering] = useState(false);
+  const [renderError,setRenderError] = useState('');
+  const [renderNotice,setRenderNotice] = useState('');
   const selected = useMemo(()=>getTemplateById(selectedId),[selectedId]);
   const visualAdapter = useMemo(()=>getTemplateVisualAdapter(selectedId),[selectedId]);
   const engineAdapter = useMemo(()=>getTemplateEngineAdapter(selectedId),[selectedId]);
+  useEffect(()=>{setSpecText(JSON.stringify(UPSTREAM_TEMPLATE_SPEC_DEFAULTS[selectedId],null,2));setRenderError('');},[selectedId]);
+  const refreshJobs = async()=>{try{const r=await fetch('/api/admin/template-studio');const j=await r.json();if(r.ok)setJobs(j.jobs||[]);}catch{}};
+  useEffect(()=>{refreshJobs();const timer=setInterval(refreshJobs,10000);return()=>clearInterval(timer);},[]);
+  const createRender = async()=>{
+    setRendering(true);setRenderError('');setRenderNotice('');
+    try{
+      const spec=JSON.parse(specText);
+      const r=await fetch('/api/admin/template-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({templateId:selectedId,title:topic,spec})});
+      const j=await r.json();if(!r.ok)throw new Error(j.error||'Could not queue render.');
+      setRenderNotice('Render queued. The original upstream renderer will produce the MP4 in the background.');refreshJobs();
+    }catch(error){setRenderError(error.message||'Could not queue render.');}
+    finally{setRendering(false);}
+  };
+  const retryRender = async(id)=>{const r=await fetch('/api/admin/template-studio',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action:'retry'})});const j=await r.json();if(!r.ok)setRenderError(j.error||'Retry failed.');else refreshJobs();};
   return <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
     <header className="rounded-3xl bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 p-6 text-white sm:p-8">
       <p className="text-xs font-black uppercase tracking-[.25em] text-yellow-300">SBA CREATIVE SYSTEM</p>
@@ -56,9 +76,18 @@ export default function TemplateStudio() {
         <div><p className="text-xs font-black uppercase tracking-[.2em] text-blue-700">Selected template</p><h2 className="mt-1 text-2xl font-black text-slate-950">{selected.name}</h2><p className="mt-1 text-xs font-semibold text-slate-500">{selected.family}</p></div>
         <div className="overflow-hidden rounded-xl bg-slate-950"><Player component={TemplateStudioVideo} inputProps={{topic,template:selected.id}} durationInFrames={240} fps={30} compositionWidth={1920} compositionHeight={1080} controls loop style={{width:'100%',aspectRatio:'16/9'}}/></div><p className="text-sm leading-6 text-slate-600">{selected.description}</p>
         <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-bold text-slate-700">Intended production engine</p><p className="mt-1 text-sm font-extrabold text-slate-900">{engineAdapter.label}</p><p className="mt-1 text-xs text-slate-500">Adapter: {visualAdapter.id} · {visualAdapter.mode} preview</p><p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-amber-700">Engine integration pending</p></div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3"><p className="text-xs font-extrabold text-amber-900">Animated visual preview available · Production generation pending</p><p className="mt-1 text-xs leading-5 text-amber-800">This template has an animated visual preview adapter. Its production adapter is mapped to {engineAdapter.label}, but is not connected to that engine's scene generator yet. Topic-to-script, scene planning, narration, audio sync, final MP4 export and job recovery must pass before generation is enabled.</p></div>
-        <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-4 py-3 text-sm font-extrabold text-slate-500">Production generation not enabled yet</button>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><p className="text-xs font-extrabold text-emerald-900">Original upstream renderer connected</p><p className="mt-1 text-xs leading-5 text-emerald-800">This produces the original skill's 9:16 MP4 using its own HTML, GSAP and (where required) Three.js renderer—not the gallery preview. These original quick skills create silent visual clips; narration and voice synchronisation are not included in this first production connection.</p></div>
+        <button type="button" onClick={createRender} disabled={rendering||!topic.trim()} className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-extrabold text-white disabled:cursor-wait disabled:opacity-60">{rendering?'Queueing…':'Render original MP4'}</button>
       </aside>
+    </section>
+    <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div><h2 className="text-xl font-black text-slate-950">Original renderer inputs</h2><p className="mt-1 text-sm text-slate-600">The source skills have different input contracts. Edit the JSON for the selected visual; Graph and Map Route require real data supplied by you rather than invented numbers or routes.</p></div>
+      <label className="block text-xs font-bold uppercase tracking-wide text-slate-600" htmlFor="upstream-spec">Renderer spec JSON</label>
+      <textarea id="upstream-spec" value={specText} onChange={e=>setSpecText(e.target.value)} spellCheck={false} rows={12} className="w-full rounded-xl border border-slate-300 bg-slate-950 p-4 font-mono text-xs leading-5 text-emerald-100 outline-none focus:border-blue-500"/>
+      {renderError&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{renderError}</p>}
+      {renderNotice&&<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{renderNotice}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-slate-500">The finished MP4 is saved as an SBA Social Engine draft.</span><button type="button" onClick={createRender} disabled={rendering||!topic.trim()} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-extrabold text-white disabled:opacity-50">{rendering?'Queueing…':'Generate video with original renderer'}</button></div>
+      <div><h3 className="font-extrabold text-slate-900">Recent renders</h3><div className="mt-2 space-y-2">{jobs.length===0?<p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">No upstream MP4 renders yet.</p>:jobs.map(job=><div key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-slate-900">{job.title}</p><p className="text-xs text-slate-500">{job.template_id} · {job.stage_message||job.status} · {job.duration_seconds?Math.round(job.duration_seconds)+'s':'duration pending'}</p>{job.error_message&&<p className="mt-1 text-xs text-red-700">{job.error_message}</p>}</div><div className="flex gap-2">{job.video_url&&<a href={job.video_url} target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-800">Open MP4</a>}{job.status==='failed'&&<button type="button" onClick={()=>retryRender(job.id)} className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800">Retry</button>}<span className="rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">{job.status}</span></div></div>)}</div></div>
     </section>
     <p className="rounded-xl bg-blue-50 p-4 text-xs leading-5 text-blue-900">The existing SBA Whiteboard is intentionally not included in this catalogue. It remains a separate established animation engine and is not modified by Template Studio.</p>
   </main>;
