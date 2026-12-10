@@ -60,7 +60,7 @@ The upstream quick skills render with HyperFrames: the 2D skills use GSAP, while
 
 The production connection now uses the vendored upstream renderer itself—not the Remotion gallery preview:
 
-1. The admin selects one of the eight templates and edits its original renderer JSON spec in Template Studio.
+1. The admin selects one of the eight templates, enters an SBA library title, and edits its original renderer JSON spec in Template Studio. The title does not synthesize or rewrite the source scene; several upstream skills depict specific prebuilt visual stories, so the spec/caption data must match the chosen visual.
 2. `POST /api/admin/template-studio` authenticates with `requireAdminApi()`, validates the template-specific spec and creates a durable `template_render_jobs` row linked to a Knowledge Asset.
 3. `local-video-renderer/template-studio-worker.js` claims jobs through `claim_template_render_job()`, runs the original `skills/<id>/build.py` and `kit/anim.py`, and lets HyperFrames render the original HTML/GSAP/Three.js composition.
 4. The worker verifies the MP4 with ffprobe, uploads it through `lib/storage/videoStorage.js` (Supabase by default; R2 when `VIDEO_STORAGE_PROVIDER=r2` is configured), and registers it as a draft in `content_assets` + `media_files`.
