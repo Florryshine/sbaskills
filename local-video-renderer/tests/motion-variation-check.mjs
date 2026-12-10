@@ -142,3 +142,24 @@ if (failures) {
   process.exit(1);
 }
 console.log('\nAll variation checks passed.');
+
+
+check('data visualisations only use numeric values explicitly found in the script', () => {
+  for (const spec of Object.values(specs)) {
+    for (const scene of spec.scenes) {
+      if (scene.layout !== 'dataViz') continue;
+      assert.ok(scene.viz, `${scene.id}: dataViz layout has no source-backed data`);
+      assert.ok(Array.isArray(scene.viz.values) && scene.viz.values.length >= 2, `${scene.id}: chart has no numeric series`);
+      const sourceNumbers = (scene.numbers || []).map((raw) => parseFloat(String(raw).replace(/[^\\d.]/g, ''))).filter(Number.isFinite);
+      for (const value of scene.viz.values) {
+        assert.ok(sourceNumbers.includes(value), `${scene.id}: chart value ${value} was not present in source text`);
+      }
+    }
+  }
+});
+
+check('a script without numeric evidence never receives a fabricated data chart', () => {
+  const spec = buildCreativeDirection({ scriptText: 'Learning requires curiosity. Ask questions, practise consistently, and explain each idea in your own words.' });
+  assert.ok(spec.scenes.every((scene) => scene.layout !== 'dataViz' && !scene.viz?.values),
+    'a no-number script unexpectedly received chart data');
+});
