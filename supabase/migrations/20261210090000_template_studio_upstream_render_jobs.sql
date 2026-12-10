@@ -64,7 +64,7 @@ begin
       stage_updated_at = now(), updated_at = now()
   where status in ('rendering','uploading')
     and claim_token is not null
-    and heartbeat_at < now() - interval '5 minutes'
+    and (heartbeat_at is null or heartbeat_at < now() - interval '5 minutes')
     and attempt_count >= 3;
 
   return query
