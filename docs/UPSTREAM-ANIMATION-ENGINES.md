@@ -30,7 +30,7 @@ A small SBA CLI now prepares isolated project folders and invokes the original u
 - Initialize Zach 3D: `node scripts/animation-engines/upstream-runner.mjs init zach-3d ./animation-jobs/my-zach-film`
 - Render Zach 3D with narration: `node scripts/animation-engines/upstream-runner.mjs render zach-3d ./animation-jobs/my-zach-film ./voiceover.wav`
 
-Run the setup kit once before rendering. Use `bash vendor/claude-animation-skills/kit/setup.sh` for browser/3D dependencies and add `--voice` for the local Kokoro/word-alignment models used by Stick Figure. The runner refuses to overwrite an existing project. Stick Figure outputs a mixed-audio MP4; Zach outputs `silent.mp4` unless a narration file is passed, in which case it creates `<project-name>.mp4` with the audio muxed.
+Run the setup kit before initializing Zach 3D or rendering. Use `bash vendor/claude-animation-skills/kit/setup.sh` for browser/3D dependencies and add `--voice` for the local Kokoro/word-alignment models used by Stick Figure. The runner refuses to overwrite an existing project. Stick Figure outputs a mixed-audio MP4; Zach outputs `silent.mp4` unless a narration file is passed, in which case it creates `<project-name>.mp4` with the audio muxed.
 
 ## SBA integration boundary
 
