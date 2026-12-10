@@ -21,6 +21,17 @@ Requirements: Node, Python 3.9+, FFmpeg, Playwright Chromium, and the local voic
 
 The renderer starts a loopback-only HTTP server, drives the scene with Playwright Chromium, and pipes rendered frames to FFmpeg for H.264 MP4. It requires Node, Three.js, Playwright and Chromium; set `GL=swiftshader` for software WebGL where needed. The original setup guide's important dependency link must be preserved: after copying `engine/` into a writable project folder, create `project/node_modules` as a symlink to `vendor/claude-animation-skills/kit/node_modules` (Windows: use a directory junction). From the project directory, run `node render.mjs video silent.mp4 30`. For narration, use the included `kit/words.py` to create word timings, `captions.py` to generate caption timing data for `src/shots.js`, then mux the voice into the rendered video with FFmpeg as specified in the upstream skill. The upstream renderer outputs silent video by design.
 
+## SBA project runner
+
+A small SBA CLI now prepares isolated project folders and invokes the original upstream commands without changing the preview workspaces:
+
+- Initialize Stick Figure: `node scripts/animation-engines/upstream-runner.mjs init stick-figure ./animation-jobs/my-stick-reel`
+- Render Stick Figure with free Kokoro: `node scripts/animation-engines/upstream-runner.mjs render stick-figure ./animation-jobs/my-stick-reel kokoro`
+- Initialize Zach 3D: `node scripts/animation-engines/upstream-runner.mjs init zach-3d ./animation-jobs/my-zach-film`
+- Render Zach 3D with narration: `node scripts/animation-engines/upstream-runner.mjs render zach-3d ./animation-jobs/my-zach-film ./voiceover.wav`
+
+Run the setup kit once before rendering. Use `bash vendor/claude-animation-skills/kit/setup.sh` for browser/3D dependencies and add `--voice` for the local Kokoro/word-alignment models used by Stick Figure. The runner refuses to overwrite an existing project. Stick Figure outputs a mixed-audio MP4; Zach outputs `silent.mp4` unless a narration file is passed, in which case it creates `<project-name>.mp4` with the audio muxed.
+
 ## SBA integration boundary
 
 This restores the upstream skill instructions, starter projects, full source modules, build/render scripts, local setup kit and MIT license. It does not claim the upstream CLIs are already wired to SBA's Supabase job queue, R2 upload or retry/lease lifecycle. A separate SBA adapter must connect topic/script/scene planning, narration, rendering, R2 upload and job metadata before either engine is labelled production-ready. Story Motion and the existing SBA Stickman engine remain independent.
