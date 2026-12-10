@@ -45,3 +45,12 @@ When production integration is implemented, templates may use shared script, nar
 ## Tests
 
 Run `npm run test:template-studio` or `npm run test:story-animation`.
+
+
+## Restored upstream template implementations
+
+The original eight upstream quick-skill implementations now live beside the already-restored Stick Figure and Zach 3D engines under `vendor/claude-animation-skills/skills/`. Each template retains its original `SKILL.md`, `build.py`, and `template.html`. The shared kit, font binaries, setup scripts, and licence are shared from the existing `vendor/claude-animation-skills/kit/` and repository root rather than duplicated.
+
+The upstream quick skills render with HyperFrames: the 2D skills use GSAP, while Breakdown, Map Route, Low-Poly and Minecraft use Three.js. Run `bash vendor/claude-animation-skills/kit/setup.sh` on a compatible worker to install the renderer dependencies and fetch GSAP. The restored setup is not automatically run during deployment.
+
+`lib/template-studio/upstream-runtime.mjs` resolves a known Template Studio ID to its original source files and provides a shell-safe process bridge to its upstream `build.py`. This bridge is an execution primitive, not proof of production readiness: worker/job orchestration, topic-to-spec generation, audio/narration integration, R2 upload, Supabase tracking/retries, and end-to-end topic-to-MP4 verification remain separate work. All eight templates therefore remain `productionReady: false`.
