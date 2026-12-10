@@ -151,6 +151,9 @@ async function processJob(job) {
     const duration = await videoDuration(build.outputPath);
     const buffer = await readFile(build.outputPath);
     if (!buffer.length) throw new Error('Original renderer produced an empty MP4.');
+    if ((process.env.VIDEO_STORAGE_PROVIDER || 'supabase').toLowerCase() === 'supabase' && buffer.length > 50 * 1024 * 1024) {
+      throw new Error('Rendered MP4 exceeds the live lesson-videos bucket limit (50 MiB). Configure the existing R2 video-storage provider for larger output.');
+    }
     await stage(job, 'uploading', 'Uploading the rendered MP4 through SBA video storage.');
     const storagePath = `template-studio/${job.id}/${slugify(job.title)}.mp4`;
     const stored = await uploadFinalVideo({ supabase, bucket: 'lesson-videos', storagePath, buffer, contentType: 'video/mp4' });
