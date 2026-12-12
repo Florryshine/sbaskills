@@ -192,17 +192,28 @@ export function buildGeneratedZachScenes(plan, width, height) {
           for (const [id, entry] of characterRoots) {
             const state = evaluateZachCharacterState(actions, id, globalTime);
             entry.human.root.position.set(entry.base[0] + state.position[0], entry.base[1] + (state.position[1] || 0), entry.base[2] + state.position[2]);
-            entry.human.root.rotation.y = state.rotationY;
+            const directedAction = actions.filter(action => action.characterId === id && action.targetId && characterRoots.has(action.targetId) && globalTime >= action.start && globalTime <= action.end).sort((a, b) => a.start - b.start).at(-1);
+            const targetCharacter = directedAction ? characterRoots.get(directedAction.targetId) : null;
+            entry.human.root.rotation.y = targetCharacter ? (targetCharacter.base[0] >= entry.base[0] ? Math.PI / 2 : -Math.PI / 2) : state.rotationY;
             entry.human.setPose(state.pose);
             entry.human.setMouth(state.mouth);
             entry.human.setExpression(state.expression);
           }
           for (const [id, entry] of propRoots) {
             entry.object.position.set(...entry.base);
-            const interaction = actions.filter(action => action.targetId === id && globalTime >= action.start).at(-1);
+            const interaction = actions.filter(action => action.targetId === id && globalTime >= action.start).sort((a, b) => a.start - b.start).at(-1);
             if (interaction) {
               const progress = Math.max(0, Math.min(1, (globalTime - interaction.start) / (interaction.end - interaction.start)));
               if (interaction.type === 'lift' && globalTime <= interaction.end) entry.object.position.y += Math.sin(progress * Math.PI) * 0.75;
+              if (interaction.type === 'pickup' || interaction.type === 'hold') {
+                const actor = characterRoots.get(interaction.characterId);
+                if (actor) {
+                  const actorState = evaluateZachCharacterState(actions, interaction.characterId, globalTime);
+                  const hand = [actor.base[0] + actorState.position[0] + 0.48, actor.base[1] + 1.05 + (actorState.position[1] || 0), actor.base[2] + 0.18];
+                  const amount = interaction.type === 'hold' ? 1 : progress;
+                  entry.object.position.set(entry.base[0] + (hand[0] - entry.base[0]) * amount, entry.base[1] + (hand[1] - entry.base[1]) * amount, entry.base[2] + (hand[2] - entry.base[2]) * amount);
+                }
+              }
               if (interaction.type === 'throw') { entry.object.position.x += progress * 3.2; entry.object.position.y += globalTime <= interaction.end ? Math.sin(progress * Math.PI) * 0.8 : 0; }
               if (interaction.type === 'push') entry.object.position.x += progress * 1.1;
               if (interaction.type === 'pull') entry.object.position.x -= progress * 0.8;
@@ -241,6 +252,17 @@ export function buildGeneratedZachScenes(plan, width, height) {
             camera.position.y = p[1] + Math.sin(globalTime * 1.7) * 0.018;
           }
           if (zoom) camera.position.z = p[2] - zoom;
+          const transitionProgress = Math.max(0, Math.min(1, localTime / 0.28));
+          if (definition.transition === 'whip') {
+            camera.position.x = p[0] + (1 - transitionProgress) * 1.25;
+            camera.position.y = p[1] + Math.sin(transitionProgress * Math.PI) * 0.12;
+          } else if (definition.transition === 'impact' && localTime < 0.28) {
+            const shake = 1 - transitionProgress;
+            camera.position.x = p[0] + Math.sin(globalTime * 55) * 0.055 * shake;
+            camera.position.y = p[1] + Math.cos(globalTime * 47) * 0.035 * shake;
+          } else if (definition.transition === 'match') {
+            camera.position.z = p[2] - Math.sin(transitionProgress * Math.PI / 2) * 0.22;
+          }
           camera.lookAt(target[0], target[1], target[2]);
           camera.aspect = width / height;
           camera.updateProjectionMatrix();
