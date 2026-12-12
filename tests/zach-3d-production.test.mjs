@@ -33,6 +33,7 @@ test('Zach renderer serves generated module files and renders requested output d
 test('production worker uses SBA LLM, TTS, original Zach render, FFmpeg, and shared verified storage', () => {
   const worker = read('local-video-renderer/zach-3d-worker.js');
   assert.match(worker, /generateZachPackage/);
+  assert.match(worker, /validateZachScript/);
   assert.match(worker, /synthesizeLine/);
   assert.match(worker, /sceneAudioDurations/);
   assert.match(worker, /scene\.speakerId/);
