@@ -80,6 +80,8 @@ if (mode === 'stills') {
   }
   ff.stdin.end();
   await new Promise((resolve, reject) => ff.once('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code))));
+  const substitutions = await page.evaluate(() => window.ZACH_ASSET_SUBSTITUTIONS || []);
+  fs.writeFileSync(path.join(ROOT, 'asset-substitutions.json'), JSON.stringify(substitutions, null, 2));
 }
 await browser.close();
 server.close();
