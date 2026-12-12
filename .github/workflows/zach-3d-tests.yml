@@ -1,0 +1,39 @@
+name: Zach 3D topic pipeline tests
+
+on:
+  push:
+    branches:
+      - feat/zach-3d-topic-to-video
+  pull_request:
+    paths:
+      - 'lib/zach-3d/**'
+      - 'vendor/claude-animation-skills/skills/zach-d-films/**'
+      - 'local-video-renderer/zach-3d-worker.js'
+      - 'app/api/admin/zach-3d/**'
+      - 'supabase/migrations/*zach_3d*'
+      - 'tests/zach-3d-*.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+
+jobs:
+  contract-and-production-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:zach-3d
+      - name: Check changed Zach runtime modules
+        run: |
+          node --check lib/zach-3d/scene-contract.mjs
+          node --check lib/zach-3d/pipeline.mjs
+          node --check lib/zach-3d/animation.mjs
+          node --check lib/zach-3d/audio-sync.mjs
+          node --check vendor/claude-animation-skills/skills/zach-d-films/engine/src/action-runtime.mjs
+          node --check vendor/claude-animation-skills/skills/zach-d-films/engine/src/generated-scenes.mjs
+          node --check vendor/claude-animation-skills/skills/zach-d-films/engine/render.mjs
+          node --check local-video-renderer/zach-3d-worker.js
