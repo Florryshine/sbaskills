@@ -8,7 +8,7 @@ Zach 3D is an independent SBA engine. It uses the vendored original Three.js pro
 2. The API validates the request and inserts a durable `zach_3d_jobs` row. It does not render inside the Next.js request.
 3. The Zach worker claims the row atomically through `claim_zach_3d_job`, generates a script and strict JSON scene plan using SBA's `generateWithFallback` provider chain, and pauses the job at `awaiting_review`.
 4. The admin reviews/edits the script and scene plan in `/admin/zach-3d`. Approval validates the plan and ensures scene narration still matches the approved script.
-5. The worker generates narration through SBA's existing `synthesizeLine` TTS chain, measures the actual audio duration with FFprobe, scales scene/action timings, generates timed captions and adds speaker mouth actions.
+5. The worker generates narration through SBA's existing `synthesizeLine` TTS chain, measures the actual audio duration with FFprobe, scales scene/action/effect timings, generates timed captions and adds speaker mouth actions. It reuses SBA's deterministic procedural music and SFX synthesizers (`lib/motion/audio/music.js` and `lib/motion/audio/sfx.js`) to create a ducked music bed and timed impact/whoosh cues without paid media APIs.
 6. The worker copies the original Zach engine into an isolated temporary project, writes `generated-plan.json`, runs the original `render.mjs` Playwright/Three.js renderer, and muxes narration with FFmpeg.
 7. FFprobe verifies H.264 video, AAC audio, dimensions and duration. `uploadFinalVideo` stores the final MP4 through SBA's existing storage abstraction and verifies the public URL before the job is marked complete.
 8. Temporary workspaces are removed. Failed jobs are retried within the queue's bounded attempt count; stale leases can be reclaimed.
@@ -33,7 +33,8 @@ The workflow installs FFmpeg, the original vendored Playwright/Three.js kit and 
 
 ## Local verification
 
-- `npm run test:zach-3d` — contracts, generation pipeline, deterministic action timing, audio alignment and production wiring.
+- `npm run test:zach-3d` — contracts, generation pipeline, deterministic action timing, audio alignment, procedural soundtrack generation and production wiring.
+- `node scripts/zach-3d-render-smoke.mjs` — real Playwright/Three.js generated-scene render, still-frame inspection, procedural music/SFX mix and FFprobe MP4 verification (requires the kit setup below).
 - `bash vendor/claude-animation-skills/kit/setup.sh` — install the original Zach renderer dependencies.
 - The original demonstration can still be initialized/rendered with the existing `scripts/animation-engines/upstream-runner.mjs` CLI.
 - A production smoke test must submit a new topic, approve its generated script/scene plan, render a real MP4, inspect multiple frames and verify the uploaded audio/video file with FFprobe. Unit/contract tests alone are not proof of a successful production render.
