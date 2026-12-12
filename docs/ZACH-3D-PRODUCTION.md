@@ -10,7 +10,7 @@ Zach 3D is an independent SBA engine. It uses the vendored original Three.js pro
 4. The admin reviews/edits the script and scene plan in `/admin/zach-3d`. Approval validates the plan and ensures scene narration still matches the approved script.
 5. The worker generates narration through SBA's existing `synthesizeLine` TTS chain, measures the actual audio duration with FFprobe, scales scene/action/effect timings, generates timed captions and adds speaker mouth actions. It reuses SBA's deterministic procedural music and SFX synthesizers (`lib/motion/audio/music.js` and `lib/motion/audio/sfx.js`) to create a ducked music bed and timed impact/whoosh cues without paid media APIs.
 6. The worker copies the original Zach engine into an isolated temporary project, writes `generated-plan.json`, runs the original `render.mjs` Playwright/Three.js renderer, and muxes narration with FFmpeg.
-7. FFprobe verifies H.264 video, AAC audio, dimensions and duration. `uploadFinalVideo` stores the final MP4 through SBA's existing storage abstraction and verifies the public URL before the job is marked complete.
+7. FFprobe verifies H.264 video, AAC audio, dimensions and duration. The renderer records any unavailable prop/environment substitutions in job metadata. `uploadFinalVideo` stores the final MP4 through SBA's existing storage abstraction and verifies the public URL before the job is marked complete.
 8. Temporary workspaces are removed. Failed jobs are retried within the queue's bounded attempt count; stale leases can be reclaimed.
 
 ## Database
