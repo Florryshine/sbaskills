@@ -42,3 +42,12 @@ test('completed movement remains at its final position at later timestamps', () 
   const state = evaluateZachCharacterState([{ characterId: 'alex', type: 'walk', start: 0, end: 4 }], 'alex', 9);
   assert.equal(state.position[0], 1.35);
 });
+
+test('supports deterministic fighting and defensive character poses', () => {
+  const punch = evaluateZachCharacterState([{ characterId: 'alex', type: 'punch', start: 0, end: 1 }], 'alex', 0.5);
+  const block = evaluateZachCharacterState([{ characterId: 'alex', type: 'block', start: 0, end: 1 }], 'alex', 0.5);
+  const fight = evaluateZachCharacterState([{ characterId: 'alex', type: 'fight', start: 0, end: 1 }], 'alex', 0.5);
+  assert.notDeepEqual(punch.pose.rSh, [0, 0, 0]);
+  assert.notDeepEqual(block.pose.lSh, [0, 0, 0]);
+  assert.notDeepEqual(fight.pose.lSh, fight.pose.rSh);
+});
