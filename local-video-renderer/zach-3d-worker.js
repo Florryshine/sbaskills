@@ -30,6 +30,27 @@ const renderTimeoutMs = Math.max(60000, Number(process.env.ZACH_3D_RENDER_TIMEOU
 const runOnce = process.env.ZACH_3D_RUN_ONCE === '1';
 let stopping = false;
 
+function preflight() {
+  if (process.versions.node.split('.')[0] !== '24') {
+    throw new Error('Zach 3D worker requires Node.js 24.x; received ' + process.version);
+  }
+  for (const binary of ['ffmpeg', 'ffprobe']) {
+    const check = spawnSync(binary, ['-version'], { encoding: 'utf8', timeout: 15000 });
+    if (check.error || check.status !== 0) {
+      throw new Error(binary + ' is unavailable: ' + (check.error?.message || check.stderr || check.status));
+    }
+  }
+  if (!process.env.GEMINI_API_KEY && !process.env.GEMINI_API_KEY_1 &&
+      !process.env.GEMINI_API_KEY_2 && !process.env.GEMINI_API_KEY_3 &&
+      !process.env.TTS_ENDPOINT) {
+    console.warn('[zach-3d-worker] No Gemini key or TTS_ENDPOINT configured; default Edge TTS endpoint will be used.');
+  }
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL && !process.env.SUPABASE_URL) {
+    throw new Error('NEXT_PUBLIC_SUPABASE_URL (or SUPABASE_URL) is required.');
+  }
+  if (!SERVICE_KEY) throw new Error('SUPABASE_SERVICE_ROLE_KEY is required.');
+}
+
 function run(command, args, cwd, timeoutMs = renderTimeoutMs) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { cwd, stdio: 'inherit', env: process.env, shell: false });
@@ -285,7 +306,7 @@ async function processJob(job) {
 
 async function tick() {
   const { data, error } = await supabase.rpc('claim_zach_3d_job', { p_worker_id: workerId });
-  if (error) { console.error('[zach-3d-worker] claim failed:', error.message); return false; }
+  if (error) throw new Error('Could not claim a Zach 3D job: ' + error.message);
   const job = Array.isArray(data) ? data[0] : data;
   if (!job) return false;
   console.log('[zach-3d-worker] claimed ' + job.id + ' attempt ' + job.attempt_count);
