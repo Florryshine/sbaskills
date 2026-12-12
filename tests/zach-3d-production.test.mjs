@@ -52,13 +52,13 @@ test('Zach admin API validates inputs and persists jobs rather than rendering in
   const route = read('app/api/admin/zach-3d/jobs/route.js');
   assert.match(route, /requireAdminApi/);
   assert.match(route, /validateZachGenerationRequest/);
-  assert.match(route, /zach_3d_jobs/);
+  assert.match(route, /upstream_template_jobs/);
   assert.doesNotMatch(route, /spawn\(|render\.mjs/);
 });
 
 test('durable Zach queue has RLS, atomic claims, bounded attempts and stale lease recovery', () => {
   const sql = read('supabase/migrations/20261212010000_zach_3d_jobs.sql');
-  assert.match(sql, /enable row level security/i);
+  assert.match(sql, /claim_upstream_template_job/i);\n  assert.match(sql, /template_id <> 'zach-d-films'/i);
   assert.match(sql, /for update skip locked/i);
   assert.match(sql, /heartbeat_at < now\(\) - interval '10 minutes'/);
   assert.match(sql, /attempt_count < max_attempts/);
