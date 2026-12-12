@@ -26,6 +26,7 @@ test('Zach renderer serves generated module files and renders requested output d
   assert.match(renderer, /generated-plan\.json/);
   assert.match(renderer, /renderWidth/);
   assert.match(renderer, /FFmpeg exited with code/);
+  assert.match(renderer, /\.render-progress\.json/);
 });
 
 test('production worker uses SBA LLM, TTS, original Zach render, FFmpeg, and shared verified storage', () => {
@@ -42,6 +43,7 @@ test('production worker uses SBA LLM, TTS, original Zach render, FFmpeg, and sha
   assert.match(worker, /zach-3d\//);
   assert.match(worker, /claim_zach_3d_job/);
   assert.match(worker, /heartbeat/);
+  assert.match(worker, /\.render-progress\.json/);
   assert.match(worker, /rm\(workDir/);
   assert.match(worker, /codec_type === 'audio'/);
 });
