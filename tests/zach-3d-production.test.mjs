@@ -56,9 +56,13 @@ test('Zach admin API validates inputs and persists jobs rather than rendering in
   assert.doesNotMatch(route, /spawn\(|render\.mjs/);
 });
 
-test('durable Zach queue has RLS, atomic claims, bounded attempts and stale lease recovery', () => {
+test('Zach extends the existing RLS-protected queue with atomic claims and lease recovery', () => {
   const sql = read('supabase/migrations/20261212010000_zach_3d_jobs.sql');
-  assert.match(sql, /claim_upstream_template_job/i);\n  assert.match(sql, /template_id <> 'zach-d-films'/i);
+  assert.match(sql, /alter table public\\.upstream_template_jobs/i);
+  assert.match(sql, /claim_upstream_template_job/i);
+  assert.match(sql, /template_id <> 'zach-d-films'/i);
+  const baseQueue = read('supabase/migrations/20261212000000_upstream_template_render_jobs.sql');
+  assert.match(baseQueue, /enable row level security/i);
   assert.match(sql, /for update skip locked/i);
   assert.match(sql, /heartbeat_at < now\(\) - interval '10 minutes'/);
   assert.match(sql, /attempt_count < max_attempts/);
