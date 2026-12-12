@@ -37,3 +37,8 @@ test('out-of-range and unknown actions fail closed', () => {
   assert.throws(() => evaluateZachCharacterState([{ characterId: 'alex', type: 'run-script', start: 0, end: 1 }], 'alex', 0.5), /unsupported action/i);
   assert.throws(() => evaluateZachCharacterState(actions, 'alex', Number.NaN), /timestamp/i);
 });
+
+test('completed movement remains at its final position at later timestamps', () => {
+  const state = evaluateZachCharacterState([{ characterId: 'alex', type: 'walk', start: 0, end: 4 }], 'alex', 9);
+  assert.equal(state.position[0], 1.35);
+});
