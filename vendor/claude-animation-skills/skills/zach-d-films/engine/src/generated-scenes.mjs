@@ -122,7 +122,7 @@ function buildProp(key) {
     const height = /test.?tube/.test(name) ? 0.72 : /beaker/.test(name) ? 0.62 : 0.78;
     addCylinder(g, /test.?tube/.test(name) ? 0.065 : 0.16, /test.?tube/.test(name) ? 0.065 : 0.19, height, glass, [0, height / 2 + 0.04, 0]);
     addCylinder(g, 0.055, 0.055, 0.14, glass, [0, height + 0.13, 0]);
-    if (/flask/.test(name)) g.add(new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 18), glass)).position.set(0, 0.3, 0);
+    if (/flask/.test(name)) { const flaskBody = new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 18), glass); flaskBody.position.set(0, 0.3, 0); g.add(flaskBody); }
     if (/bottle/.test(name)) addCylinder(g, 0.08, 0.08, 0.06, mat(0x286da8), [0, height + 0.22, 0]);
     if (/beaker/.test(name)) g.add(box(0.25, 0.025, 0.02, mat(0x54a6c4, 0.25), [0, 0.25, 0.15]));
   } else if (/(thermometer)/.test(name)) {
