@@ -111,3 +111,10 @@ test('validates supported visual mood presets', () => {
   assert.equal(request.visualStyle, 'dramatic');
   assert.throws(() => validateZachGenerationRequest({ topic: 'Explain gravity', visualStyle: 'photorealistic-api' }), /visual style/i);
 });
+
+test('accepts each supported content input mode', () => {
+  for (const inputMode of ['topic', 'question', 'story', 'script', 'explanation']) {
+    assert.equal(validateZachGenerationRequest({ topic: 'A source text', inputMode }).inputMode, inputMode);
+  }
+  assert.throws(() => validateZachGenerationRequest({ topic: 'A source text', inputMode: 'raw-code' }), /input mode/i);
+});
