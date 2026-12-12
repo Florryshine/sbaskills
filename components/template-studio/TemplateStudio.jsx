@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Player } from '@remotion/player';
 import { TemplateStudioVideo } from '@/remotion/template-studio/TemplateStudioVideo';
 import { TEMPLATE_CATALOG, getTemplateById, getTemplateVisualAdapter, getTemplateEngineAdapter } from '@/lib/template-studio/catalog.mjs';
@@ -14,6 +14,17 @@ const themes = {
   'low-poly':['#1C2D3B','#FFFFFF','#62B8A8','#E6A65C'],
   minecraft:['#6A9CBA','#FFFFFF','#78B84B','#8A6343'],
   'minimalistic-graphics':['#F3F6F5','#26343A','#27766E','#A9CFC7'],
+};
+
+const SAMPLE_SPECS = {
+  kurzgesagt: { lines: ['Could every planet fit', 'between Earth and the Moon?', 'At its farthest, yes.'], tag: 'They all fit' },
+  'dan-koe': { lines: ['one small choice.', 'changes everything.'], depth: 9, seed: 5, light: false },
+  breakdown: { title: 'The human heart', subtitle: 'Inside the heart', labels: [['Aorta','main artery'],['Pulmonary artery','to lungs'],['Left atrium','receives oxygen'],['Left ventricle','pumps blood'],['Right atrium','receives blood'],['Right ventricle','to lungs']], accent: '#F08A5D' },
+  graph: { label: 'Population growth', values: [12,18,25,41,58], labels: ['2018','2020','2022','2024','2026'], final: 58, suffix: '%' },
+  'map-route': { destination: 'Lagos', minutes: 25, distance: 12, unit: 'km', places: ['Ikeja','Maryland','Anthony','Oshodi','Lagos'], accent: '#2f7cf6', seed: 7 },
+  'low-poly': { lines: ['a journey begins', 'with one step'], sign: 'LAGOS', prev: 'IKEJA', next: 'YABA', snow: false },
+  minecraft: { lines: ['build your future', 'block by block'] },
+  'minimalistic-graphics': { lines: ['every step feels small.', 'until you look back.'], steps: 5, light: false },
 };
 
 function Artwork({ template, topic }) {
@@ -35,9 +46,66 @@ function Artwork({ template, topic }) {
 export default function TemplateStudio() {
   const [topic,setTopic] = useState('How the human heart works');
   const [selectedId,setSelectedId] = useState('kurzgesagt');
+  const [specJson,setSpecJson] = useState(JSON.stringify(SAMPLE_SPECS.kurzgesagt,null,2));
+  const [renderJob,setRenderJob] = useState(null);
+  const [renderError,setRenderError] = useState('');
+  const [submitting,setSubmitting] = useState(false);
   const selected = useMemo(()=>getTemplateById(selectedId),[selectedId]);
   const visualAdapter = useMemo(()=>getTemplateVisualAdapter(selectedId),[selectedId]);
   const engineAdapter = useMemo(()=>getTemplateEngineAdapter(selectedId),[selectedId]);
+
+  useEffect(() => {
+    if (!renderJob?.id || !['queued','processing'].includes(renderJob.status)) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/admin/template-studio/render?id=${encodeURIComponent(renderJob.id)}`);
+        const payload = await response.json();
+        if (active && response.ok && payload.job) setRenderJob(payload.job);
+        else if (active && !response.ok) setRenderError(payload.error || 'Could not refresh render status.');
+      } catch (error) {
+        if (active) setRenderError(error.message || 'Could not refresh render status.');
+      }
+    }, 5000);
+    return () => { active = false; clearTimeout(timer); };
+  }, [renderJob]);
+
+  async function queueRender() {
+    setSubmitting(true); setRenderError(''); setRenderJob(null);
+    try {
+      const spec = JSON.parse(specJson);
+      const cleanTopic = topic.trim();
+      // Apply the topic only to the original renderer's visible text fields;
+      // structured facts (e.g. chart values and map distances) remain user-supplied.
+      if (cleanTopic) {
+        if (selectedId === 'kurzgesagt') spec.lines = [cleanTopic.slice(0, 32), 'explained visually', 'Here is what matters.'];
+        if (selectedId === 'dan-koe') spec.lines = [cleanTopic.slice(0, 34), 'one step at a time'];
+        if (selectedId === 'breakdown') { spec.title = cleanTopic.slice(0, 40); spec.subtitle = 'How it works'; }
+        if (selectedId === 'graph') spec.label = cleanTopic.slice(0, 60);
+        if (selectedId === 'low-poly') spec.lines = [cleanTopic.slice(0, 28), 'one step at a time'];
+        if (selectedId === 'minecraft') spec.lines = [cleanTopic.slice(0, 17), 'build it'];
+        if (selectedId === 'minimalistic-graphics') spec.lines = [cleanTopic.slice(0, 34), 'one step at a time'];
+      }
+      const response = await fetch('/api/admin/template-studio/render', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templateId: selectedId, title: topic.trim() || selected.name, spec }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'Could not queue the render.');
+      setRenderJob(payload.job);
+    } catch (error) {
+      setRenderError(error.message || 'Invalid render spec.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function selectTemplate(id) {
+    setSelectedId(id);
+    setSpecJson(JSON.stringify(SAMPLE_SPECS[id], null, 2));
+    setRenderJob(null); setRenderError('');
+  }
+
   return <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
     <header className="rounded-3xl bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 p-6 text-white sm:p-8">
       <p className="text-xs font-black uppercase tracking-[.25em] text-yellow-300">SBA CREATIVE SYSTEM</p>
@@ -48,16 +116,28 @@ export default function TemplateStudio() {
     </header>
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,.75fr)]">
       <div><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black text-slate-900">Choose a visual template</h2><span className="text-xs font-semibold text-slate-500">8 animated visual templates · live preview gallery</span></div>
-        <div className="grid gap-4 sm:grid-cols-2">{TEMPLATE_CATALOG.map(item=><button key={item.id} type="button" onClick={()=>setSelectedId(item.id)} aria-pressed={selectedId===item.id} className={`rounded-2xl border-2 p-2 text-left transition hover:-translate-y-0.5 hover:shadow-lg ${selectedId===item.id?'border-blue-600 bg-blue-50 shadow-md':'border-slate-200 bg-white'}`}>
-          <Artwork template={item} topic={topic}/><div className="px-2 pb-2 pt-3"><div className="flex items-center justify-between gap-2"><span className="font-extrabold text-slate-900">{item.name}</span><span className="rounded-full bg-amber-100 px-2 py-1 text-[9px] font-black uppercase text-amber-800">Preview</span></div><p className="mt-1 text-xs leading-5 text-slate-600">{item.description}</p><p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Best for: {item.bestFor}</p></div>
+        <div className="grid gap-4 sm:grid-cols-2">{TEMPLATE_CATALOG.map(item=><button key={item.id} type="button" onClick={()=>selectTemplate(item.id)} aria-pressed={selectedId===item.id} className={`rounded-2xl border-2 p-2 text-left transition hover:-translate-y-0.5 hover:shadow-lg ${selectedId===item.id?'border-blue-600 bg-blue-50 shadow-md':'border-slate-200 bg-white'}`}>
+          <Artwork template={item} topic={topic}/><div className="px-2 pb-2 pt-3"><div className="flex items-center justify-between gap-2"><span className="font-extrabold text-slate-900">{item.name}</span><span className="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-black uppercase text-emerald-800">Original render</span></div><p className="mt-1 text-xs leading-5 text-slate-600">{item.description}</p><p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Best for: {item.bestFor}</p></div>
         </button>)}</div>
       </div>
       <aside className="h-fit space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm xl:sticky xl:top-5">
         <div><p className="text-xs font-black uppercase tracking-[.2em] text-blue-700">Selected template</p><h2 className="mt-1 text-2xl font-black text-slate-950">{selected.name}</h2><p className="mt-1 text-xs font-semibold text-slate-500">{selected.family}</p></div>
         <div className="overflow-hidden rounded-xl bg-slate-950"><Player component={TemplateStudioVideo} inputProps={{topic,template:selected.id}} durationInFrames={240} fps={30} compositionWidth={1920} compositionHeight={1080} controls loop style={{width:'100%',aspectRatio:'16/9'}}/></div><p className="text-sm leading-6 text-slate-600">{selected.description}</p>
-        <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-bold text-slate-700">Intended production engine</p><p className="mt-1 text-sm font-extrabold text-slate-900">{engineAdapter.label}</p><p className="mt-1 text-xs text-slate-500">Adapter: {visualAdapter.id} · {visualAdapter.mode} preview</p><p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-amber-700">Engine integration pending</p></div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3"><p className="text-xs font-extrabold text-amber-900">Animated visual preview available · Production generation pending</p><p className="mt-1 text-xs leading-5 text-amber-800">This template has an animated visual preview adapter. Its production adapter is mapped to {engineAdapter.label}, but is not connected to that engine's scene generator yet. Topic-to-script, scene planning, narration, audio sync, final MP4 export and job recovery must pass before generation is enabled.</p></div>
-        <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-4 py-3 text-sm font-extrabold text-slate-500">Production generation not enabled yet</button>
+        <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-bold text-slate-700">Intended production engine</p><p className="mt-1 text-sm font-extrabold text-slate-900">{engineAdapter.label}</p><p className="mt-1 text-xs text-slate-500">Adapter: {visualAdapter.id} · {visualAdapter.mode} preview</p><p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-amber-700">Original renderer connected</p></div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3"><p className="text-xs font-extrabold text-amber-900">Original MP4 rendering enabled</p><p className="mt-1 text-xs leading-5 text-amber-800">The selected style now runs its original upstream builder through SBA's durable render queue and shared video storage. The JSON spec below controls the original composition. Narration and automatic topic-to-spec generation are separate follow-up capabilities.</p></div>
+        <div className="space-y-2">
+          <label htmlFor="upstream-render-spec" className="block text-xs font-extrabold uppercase tracking-wide text-slate-700">Original renderer spec (JSON)</label>
+          <textarea id="upstream-render-spec" value={specJson} onChange={e=>setSpecJson(e.target.value)} spellCheck={false} rows={11} className="w-full rounded-xl border border-slate-300 bg-slate-950 p-3 font-mono text-xs leading-5 text-green-200 outline-none focus:border-blue-500" />
+          <p className="text-[11px] leading-5 text-slate-500">The topic is inserted into the original renderer's text fields where supported. Edit the JSON for style-specific details. Graph numbers and map distances are demonstration inputs—replace them with verified values before rendering.</p>
+          <button type="button" onClick={queueRender} disabled={submitting || (renderJob && ['queued','processing'].includes(renderJob.status))} className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-extrabold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400">{submitting ? 'Queueing render…' : renderJob?.status === 'queued' || renderJob?.status === 'processing' ? 'Original renderer working…' : 'Generate actual MP4 with original renderer'}</button>
+          {renderError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-xs font-semibold text-red-700">{renderError}</p>}
+          {renderJob && <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+            <p className="font-extrabold text-slate-900">Render status: {renderJob.status}</p>
+            <p className="mt-1 text-slate-600">{renderJob.stage_message || renderJob.error_message || 'Waiting for worker…'}</p>
+            {renderJob.video_url && <><video controls playsInline className="mt-3 w-full rounded-lg" src={renderJob.video_url} /><a className="mt-2 inline-block font-bold text-blue-700 underline" href={renderJob.video_url} target="_blank" rel="noreferrer">Open rendered MP4</a></>}
+            {renderJob.error_message && <p className="mt-2 text-red-700">{renderJob.error_message}</p>}
+          </div>}
+        </div>
       </aside>
     </section>
     <p className="rounded-xl bg-blue-50 p-4 text-xs leading-5 text-blue-900">The existing SBA Whiteboard is intentionally not included in this catalogue. It remains a separate established animation engine and is not modified by Template Studio.</p>
