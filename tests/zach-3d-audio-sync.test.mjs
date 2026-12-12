@@ -46,3 +46,11 @@ test('rescales visual and sound effect timestamps with the narration', () => {
   assert.ok(aligned.scenes[0].soundEffects[0].at <= aligned.scenes[0].end);
   assert.ok(aligned.scenes[0].effects[0].end <= aligned.scenes[0].end);
 });
+
+test('uses measured per-scene voice durations instead of word-count estimates', () => {
+  const aligned = alignZachPlanToAudio(plan(), 20, [4, 16]);
+  assert.equal(aligned.scenes[0].end, 4);
+  assert.equal(aligned.scenes[1].start, 4);
+  assert.equal(aligned.scenes[1].end, 20);
+  assert.throws(() => alignZachPlanToAudio(plan(), 20, [3, 10]), /do not match/i);
+});
