@@ -15,7 +15,7 @@ Zach 3D is an independent SBA engine. It uses the vendored original Three.js pro
 
 ## Database
 
-Apply `supabase/migrations/20261212010000_zach_3d_jobs.sql` to the SBA Supabase project before enabling job creation. It creates an additive queue with admin RLS, an atomic `SKIP LOCKED` claim function, heartbeat leases, bounded attempts, approval state and output metadata.
+Apply `supabase/migrations/20261212010000_zach_3d_jobs.sql` to the SBA Supabase project before enabling job creation. It extends SBA's existing `upstream_template_jobs` queue (it does not create a second job table), adds the Zach-only request/review/progress fields, keeps the generic upstream worker from claiming Zach jobs, and adds an atomic Zach-only `SKIP LOCKED` claim function with heartbeat leases and bounded attempts. Existing admin RLS policies are reused.
 
 ## Worker automation
 
