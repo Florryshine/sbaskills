@@ -1,6 +1,7 @@
 name: Zach 3D topic pipeline tests
 # The original Zach engine is tested independently from the other animation workspaces.
 # The browser smoke job exercises generated scenes rather than only the fixed armour demo.
+# The production suite also checks multi-voice, IK interactions and shared queue leases.
 
 on:
   push:
