@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { generateZachPackage } from '../lib/zach-3d/pipeline.mjs';
 import { alignZachPlanToAudio } from '../lib/zach-3d/audio-sync.mjs';
 import { validateZachScenePlan } from '../lib/zach-3d/scene-contract.mjs';
+import { validateZachScript } from '../lib/zach-3d/pipeline.mjs';
 import { buildZachAudioBed } from '../lib/zach-3d/audio-mix.mjs';
 import { synthesizeLine, getAudioExtension } from '../lib/podcastTTS.js';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
@@ -114,7 +115,13 @@ async function processJob(job) {
     if (lostLease) throw new Error('Worker lease was lost.');
     let generated;
     if (job.approved_at && job.script && job.scene_plan) {
-      generated = { request: job.request, script: job.script, scenePlan: validateZachScenePlan(job.scene_plan) };
+      const script = validateZachScript(job.script, job.request.durationSeconds, job.request.speechRateWpm);
+      const scenePlan = validateZachScenePlan(job.scene_plan);
+      const normalize = value => String(value).toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+      if (script.title !== scenePlan.title || normalize(scenePlan.scenes.map(scene => scene.narration).join(' ')) !== normalize(script.narration)) throw new Error('Approved scene narration no longer matches the approved script.');
+      if (scenePlan.aspectRatio !== job.request.aspectRatio || scenePlan.resolution !== job.request.resolution || scenePlan.fps !== job.request.fps || scenePlan.visualStyle !== job.request.visualStyle) throw new Error('Approved scene output settings do not match the generation request.');
+      if (scenePlan.durationSeconds > job.request.durationSeconds * 1.2) throw new Error('Approved scene plan exceeds the requested runtime.');
+      generated = { request: job.request, script, scenePlan };
     } else {
       await updateOwnedJob(job, { stage: 'generating_script', progress: 3, stage_message: 'Generating a fact-aware explainer script.' });
       generated = await generateZachPackage({
