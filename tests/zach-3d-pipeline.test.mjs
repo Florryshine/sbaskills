@@ -21,7 +21,7 @@ const script = () => ({
 
 const plan = () => ({
   version: 1, title: 'Ten Times Stronger', durationSeconds: 60, aspectRatio: '9:16', fps: 30,
-  characters: [{ id: 'alex', appearance: { gender: 'male', skinTone: 'medium', hair: 'short', outfit: 'blue-shirt' } }],
+  characters: [{ id: 'alex', appearance: { gender: 'male', skinTone: 'medium', hair: 'short', outfit: 'shirt' } }],
   assets: [{ id: 'street', type: 'environment', asset: 'city-street' }],
   scenes: [{
     id: 'scene-1', start: 0, end: 60, narration: 'Alex discovers his strength. Maya warns him to be careful.',
