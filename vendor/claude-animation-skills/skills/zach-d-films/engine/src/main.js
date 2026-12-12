@@ -22,6 +22,7 @@ const SHOTS = generated?.shots || DEMO_SHOTS;
 const CAPTIONS = generated?.captions || DEMO_CAPTIONS;
 const DURATION = generated?.duration || DEMO_DURATION;
 const FADES = generated?.fades || DEMO_FADES;
+window.ZACH_ASSET_SUBSTITUTIONS = generated?.substitutions || [];
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
 renderer.setSize(W, H);
