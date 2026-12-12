@@ -17,8 +17,8 @@ export async function PATCH(request, { params }) {
   const action = body.action;
   const supabase = createAdminClient();
   if (action === 'approve') {
-    const { data: existing, error: readError } = await supabase.from('zach_3d_jobs')
-      .select('id,status,request').eq('id', id).maybeSingle();
+    const { data: existing, error: readError } = await supabase.from('upstream_template_jobs')
+      .select('id,status,request,template_id').eq('id', id).eq('template_id', 'zach-d-films').maybeSingle();
     if (readError) return NextResponse.json({ error: readError.message }, { status: 500 });
     if (!existing || existing.status !== 'awaiting_review') return NextResponse.json({ error: 'This job is not waiting for review.' }, { status: 409 });
     let script, scenePlan;
@@ -34,30 +34,30 @@ export async function PATCH(request, { params }) {
     } catch (error) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
-    const { data, error } = await supabase.from('zach_3d_jobs').update({
+    const { data, error } = await supabase.from('upstream_template_jobs').update({
       script, scene_plan: scenePlan, status: 'queued', stage: 'queued', progress: 20,
       stage_message: 'Approved. Waiting for the Zach 3D render worker.',
       approved_at: new Date().toISOString(), approved_by: user.id,
-      error_details: null, cancel_requested: false, updated_at: new Date().toISOString(),
-    }).eq('id', id).eq('status', 'awaiting_review')
+      error_message: null, cancel_requested: false, updated_at: new Date().toISOString(),
+    }).eq('id', id).eq('template_id', 'zach-d-films').eq('status', 'awaiting_review')
       .select('id,status,stage,progress,stage_message').maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!data) return NextResponse.json({ error: 'Job review state changed. Refresh and try again.' }, { status: 409 });
     return NextResponse.json({ job: data });
   }
   if (action === 'retry') {
-    const { data, error } = await supabase.from('zach_3d_jobs')
+    const { data, error } = await supabase.from('upstream_template_jobs')
       .update({ status: 'queued', stage: 'queued', progress: 0, stage_message: 'Queued for retry.', error_details: null, attempt_count: 0, claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null, cancel_requested: false, completed_at: null, updated_at: new Date().toISOString() })
-      .eq('id', id).eq('status', 'failed')
+      .eq('id', id).eq('template_id', 'zach-d-films').eq('status', 'failed')
       .select('id,status,stage,progress,stage_message').maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!data) return NextResponse.json({ error: 'Only failed jobs can be retried.' }, { status: 409 });
     return NextResponse.json({ job: data });
   }
   if (action === 'cancel') {
-    const { data, error } = await supabase.from('zach_3d_jobs')
+    const { data, error } = await supabase.from('upstream_template_jobs')
       .update({ status: 'cancelled', cancel_requested: true, stage: 'cancelled', stage_message: 'Cancellation requested by administrator.', claim_token: null, updated_at: new Date().toISOString() })
-      .eq('id', id).in('status', ['queued', 'processing', 'awaiting_review'])
+      .eq('id', id).eq('template_id', 'zach-d-films').in('status', ['queued', 'processing', 'awaiting_review'])
       .select('id,status,stage').maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!data) return NextResponse.json({ error: 'Job is no longer cancellable.' }, { status: 409 });
