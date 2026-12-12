@@ -74,6 +74,18 @@ export default function TemplateStudio() {
     setSubmitting(true); setRenderError(''); setRenderJob(null);
     try {
       const spec = JSON.parse(specJson);
+      const cleanTopic = topic.trim();
+      // Apply the topic only to the original renderer's visible text fields;
+      // structured facts (e.g. chart values and map distances) remain user-supplied.
+      if (cleanTopic) {
+        if (selectedId === 'kurzgesagt') spec.lines = [cleanTopic.slice(0, 32), 'explained visually', 'Here is what matters.'];
+        if (selectedId === 'dan-koe') spec.lines = [cleanTopic.slice(0, 34), 'one step at a time'];
+        if (selectedId === 'breakdown') { spec.title = cleanTopic.slice(0, 40); spec.subtitle = 'How it works'; }
+        if (selectedId === 'graph') spec.label = cleanTopic.slice(0, 60);
+        if (selectedId === 'low-poly') spec.lines = [cleanTopic.slice(0, 28), 'one step at a time'];
+        if (selectedId === 'minecraft') spec.lines = [cleanTopic.slice(0, 17), 'build it'];
+        if (selectedId === 'minimalistic-graphics') spec.lines = [cleanTopic.slice(0, 34), 'one step at a time'];
+      }
       const response = await fetch('/api/admin/template-studio/render', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ templateId: selectedId, title: topic.trim() || selected.name, spec }),
@@ -116,7 +128,7 @@ export default function TemplateStudio() {
         <div className="space-y-2">
           <label htmlFor="upstream-render-spec" className="block text-xs font-extrabold uppercase tracking-wide text-slate-700">Original renderer spec (JSON)</label>
           <textarea id="upstream-render-spec" value={specJson} onChange={e=>setSpecJson(e.target.value)} spellCheck={false} rows={11} className="w-full rounded-xl border border-slate-300 bg-slate-950 p-3 font-mono text-xs leading-5 text-green-200 outline-none focus:border-blue-500" />
-          <p className="text-[11px] leading-5 text-slate-500">The sample is prefilled for this visual style. Edit the values to match your lesson; the original upstream builder validates its own required fields.</p>
+          <p className="text-[11px] leading-5 text-slate-500">The topic is inserted into the original renderer's text fields where supported. Edit the JSON for style-specific details. Graph numbers and map distances are demonstration inputs—replace them with verified values before rendering.</p>
           <button type="button" onClick={queueRender} disabled={submitting || (renderJob && ['queued','processing'].includes(renderJob.status))} className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-extrabold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-400">{submitting ? 'Queueing render…' : renderJob?.status === 'queued' || renderJob?.status === 'processing' ? 'Original renderer working…' : 'Generate actual MP4 with original renderer'}</button>
           {renderError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-xs font-semibold text-red-700">{renderError}</p>}
           {renderJob && <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
