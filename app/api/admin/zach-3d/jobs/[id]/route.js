@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function PATCH(request, { params }) {
-  const { response } = await requireAdminApi();
+  const { user, response } = await requireAdminApi();
   if (response) return response;
   const id = params?.id;
   if (!id) return NextResponse.json({ error: 'Job ID is required.' }, { status: 400 });
@@ -27,7 +27,7 @@ export async function PATCH(request, { params }) {
       if (script.title !== scenePlan.title) throw new Error('Script and scene plan titles must match.');
       if (scenePlan.aspectRatio !== existing.request.aspectRatio || scenePlan.fps !== existing.request.fps) throw new Error('Scene plan output settings do not match the original request.');
       if (scenePlan.durationSeconds > existing.request.durationSeconds * 1.2) throw new Error('Scene plan exceeds the requested maximum runtime.');
-      const normalize = value => String(value).toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+      const normalize = value => String(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
       const sceneNarration = scenePlan.scenes.map(scene => scene.narration).join(' ');
       if (normalize(sceneNarration) !== normalize(script.narration)) throw new Error('Scene narration must match the approved script in order. Regenerate the scene plan after changing narration.');
     } catch (error) {
