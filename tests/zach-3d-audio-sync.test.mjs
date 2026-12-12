@@ -5,7 +5,7 @@ import { alignZachPlanToAudio } from '../lib/zach-3d/audio-sync.mjs';
 const plan = () => ({
   durationSeconds: 60,
   scenes: [
-    { id: 'a', start: 0, end: 30, narration: 'Alex lifts the car with one hand.', characters: ['alex'], actions: [{ characterId: 'alex', type: 'lift', targetId: 'car', start: 5, end: 20 }], captions: [] },
+    { id: 'a', start: 0, end: 30, narration: 'Alex lifts the car with one hand.', characters: ['alex'], actions: [{ characterId: 'alex', type: 'lift', targetId: 'car', start: 5, end: 20 }], captions: [], soundEffects: [{ type: 'impact', at: 15, volume: 0.5 }], effects: [{ type: 'sparks', start: 10, end: 20 }] },
     { id: 'b', start: 30, end: 60, narration: 'Maya tells him to stop before someone gets hurt.', characters: ['maya', 'alex'], actions: [], captions: [] },
   ],
 });
@@ -39,4 +39,10 @@ test('adds deterministic mouth-animation actions for the current scene speaker o
 test('rejects missing or impossible audio durations', () => {
   assert.throws(() => alignZachPlanToAudio(plan(), 0), /audio duration/i);
   assert.throws(() => alignZachPlanToAudio(plan(), 900), /audio duration/i);
+});
+
+test('rescales visual and sound effect timestamps with the narration', () => {
+  const aligned = alignZachPlanToAudio(plan(), 20);
+  assert.ok(aligned.scenes[0].soundEffects[0].at <= aligned.scenes[0].end);
+  assert.ok(aligned.scenes[0].effects[0].end <= aligned.scenes[0].end);
 });
