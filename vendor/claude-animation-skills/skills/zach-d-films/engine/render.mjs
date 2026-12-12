@@ -65,8 +65,15 @@ if (mode === 'stills') {
   const n0 = Math.round(from * fps), n1 = Math.floor(to * fps);
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', a], { stdio: ['pipe', 'inherit', 'inherit'] });
   const T0 = Date.now();
+  let lastScene = -1;
+  const totalScenes = await page.evaluate(() => window.SCENE_COUNT || 1);
   for (let n = n0; n < n1; n++) {
-    await page.evaluate(t => window.renderAt(t), n / fps);
+    const sceneIndex = await page.evaluate(t => window.renderAt(t), n / fps);
+    if (sceneIndex !== lastScene) {
+      lastScene = sceneIndex;
+      fs.writeFileSync(path.join(ROOT, '.render-progress.json'), JSON.stringify({ currentScene: sceneIndex + 1, totalScenes }));
+      console.log('scene', sceneIndex + 1, '/', totalScenes);
+    }
     const buf = await shot();
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
     if (n % 30 === 0) console.log(`frame ${n}/${n1} ${((Date.now() - T0) / (n - n0 + 1)).toFixed(0)} ms/frame`);
