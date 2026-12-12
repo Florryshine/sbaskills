@@ -40,6 +40,7 @@ export async function POST(request) {
       speechRateWpm: body.speechRateWpm,
       audience: body.audience,
       voiceId: body.voiceId,
+      visualStyle: body.visualStyle,
     });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
