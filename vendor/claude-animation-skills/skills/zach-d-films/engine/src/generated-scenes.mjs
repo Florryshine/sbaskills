@@ -132,6 +132,7 @@ export function buildGeneratedZachScenes(plan, width, height) {
       const appearance = spec.appearance || {};
       const human = makeHuman(paletteOutfit(appearance.outfit), {
         skinTone: appearance.skinTone,
+        hairStyle: appearance.hair,
         skinColor: appearance.skinColor,
         hairColor: appearance.hairColor,
         outfitColor: appearance.outfitColor,
