@@ -79,3 +79,15 @@ test('original armour demo remains the default renderer and is not removed', () 
 test('shared LLM fallback remains directly importable by the Node worker', () => {
   assert.match(read('lib/llmFallbackChain.js'), /from ['"]\.\/aiModels\.js['"]/);
 });
+
+test('records unavailable procedural assets and persists substitutions with the job', () => {
+  const scenes = read('vendor/claude-animation-skills/skills/zach-d-films/engine/src/generated-scenes.mjs');
+  const renderer = read('vendor/claude-animation-skills/skills/zach-d-films/engine/render.mjs');
+  const worker = read('local-video-renderer/zach-3d-worker.js');
+  const migration = read('supabase/migrations/20261212010000_zach_3d_jobs.sql');
+  assert.match(scenes, /function resolvePropAsset/);
+  assert.match(scenes, /substitutions\.push/);
+  assert.match(renderer, /asset-substitutions\.json/);
+  assert.match(worker, /asset_substitutions/);
+  assert.match(migration, /asset_substitutions jsonb/);
+});
