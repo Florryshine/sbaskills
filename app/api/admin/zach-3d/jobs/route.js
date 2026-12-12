@@ -1,0 +1,67 @@
+import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
+import { createAdminClient } from '@/lib/supabase-admin';
+import { validateZachGenerationRequest } from '@/lib/zach-3d/scene-contract.mjs';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function GET(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+  const supabase = createAdminClient();
+  const id = new URL(request.url).searchParams.get('id');
+  if (id) {
+    const { data, error } = await supabase.from('zach_3d_jobs').select('*').eq('id', id).maybeSingle();
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!data) return NextResponse.json({ error: 'Zach 3D job not found.' }, { status: 404 });
+    return NextResponse.json({ job: data });
+  }
+  const { data, error } = await supabase.from('zach_3d_jobs')
+    .select('id,topic,status,stage,progress,stage_message,current_scene,total_scenes,video_url,duration_seconds,error_details,attempt_count,created_at,completed_at')
+    .order('created_at', { ascending: false }).limit(30);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ jobs: data || [] });
+}
+
+export async function POST(request) {
+  const { user, response } = await requireAdminApi();
+  if (response) return response;
+  let body;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 }); }
+  let generation;
+  try {
+    generation = validateZachGenerationRequest({
+      topic: body.topic,
+      durationSeconds: body.durationSeconds,
+      aspectRatio: body.aspectRatio,
+      resolution: body.resolution,
+      fps: body.fps,
+      speechRateWpm: body.speechRateWpm,
+      audience: body.audience,
+      voiceId: body.voiceId,
+    });
+  } catch (error) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+
+  const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim().slice(0, 120) : null;
+  const supabase = createAdminClient();
+  if (idempotencyKey) {
+    const { data: existing } = await supabase.from('zach_3d_jobs').select('id,status,stage,progress,created_at')
+      .eq('idempotency_key', idempotencyKey).eq('created_by', user.id).maybeSingle();
+    if (existing) return NextResponse.json({ job: existing, reused: true }, { status: 200 });
+  }
+  const { data, error } = await supabase.from('zach_3d_jobs').insert({
+    created_by: user.id,
+    idempotency_key: idempotencyKey,
+    topic: generation.topic,
+    request: generation,
+    status: 'queued',
+    stage: 'queued',
+    progress: 0,
+    stage_message: 'Waiting for the Zach 3D renderer worker.',
+  }).select('id,topic,status,stage,progress,stage_message,created_at').single();
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ job: data }, { status: 202 });
+}
