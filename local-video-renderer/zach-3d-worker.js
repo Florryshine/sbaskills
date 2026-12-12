@@ -1,0 +1,216 @@
+#!/usr/bin/env node
+import dotenv from 'dotenv';
+dotenv.config({ path: '.env.local' });
+import { createClient } from '@supabase/supabase-js';
+import { hostname } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { cp, mkdtemp, readFile, rm, writeFile, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { generateZachPackage } from '../lib/zach-3d/pipeline.mjs';
+import { alignZachPlanToAudio } from '../lib/zach-3d/audio-sync.mjs';
+import { validateZachScenePlan } from '../lib/zach-3d/scene-contract.mjs';
+import { synthesizeLine, getAudioExtension } from '../lib/podcastTTS.js';
+import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ENGINE = path.join(ROOT, 'vendor/claude-animation-skills/skills/zach-d-films/engine');
+const KIT_MODULES = path.join(ROOT, 'vendor/claude-animation-skills/kit/node_modules');
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!SUPABASE_URL || !SERVICE_KEY) throw new Error('[zach-3d-worker] Supabase URL and service role key are required.');
+const supabase = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+const workerId = hostname() + '-zach-3d-' + process.pid + '-' + randomUUID().slice(0, 8);
+const pollMs = Math.max(3000, Number(process.env.ZACH_3D_POLL_MS || 12000));
+const heartbeatMs = Math.max(10000, Number(process.env.ZACH_3D_HEARTBEAT_MS || 30000));
+const renderTimeoutMs = Math.max(60000, Number(process.env.ZACH_3D_RENDER_TIMEOUT_MS || 900000));
+const runOnce = process.env.ZACH_3D_RUN_ONCE === '1';
+let stopping = false;
+
+function run(command, args, cwd, timeoutMs = renderTimeoutMs) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { cwd, stdio: 'inherit', env: process.env, shell: false });
+    let settled = false;
+    const timer = setTimeout(() => {
+      child.kill('SIGTERM');
+      setTimeout(() => child.kill('SIGKILL'), 5000).unref?.();
+      finish(new Error(command + ' timed out after ' + timeoutMs + 'ms'));
+    }, timeoutMs);
+    timer.unref?.();
+    const finish = error => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (error) reject(error); else resolve();
+    };
+    child.once('error', finish);
+    child.once('close', code => code === 0 ? finish() : finish(new Error(command + ' exited with code ' + code)));
+  });
+}
+
+function probe(file) {
+  const result = spawnSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file], { encoding: 'utf8', timeout: 30000 });
+  if (result.error || result.status !== 0) throw new Error('ffprobe failed: ' + (result.error?.message || result.stderr || result.status));
+  return JSON.parse(result.stdout);
+}
+
+function assertMp4(file, request, expectedDuration) {
+  const data = probe(file);
+  const video = data.streams?.find(stream => stream.codec_type === 'video');
+  const audio = data.streams?.find(stream => stream.codec_type === 'audio');
+  if (!video || !audio) throw new Error('Final MP4 must contain both video and audio streams.');
+  if (video.codec_name !== 'h264') throw new Error('Expected H.264 video, received ' + video.codec_name);
+  if (audio.codec_name !== 'aac') throw new Error('Expected AAC audio, received ' + audio.codec_name);
+  const base = request.resolution === '720p' ? 720 : 1080;
+  const expectedWidth = request.aspectRatio === '16:9' ? Math.round(base * 16 / 9) : base;
+  const expectedHeight = request.aspectRatio === '9:16' ? Math.round(base * 16 / 9) : base;
+  if (video.width !== expectedWidth || video.height !== expectedHeight) throw new Error('Unexpected video dimensions: ' + video.width + 'x' + video.height);
+  const duration = Number(data.format?.duration || video.duration || 0);
+  if (!duration || Math.abs(duration - expectedDuration) > 0.6) throw new Error('Final MP4 duration does not match the narration timeline.');
+  const bytes = Number(data.format?.size || 0);
+  if (bytes < 2048) throw new Error('Final MP4 is unexpectedly small.');
+  return { duration, bytes, width: video.width, height: video.height, fps: video.r_frame_rate };
+}
+
+async function updateOwnedJob(job, patch) {
+  const { data, error } = await supabase.from('zach_3d_jobs')
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq('id', job.id).eq('claim_token', job.claim_token).eq('status', 'processing')
+    .select('id').maybeSingle();
+  if (error) throw new Error('Job update failed: ' + error.message);
+  if (!data) throw new Error('Zach 3D job lease was lost.');
+}
+
+async function assertLease(job) {
+  const { data, error } = await supabase.from('zach_3d_jobs')
+    .select('status,claim_token,cancel_requested').eq('id', job.id).maybeSingle();
+  if (error) throw new Error('Could not verify job lease: ' + error.message);
+  if (!data || data.status !== 'processing' || data.claim_token !== job.claim_token || data.cancel_requested) {
+    throw new Error('Zach 3D job was cancelled or its worker lease was lost.');
+  }
+}
+
+async function processJob(job) {
+  let workDir = null;
+  let lostLease = false;
+  const heartbeat = setInterval(() => {
+    updateOwnedJob(job, { heartbeat_at: new Date().toISOString() }).catch(error => {
+      console.error('[zach-3d-worker] heartbeat failed:', error.message);
+      if (/lease was lost/i.test(error.message)) lostLease = true;
+    });
+  }, heartbeatMs);
+  heartbeat.unref?.();
+
+  try {
+    if (lostLease) throw new Error('Worker lease was lost.');
+    await updateOwnedJob(job, { stage: 'generating_script', progress: 3, stage_message: 'Generating a fact-aware explainer script.' });
+    const generated = await generateZachPackage({
+      request: job.request,
+      onStage: async stage => {
+        const stageData = stage === 'planning_scenes'
+          ? { stage, progress: 14, stage_message: 'Planning characters, props, environments, actions and camera shots.' }
+          : { stage, progress: 5, stage_message: 'Generating the narration script.' };
+        await updateOwnedJob(job, stageData);
+      },
+    });
+    await updateOwnedJob(job, { script: generated.script, scene_plan: generated.scenePlan, total_scenes: generated.scenePlan.scenes.length, stage: 'generating_audio', progress: 24, stage_message: 'Generating narration with the selected SBA voice.' });
+    await assertLease(job);
+
+    const speaker = /female|bright/i.test(job.request.voiceId || '') ? 'host_a' : 'host_b';
+    const audioBuffer = await synthesizeLine(generated.script.narration, speaker, 'dramatic');
+    const audioExt = getAudioExtension(audioBuffer);
+    workDir = await mkdtemp(path.join(tmpdir(), 'sba-zach-3d-'));
+    const audioPath = path.join(workDir, 'narration.' + audioExt);
+    await writeFile(audioPath, audioBuffer);
+    const audioProbe = probe(audioPath);
+    const measuredAudioDuration = Number(audioProbe.format?.duration || audioProbe.streams?.[0]?.duration || 0);
+    if (!measuredAudioDuration || measuredAudioDuration > 480) throw new Error('TTS returned an invalid narration duration.');
+
+    let alignedPlan = alignZachPlanToAudio(generated.scenePlan, measuredAudioDuration);
+    alignedPlan = validateZachScenePlan(alignedPlan);
+    await updateOwnedJob(job, { scene_plan: alignedPlan, stage: 'preparing_assets', progress: 34, stage_message: 'Preparing the original Zach 3D character rigs, props and environments.' });
+    await assertLease(job);
+
+    const projectDir = path.join(workDir, 'engine');
+    await cp(ENGINE, projectDir, { recursive: true });
+    await symlink(KIT_MODULES, path.join(projectDir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+    await writeFile(path.join(projectDir, 'generated-plan.json'), JSON.stringify(alignedPlan));
+    await updateOwnedJob(job, { stage: 'rendering_scenes', progress: 40, current_scene: 0, stage_message: 'Rendering the generated scenes in the original Three.js engine.' });
+    await assertLease(job);
+    const fps = String(job.request.fps || 30);
+    await run(process.execPath, ['render.mjs', 'video', 'silent.mp4', fps], projectDir, renderTimeoutMs);
+    await updateOwnedJob(job, { stage: 'combining_audio', progress: 82, stage_message: 'Combining the narration with the rendered animation.' });
+    await assertLease(job);
+
+    const silentPath = path.join(projectDir, 'silent.mp4');
+    const finalPath = path.join(projectDir, 'zach-final.mp4');
+    await updateOwnedJob(job, { stage: 'encoding_video', progress: 86, stage_message: 'Encoding and normalising the final H.264/AAC MP4.' });
+    await run('ffmpeg', [
+      '-y', '-v', 'error', '-i', silentPath, '-i', audioPath,
+      '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy',
+      '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,apad',
+      '-t', String(measuredAudioDuration), '-c:a', 'aac', '-b:a', '192k',
+      '-movflags', '+faststart', finalPath,
+    ], projectDir, 180000);
+    const verified = assertMp4(finalPath, job.request, measuredAudioDuration);
+    await updateOwnedJob(job, { stage: 'uploading_video', progress: 93, duration_seconds: verified.duration, stage_message: 'Uploading the verified MP4 through SBA video storage.' });
+    await assertLease(job);
+    const buffer = await readFile(finalPath);
+    const uploaded = await uploadFinalVideo({
+      supabase,
+      bucket: 'lesson-videos',
+      storagePath: 'zach-3d/' + job.id + '.mp4',
+      buffer,
+      contentType: 'video/mp4',
+    });
+    await updateOwnedJob(job, {
+      status: 'completed', stage: 'completed', progress: 100,
+      stage_message: 'Narrated Zach 3D MP4 uploaded and verified.',
+      video_url: uploaded.videoUrl, storage_provider: uploaded.provider,
+      storage_path: uploaded.storagePath, bytes: uploaded.bytes,
+      duration_seconds: verified.duration, error_details: null,
+      completed_at: new Date().toISOString(), claim_token: null,
+      worker_id: null, claimed_at: null, heartbeat_at: null,
+    });
+    console.log('[zach-3d-worker] completed ' + job.id + ' ' + uploaded.videoUrl);
+  } catch (error) {
+    console.error('[zach-3d-worker] failed ' + job.id + ':', error);
+    const retry = Number(job.attempt_count || 1) < Number(job.max_attempts || 3);
+    await supabase.from('zach_3d_jobs').update({
+      status: retry ? 'queued' : 'failed',
+      stage: retry ? 'retry_wait' : 'failed',
+      progress: retry ? 0 : 100,
+      stage_message: retry ? 'Render failed; queued for an automatic retry.' : 'Render failed after the retry limit.',
+      error_details: String(error.message || error).slice(0, 3000),
+      claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null,
+      updated_at: new Date().toISOString(),
+    }).eq('id', job.id).eq('claim_token', job.claim_token).eq('status', 'processing');
+  } finally {
+    clearInterval(heartbeat);
+    if (workDir) await rm(workDir, { recursive: true, force: true }).catch(error => console.warn('[zach-3d-worker] temp cleanup failed:', error.message));
+  }
+}
+
+async function tick() {
+  const { data, error } = await supabase.rpc('claim_zach_3d_job', { p_worker_id: workerId });
+  if (error) { console.error('[zach-3d-worker] claim failed:', error.message); return false; }
+  const job = Array.isArray(data) ? data[0] : data;
+  if (!job) return false;
+  console.log('[zach-3d-worker] claimed ' + job.id + ' attempt ' + job.attempt_count);
+  await processJob(job);
+  return true;
+}
+
+async function main() {
+  console.log('[zach-3d-worker] ' + workerId + ' polling every ' + pollMs + 'ms');
+  do {
+    const worked = await tick();
+    if (runOnce) break;
+    if (!worked) await new Promise(resolve => setTimeout(resolve, pollMs));
+  } while (!stopping);
+}
+process.on('SIGINT', () => { stopping = true; });
+process.on('SIGTERM', () => { stopping = true; });
+main().catch(error => { console.error('[zach-3d-worker] fatal:', error); process.exit(1); });
