@@ -6,7 +6,7 @@ const DURATIONS = [30, 45, 60, 90, 120, 180, 300, 480];
 const VOICES = [['host_b', 'Nigerian male'], ['host_a', 'Nigerian female']];
 const initialForm = {
   topic: '', durationSeconds: 60, aspectRatio: '9:16', resolution: '1080p',
-  fps: 30, voiceId: 'host_b', speechRateWpm: 150,
+  fps: 30, voiceId: 'host_b', visualStyle: 'cinematic', speechRateWpm: 150,
   audience: 'general audience',
 };
 const label = value => String(value || '').replaceAll('_', ' ').replaceAll('-', ' ');
@@ -153,6 +153,11 @@ export default function Zach3DStudio() {
           <label className="text-sm font-bold text-slate-700">Frame rate
             <select value={form.fps} onChange={e => setForm({ ...form, fps: Number(e.target.value) })} className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-900">
               <option value={24}>24 FPS</option><option value={30}>30 FPS</option><option value={60}>60 FPS</option>
+            </select>
+          </label>
+          <label className="text-sm font-bold text-slate-700">Visual mood
+            <select value={form.visualStyle} onChange={e => setForm({ ...form, visualStyle: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-900">
+              <option value="cinematic">Cinematic</option><option value="bright">Bright and colourful</option><option value="dramatic">Dramatic contrast</option><option value="clean">Clean educational</option>
             </select>
           </label>
           <label className="text-sm font-bold text-slate-700">Audience
