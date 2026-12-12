@@ -204,7 +204,7 @@ export function buildGeneratedZachScenes(plan, width, height) {
             const interaction = actions.filter(action => action.targetId === id && globalTime >= action.start).sort((a, b) => a.start - b.start).at(-1);
             if (interaction) {
               const progress = Math.max(0, Math.min(1, (globalTime - interaction.start) / (interaction.end - interaction.start)));
-              if (interaction.type === 'lift' && globalTime <= interaction.end) entry.object.position.y += Math.sin(progress * Math.PI) * 0.75;
+              if (interaction.type === 'lift') entry.object.position.y += progress * 0.75;
               if (interaction.type === 'pickup' || interaction.type === 'hold') {
                 const actor = characterRoots.get(interaction.characterId);
                 if (actor) {
@@ -214,7 +214,13 @@ export function buildGeneratedZachScenes(plan, width, height) {
                   entry.object.position.set(entry.base[0] + (hand[0] - entry.base[0]) * amount, entry.base[1] + (hand[1] - entry.base[1]) * amount, entry.base[2] + (hand[2] - entry.base[2]) * amount);
                 }
               }
-              if (interaction.type === 'throw') { entry.object.position.x += progress * 3.2; entry.object.position.y += globalTime <= interaction.end ? Math.sin(progress * Math.PI) * 0.8 : 0; }
+              if (interaction.type === 'throw') {
+                const actor = characterRoots.get(interaction.characterId);
+                if (actor) {
+                  const actorState = evaluateZachCharacterState(actions, interaction.characterId, interaction.start);
+                  entry.object.position.set(actor.base[0] + actorState.position[0] + 0.48 + progress * 3.2, actor.base[1] + 1.05 + Math.sin(progress * Math.PI) * 0.8, actor.base[2] + 0.18);
+                } else { entry.object.position.x += progress * 3.2; }
+              }
               if (interaction.type === 'push') entry.object.position.x += progress * 1.1;
               if (interaction.type === 'pull') entry.object.position.x -= progress * 0.8;
             }
