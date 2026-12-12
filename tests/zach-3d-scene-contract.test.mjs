@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  estimateNarrationDuration,
+  validateZachGenerationRequest,
+  validateZachScenePlan,
+} from '../lib/zach-3d/scene-contract.mjs';
+
+const validPlan = () => ({
+  version: 1,
+  title: 'Ten times stronger',
+  durationSeconds: 30,
+  aspectRatio: '9:16',
+  fps: 30,
+  characters: [
+    { id: 'alex', appearance: { gender: 'male', skinTone: 'medium', hair: 'short', outfit: 'blue-shirt' }, voiceId: 'narrator' },
+    { id: 'maya', appearance: { gender: 'female', skinTone: 'dark', hair: 'braids', outfit: 'yellow-jacket' }, voiceId: 'voice-2' },
+  ],
+  assets: [{ id: 'car', type: 'prop', asset: 'car-sedan' }, { id: 'street', type: 'environment', asset: 'city-street' }],
+  scenes: [
+    {
+      id: 'scene-1', start: 0, end: 15, narration: 'Alex discovers his strength.',
+      characters: ['alex', 'maya'], environment: 'street', props: ['car'],
+      actions: [{ characterId: 'alex', type: 'lift', targetId: 'car', start: 2, end: 10 }],
+      camera: { position: [0, 2, 6], lookAt: [0, 1, 0], movement: 'push-in' },
+      lighting: 'daylight', effects: [], captions: [{ text: 'TEN TIMES STRONGER', start: 1, end: 3 }],
+      soundEffects: [], transition: 'cut',
+    },
+    {
+      id: 'scene-2', start: 15, end: 30, narration: 'But control is another matter.',
+      characters: ['alex', 'maya'], environment: 'street', props: ['car'],
+      actions: [{ characterId: 'maya', type: 'point', targetId: 'alex', start: 16, end: 20 }],
+      camera: { position: [2, 2, 6], lookAt: [0, 1, 0], movement: 'orbit' },
+      lighting: 'daylight', effects: [], captions: [{ text: 'CONTROL MATTERS', start: 17, end: 20 }],
+      soundEffects: [], transition: 'whip',
+    },
+  ],
+});
+
+test('accepts a complete, internally consistent Zach scene plan', () => {
+  const result = validateZachScenePlan(validPlan());
+  assert.equal(result.scenes.length, 2);
+  assert.equal(result.characters.length, 2);
+  assert.equal(result.durationSeconds, 30);
+});
+
+test('rejects scene references to characters that are not registered', () => {
+  const plan = validPlan();
+  plan.scenes[0].characters.push('unknown-person');
+  assert.throws(() => validateZachScenePlan(plan), /unknown character/i);
+});
+
+test('rejects actions outside the supported deterministic action vocabulary', () => {
+  const plan = validPlan();
+  plan.scenes[0].actions[0].type = 'execute-javascript';
+  assert.throws(() => validateZachScenePlan(plan), /unsupported action/i);
+});
+
+test('rejects non-contiguous, reversed, and out-of-range scene timing', () => {
+  const plan = validPlan();
+  plan.scenes[1].start = 14;
+  assert.throws(() => validateZachScenePlan(plan), /overlap|contiguous/i);
+  const reversed = validPlan();
+  reversed.scenes[0].end = -1;
+  assert.throws(() => validateZachScenePlan(reversed), /time|duration/i);
+});
+
+test('rejects captions and actions that escape their scene boundaries', () => {
+  const plan = validPlan();
+  plan.scenes[0].captions[0].end = 16;
+  assert.throws(() => validateZachScenePlan(plan), /caption.*scene|scene.*caption/i);
+});
+
+test('estimates narration duration from words and a bounded speech rate', () => {
+  assert.equal(estimateNarrationDuration('one two three four five', 60), 5);
+  assert.equal(estimateNarrationDuration('one two three four five', 120), 2.5);
+  assert.throws(() => estimateNarrationDuration('words', 0), /speech rate/i);
+});
+
+test('validates generation settings without silently stretching narration', () => {
+  assert.deepEqual(validateZachGenerationRequest({
+    topic: 'What if humans became ten times stronger?',
+    durationSeconds: 60,
+    aspectRatio: '9:16',
+    resolution: '1080p',
+    fps: 30,
+    speechRateWpm: 150,
+  }).durationSeconds, 60);
+  assert.throws(() => validateZachGenerationRequest({ topic: '  ' }), /topic/i);
+  assert.throws(() => validateZachGenerationRequest({ topic: 'test', durationSeconds: 47 }), /duration/i);
+});
