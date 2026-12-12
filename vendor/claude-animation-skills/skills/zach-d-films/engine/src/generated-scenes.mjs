@@ -1,0 +1,210 @@
+import * as THREE from 'three';
+import { makeHuman } from './human.js';
+import { materials } from './materials.js';
+import { evaluateZachCharacterState } from './action-runtime.mjs';
+
+const COLORS = {
+  floor: 0x9ba9b8, wall: 0xd9e0e8, road: 0x303943, line: 0xf3d35c,
+  wood: 0x8a5a35, metal: 0x8794a1, rubber: 0x20252c, glass: 0x83c8e8,
+};
+const box = (w, h, d, material, position = [0, 0, 0]) => {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  mesh.position.set(...position); mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+};
+const mat = (color, roughness = 0.72, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+const group = () => new THREE.Group();
+const addCylinder = (parent, radiusTop, radiusBottom, height, material, position, rotation = [0, 0, 0]) => {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 32), material);
+  mesh.position.set(...position); mesh.rotation.set(...rotation); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
+};
+const paletteOutfit = value => ['vest', 'chainmail', 'plate', 'knight', 'archer'].includes(String(value).toLowerCase()) ? String(value).toLowerCase() : 'vest';
+
+function buildProp(key) {
+  const name = String(key || '').toLowerCase();
+  const g = group();
+  const M = materials();
+  const steel = M.steel, wood = M.wood, dark = mat(COLORS.rubber), glass = mat(COLORS.glass, 0.18, 0.1);
+  if (/(car|sedan|vehicle)/.test(name)) {
+    g.add(box(1.75, 0.38, 0.78, mat(0x286da8, 0.32, 0.28), [0, 0.48, 0]));
+    g.add(box(0.92, 0.38, 0.68, glass, [-0.12, 0.83, 0]));
+    for (const x of [-0.58, 0.58]) for (const z of [-0.42, 0.42]) addCylinder(g, 0.2, 0.2, 0.12, dark, [x, 0.2, z], [Math.PI / 2, 0, 0]);
+    g.add(box(0.08, 0.08, 0.06, mat(0xffe6a0), [0.89, 0.5, 0.25]));
+  } else if (/(steel-bar|metal-bar|barbell)/.test(name)) {
+    addCylinder(g, 0.045, 0.045, 2.0, steel, [0, 0.9, 0], [0, 0, Math.PI / 2]);
+    for (const x of [-0.78, -0.62, 0.62, 0.78]) addCylinder(g, 0.23, 0.23, 0.09, steel, [x, 0.9, 0], [0, 0, Math.PI / 2]);
+  } else if (/(dumbbell)/.test(name)) {
+    addCylinder(g, 0.035, 0.035, 0.48, steel, [0, 0.18, 0], [0, 0, Math.PI / 2]);
+    for (const x of [-0.22, 0.22]) addCylinder(g, 0.16, 0.16, 0.12, steel, [x, 0.18, 0], [0, 0, Math.PI / 2]);
+  } else if (/(table|desk)/.test(name)) {
+    g.add(box(1.5, 0.12, 0.85, wood, [0, 0.85, 0]));
+    for (const x of [-0.62, 0.62]) for (const z of [-0.32, 0.32]) g.add(box(0.1, 0.82, 0.1, wood, [x, 0.42, z]));
+  } else if (/(chair)/.test(name)) {
+    g.add(box(0.62, 0.12, 0.62, wood, [0, 0.55, 0]));
+    g.add(box(0.62, 0.72, 0.12, wood, [0, 0.95, -0.25]));
+    for (const x of [-0.24, 0.24]) for (const z of [-0.24, 0.24]) g.add(box(0.08, 0.55, 0.08, wood, [x, 0.28, z]));
+  } else if (/(box|crate|package)/.test(name)) {
+    g.add(box(0.72, 0.72, 0.72, mat(0xb58a55), [0, 0.38, 0]));
+    g.add(box(0.08, 0.74, 0.74, mat(0x79512f), [0, 0.38, 0.37]));
+  } else if (/(ball|sphere)/.test(name)) {
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.38, 40, 28), mat(0xe85a45, 0.35));
+    ball.position.y = 0.4; ball.castShadow = true; g.add(ball);
+  } else if (/(boulder|rock)/.test(name)) {
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 1), mat(0x68727c));
+    rock.position.y = 0.48; rock.scale.set(1.2, 0.8, 1); rock.castShadow = true; g.add(rock);
+  } else if (/(tree)/.test(name)) {
+    addCylinder(g, 0.12, 0.18, 1.3, wood, [0, 0.65, 0]);
+    const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 2), mat(0x3d8050));
+    crown.position.y = 1.65; crown.castShadow = true; g.add(crown);
+  } else if (/(phone|smartphone)/.test(name)) {
+    g.add(box(0.24, 0.42, 0.035, dark, [0, 0.22, 0]));
+    g.add(box(0.205, 0.34, 0.012, glass, [0, 0.23, 0.025]));
+  } else if (/(laptop|computer)/.test(name)) {
+    g.add(box(0.9, 0.055, 0.62, dark, [0, 0.05, 0]));
+    g.add(box(0.88, 0.58, 0.055, dark, [0, 0.34, -0.28]));
+    g.add(box(0.8, 0.48, 0.012, glass, [0, 0.35, -0.245]));
+  } else if (/(door)/.test(name)) {
+    g.add(box(0.9, 2.0, 0.12, wood, [0, 1, 0]));
+    addCylinder(g, 0.035, 0.035, 0.04, steel, [0.32, 1, 0.08], [Math.PI / 2, 0, 0]);
+  } else {
+    // Unknown keys resolve to a neutral, explicitly named crate-like teaching prop.
+    g.add(box(0.7, 0.7, 0.7, mat(0x8b99a8), [0, 0.38, 0]));
+  }
+  return g;
+}
+
+function buildEnvironment(scene, key) {
+  const name = String(key || '').toLowerCase();
+  const outdoor = /(street|city|outdoor|park|field)/.test(name);
+  const space = /(space|orbit|moon|planet)/.test(name);
+  const underwater = /(underwater|ocean|sea)/.test(name);
+  scene.background = new THREE.Color(space ? 0x071426 : underwater ? 0x07516c : outdoor ? 0x8db9df : 0x9aa8b8);
+  scene.fog = new THREE.Fog(scene.background, 14, 42);
+  const floorMat = mat(outdoor ? COLORS.road : underwater ? 0x164f64 : 0x9da9b3, 0.88);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), floorMat);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.04; floor.receiveShadow = true; scene.add(floor);
+  if (outdoor) {
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(9, 70), mat(COLORS.road, 0.94));
+    road.rotation.x = -Math.PI / 2; road.position.set(0, -0.025, -5); scene.add(road);
+    for (let z = -28; z < 28; z += 5) scene.add(box(0.12, 0.012, 2.4, mat(COLORS.line), [0, -0.012, z]));
+    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const building = box(3 + (i % 2), 3 + (i % 3), 3, mat([0xb5c3d1, 0xc8b6a4, 0x9daab8][i % 3]), [side * (7 + (i % 2)), 1.5 + (i % 3) / 2, -8 - i * 8]);
+      scene.add(building);
+    }
+  } else if (/(classroom|laboratory|hospital|home|office|interior)/.test(name)) {
+    scene.add(box(20, 9, 0.25, mat(0xd7dce3), [0, 4.4, -7]));
+    scene.add(box(0.12, 9, 18, mat(0xe5e9ed), [-9.8, 4.4, 0]));
+    scene.add(box(0.12, 9, 18, mat(0xe5e9ed), [9.8, 4.4, 0]));
+    for (const x of [-6, 0, 6]) scene.add(box(2.2, 1.2, 0.06, mat(0x7ca7c4), [x, 3.5, -6.82]));
+  } else if (space) {
+    for (let i = 0; i < 90; i++) {
+      const star = new THREE.Mesh(new THREE.SphereGeometry(0.018 + (i % 3) * 0.008, 8, 6), new THREE.MeshBasicMaterial({ color: 0xe5f3ff }));
+      star.position.set(Math.sin(i * 12.989) * 25, 2 + (i % 13) * 1.4, -12 - (i % 9) * 3); scene.add(star);
+    }
+  }
+  const hemi = new THREE.HemisphereLight(0xdceeff, 0x49525d, 1.7); scene.add(hemi);
+  const keyLight = new THREE.DirectionalLight(0xffe6c7, 2.7);
+  keyLight.position.set(-5, 9, 6); keyLight.castShadow = true; keyLight.shadow.mapSize.set(1024, 1024); scene.add(keyLight);
+  const rim = new THREE.DirectionalLight(0x72c7ff, 1.1); rim.position.set(5, 5, -7); scene.add(rim);
+}
+
+function sceneCamera(definition, width, height) {
+  const camera = new THREE.PerspectiveCamera(35, width / height, 0.05, 250);
+  const p = definition.position, look = definition.lookAt;
+  camera.position.set(p[0], p[1], p[2]);
+  camera.lookAt(look[0], look[1], look[2]);
+  return camera;
+}
+
+export function buildGeneratedZachScenes(plan, width, height) {
+  if (!plan || !Array.isArray(plan.scenes)) throw new TypeError('A validated Zach scene plan is required.');
+  const charactersById = new Map(plan.characters.map(item => [item.id, item]));
+  const assetsById = new Map(plan.assets.map(item => [item.id, item]));
+  const captions = [];
+  const fades = [];
+  const shots = plan.scenes.map((definition, sceneIndex) => {
+    const scene = new THREE.Scene();
+    buildEnvironment(scene, assetsById.get(definition.environment)?.asset || definition.environment);
+    const characterRoots = new Map();
+    const defaultX = definition.characters.length > 1 ? -0.9 : 0;
+    definition.characters.forEach((id, index) => {
+      const spec = charactersById.get(id);
+      const appearance = spec.appearance || {};
+      const human = makeHuman(paletteOutfit(appearance.outfit), {
+        skinTone: appearance.skinTone,
+        skinColor: appearance.skinColor,
+        hairColor: appearance.hairColor,
+        outfitColor: appearance.outfitColor,
+      });
+      const baseX = defaultX + index * (definition.characters.length > 1 ? 1.8 : 0);
+      human.root.position.set(baseX, 0, 0);
+      const scale = appearance.heightScale || 1;
+      human.root.scale.setScalar(scale);
+      scene.add(human.root);
+      characterRoots.set(id, { human, base: [baseX, 0, 0] });
+    });
+    const propRoots = new Map();
+    definition.props.forEach((id, index) => {
+      const asset = assetsById.get(id);
+      const prop = buildProp(asset?.asset || id);
+      const pos = Array.isArray(asset?.position) ? asset.position : [(index - (definition.props.length - 1) / 2) * 1.8, 0, -0.7];
+      prop.position.set(pos[0], pos[1], pos[2]);
+      scene.add(prop);
+      propRoots.set(id, { object: prop, base: [...pos] });
+    });
+    const camera = sceneCamera(definition.camera, width, height);
+    const actions = definition.actions;
+    for (const caption of definition.captions) captions.push([caption.start, caption.text, caption.end]);
+    if (definition.transition === 'fade' && sceneIndex > 0) fades.push([definition.start - 0.18, definition.start, definition.start + 0.03, definition.start + 0.2]);
+    return {
+      start: definition.start,
+      end: definition.end,
+      build: () => ({
+        scene, camera,
+        update(localTime, globalTime) {
+          for (const [id, entry] of characterRoots) {
+            const state = evaluateZachCharacterState(actions, id, globalTime);
+            entry.human.root.position.set(entry.base[0] + state.position[0], entry.base[1] + (state.position[1] || 0), entry.base[2] + state.position[2]);
+            entry.human.root.rotation.y = state.rotationY;
+            entry.human.setPose(state.pose);
+            entry.human.setMouth(state.mouth);
+            entry.human.setExpression(state.expression);
+          }
+          for (const [id, entry] of propRoots) {
+            entry.object.position.set(...entry.base);
+            const interaction = actions.find(action => action.targetId === id && globalTime >= action.start && globalTime <= action.end);
+            if (interaction) {
+              const progress = (globalTime - interaction.start) / (interaction.end - interaction.start);
+              if (interaction.type === 'lift') entry.object.position.y += Math.sin(progress * Math.PI) * 0.75;
+              if (interaction.type === 'throw') { entry.object.position.x += progress * 3.2; entry.object.position.y += Math.sin(progress * Math.PI) * 0.8; }
+              if (interaction.type === 'push') entry.object.position.x += progress * 1.1;
+              if (interaction.type === 'pull') entry.object.position.x -= progress * 0.8;
+            }
+          }
+          const p = definition.camera.position, target = definition.camera.lookAt;
+          const u = Math.max(0, Math.min(1, localTime / Math.max(0.001, definition.end - definition.start)));
+          const drift = definition.camera.movement;
+          let zoom = 0;
+          if (drift === 'push-in') zoom = u * 0.8;
+          else if (drift === 'pull-back') zoom = -u * 0.8;
+          else if (drift === 'orbit') {
+            camera.position.x = p[0] + Math.sin(u * Math.PI * 0.75) * 0.9;
+            camera.position.z = p[2] + Math.cos(u * Math.PI * 0.75) * 0.6;
+          } else if (drift === 'pan-left') camera.position.x = p[0] - u * 1.2;
+          else if (drift === 'pan-right') camera.position.x = p[0] + u * 1.2;
+          else if (drift === 'handheld') {
+            camera.position.x = p[0] + Math.sin(globalTime * 2.1) * 0.025;
+            camera.position.y = p[1] + Math.sin(globalTime * 1.7) * 0.018;
+          }
+          if (zoom) camera.position.z = p[2] - zoom;
+          camera.lookAt(target[0], target[1], target[2]);
+          camera.aspect = width / height;
+          camera.updateProjectionMatrix();
+          return { dof: { focus: 4, aperture: 0.0015, maxblur: 0.006 }, bloom: 0.32 };
+        },
+      }),
+    };
+  });
+  captions.sort((a, b) => a[0] - b[0]);
+  return { shots, captions, fades, duration: plan.durationSeconds };
+}
