@@ -56,7 +56,7 @@ export async function PATCH(request, { params }) {
   if (action === 'cancel') {
     const { data, error } = await supabase.from('zach_3d_jobs')
       .update({ status: 'cancelled', cancel_requested: true, stage: 'cancelled', stage_message: 'Cancellation requested by administrator.', claim_token: null, updated_at: new Date().toISOString() })
-      .eq('id', id).in('status', ['queued', 'processing'])
+      .eq('id', id).in('status', ['queued', 'processing', 'awaiting_review'])
       .select('id,status,stage').maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!data) return NextResponse.json({ error: 'Job is no longer cancellable.' }, { status: 409 });
