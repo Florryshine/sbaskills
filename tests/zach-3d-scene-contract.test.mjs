@@ -13,7 +13,7 @@ const validPlan = () => ({
   aspectRatio: '9:16',
   fps: 30,
   characters: [
-    { id: 'alex', appearance: { gender: 'male', skinTone: 'medium', hair: 'short', outfit: 'blue-shirt' }, voiceId: 'narrator' },
+    { id: 'alex', appearance: { gender: 'male', skinTone: 'medium', hair: 'short', outfit: 'shirt' }, voiceId: 'narrator' },
     { id: 'maya', appearance: { gender: 'female', skinTone: 'dark', hair: 'braids', outfit: 'yellow-jacket' }, voiceId: 'voice-2' },
   ],
   assets: [{ id: 'car', type: 'prop', asset: 'car-sedan' }, { id: 'street', type: 'environment', asset: 'city-street' }],
