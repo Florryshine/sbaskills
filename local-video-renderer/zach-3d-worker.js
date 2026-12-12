@@ -133,7 +133,7 @@ async function processJob(job) {
     await updateOwnedJob(job, { total_scenes: generated.scenePlan.scenes.length, stage: 'generating_audio', progress: 24, stage_message: 'Generating narration with the selected SBA voice.' });
     await assertLease(job);
 
-    const speaker = /female|bright/i.test(job.request.voiceId || '') ? 'host_a' : 'host_b';
+    const speaker = job.request.voiceId === 'host_a' || /female/i.test(job.request.voiceId || '') ? 'host_a' : 'host_b';
     const audioBuffer = await synthesizeLine(generated.script.narration, speaker, 'dramatic');
     const audioExt = getAudioExtension(audioBuffer);
     workDir = await mkdtemp(path.join(tmpdir(), 'sba-zach-3d-'));
