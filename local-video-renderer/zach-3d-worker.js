@@ -134,7 +134,8 @@ async function processJob(job) {
     await assertLease(job);
 
     const speaker = job.request.voiceId === 'host_a' || /female/i.test(job.request.voiceId || '') ? 'host_a' : 'host_b';
-    const audioBuffer = await synthesizeLine(generated.script.narration, speaker, 'dramatic');
+    const speechSpeed = Number(job.request.speechRateWpm || 150) / 150;
+    const audioBuffer = await synthesizeLine(generated.script.narration, speaker, 'dramatic', speechSpeed);
     const audioExt = getAudioExtension(audioBuffer);
     workDir = await mkdtemp(path.join(tmpdir(), 'sba-zach-3d-'));
     const audioPath = path.join(workDir, 'narration.' + audioExt);
