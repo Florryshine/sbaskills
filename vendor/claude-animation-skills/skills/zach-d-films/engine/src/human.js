@@ -72,7 +72,7 @@ function sph(r, mat, pos = [0, 0, 0], scl = [1, 1, 1], seg = 32) {
 function shadowAll(o) { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); }
 
 // ---------- head ----------
-function buildHead(M, { helmet = false, hood = false } = {}) {
+function buildHead(M, { helmet = false, hood = false, hairStyle = 'short' } = {}) {
   const head = new THREE.Group();
   const jaw = new THREE.Group(); jaw.position.set(0, 0.06, 0.0); head.add(jaw);
   const parts = {};
@@ -118,6 +118,34 @@ function buildHead(M, { helmet = false, hood = false } = {}) {
   const hair = new THREE.Mesh(hairG, M.hair);
   hair.scale.set(0.9, 1.1, 1.02); hair.position.set(0, 0.103, -0.006); hair.rotation.x = -0.42; head.add(hair);
   const quiff = sph(0.07, M.hair, [0.01, 0.19, 0.035], [1.1, 0.55, 0.9]); quiff.rotation.z = -0.2; head.add(quiff);
+  const style = String(hairStyle || 'short').toLowerCase();
+  if (style === 'bald') { hair.visible = false; quiff.visible = false; }
+  if (style === 'afro') {
+    hair.scale.set(1.2, 1.18, 1.18); quiff.visible = false;
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      head.add(sph(0.034, M.hair, [Math.cos(a) * 0.085, 0.17 + Math.sin(i * 2.1) * 0.025, Math.sin(a) * 0.07], [1, 1, 1], 16));
+    }
+  } else if (style === 'curly') {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      head.add(sph(0.026, M.hair, [Math.cos(a) * 0.082, 0.17 + Math.sin(i * 1.7) * 0.018, Math.sin(a) * 0.07], [1, 1, 1], 16));
+    }
+  } else if (style === 'long') {
+    head.add(sph(0.095, M.hair, [0, -0.005, -0.055], [1.0, 1.55, 0.78]));
+    for (const s of [-1, 1]) {
+      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.16, 6, 12), M.hair);
+      lock.position.set(s * 0.09, -0.015, -0.01); lock.rotation.z = s * -0.08; head.add(lock);
+    }
+  } else if (style === 'braids') {
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const braid = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.19 + i * 0.025, 6, 10), M.hair);
+      braid.position.set(s * (0.085 + i * 0.012), -0.09 - i * 0.015, 0.015); braid.rotation.z = s * 0.08; head.add(braid);
+    }
+  } else if (style === 'ponytail') {
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.22, 6, 12), M.hair);
+    tail.position.set(0, -0.06, -0.13); tail.rotation.x = -0.35; head.add(tail);
+  }
   for (const s of [-1, 1]) head.add(sph(0.02, M.hair, [s * 0.083, 0.118, -0.002], [0.32, 1.3, 0.9]));
   // goatee + moustache
   jaw.add(sph(0.02, M.beard, [0, -0.055, 0.088], [1.0, 1.1, 0.45]));
@@ -213,7 +241,7 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   const neck = new THREE.Group(); neck.position.y = 0.36; chest.add(neck);
   const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.12, 24), knight ? M.steelDark : M.skin);
   neckM.position.y = 0.04; neck.add(neckM);
-  const H = buildHead(M, { helmet: knight, hood: outfit === 'archer' });
+  const H = buildHead(M, { helmet: knight, hood: outfit === 'archer', hairStyle: opts.hairStyle });
   H.head.position.y = 0.085; neck.add(H.head);
   j.neck = neck; j.head = H.head;
 
