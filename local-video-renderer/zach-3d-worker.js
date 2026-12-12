@@ -76,17 +76,17 @@ function assertMp4(file, request, expectedDuration) {
 }
 
 async function updateOwnedJob(job, patch) {
-  const { data, error } = await supabase.from('zach_3d_jobs')
+  const { data, error } = await supabase.from('upstream_template_jobs')
     .update({ ...patch, updated_at: new Date().toISOString() })
-    .eq('id', job.id).eq('claim_token', job.claim_token).eq('status', 'processing')
+    .eq('id', job.id).eq('template_id', 'zach-d-films').eq('claim_token', job.claim_token).eq('status', 'processing')
     .select('id').maybeSingle();
   if (error) throw new Error('Job update failed: ' + error.message);
   if (!data) throw new Error('Zach 3D job lease was lost.');
 }
 
 async function assertLease(job) {
-  const { data, error } = await supabase.from('zach_3d_jobs')
-    .select('status,claim_token,cancel_requested').eq('id', job.id).maybeSingle();
+  const { data, error } = await supabase.from('upstream_template_jobs')
+    .select('status,claim_token,cancel_requested').eq('id', job.id).eq('template_id', 'zach-d-films').maybeSingle();
   if (error) throw new Error('Could not verify job lease: ' + error.message);
   if (!data || data.status !== 'processing' || data.claim_token !== job.claim_token || data.cancel_requested) {
     throw new Error('Zach 3D job was cancelled or its worker lease was lost.');
@@ -241,7 +241,7 @@ async function processJob(job) {
       stage_message: 'Narrated Zach 3D MP4 uploaded and verified.',
       video_url: uploaded.videoUrl, storage_provider: uploaded.provider,
       storage_path: uploaded.storagePath, bytes: uploaded.bytes,
-      duration_seconds: verified.duration, error_details: null,
+      duration_seconds: verified.duration, error_message: null,
       completed_at: new Date().toISOString(), claim_token: null,
       worker_id: null, claimed_at: null, heartbeat_at: null,
     });
@@ -249,15 +249,15 @@ async function processJob(job) {
   } catch (error) {
     console.error('[zach-3d-worker] failed ' + job.id + ':', error);
     const retry = Number(job.attempt_count || 1) < Number(job.max_attempts || 3);
-    await supabase.from('zach_3d_jobs').update({
+    await supabase.from('upstream_template_jobs').update({
       status: retry ? 'queued' : 'failed',
       stage: retry ? 'retry_wait' : 'failed',
       progress: retry ? 0 : 100,
       stage_message: retry ? 'Render failed; queued for an automatic retry.' : 'Render failed after the retry limit.',
-      error_details: String(error.message || error).slice(0, 3000),
+      error_message: String(error.message || error).slice(0, 3000),
       claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null,
       updated_at: new Date().toISOString(),
-    }).eq('id', job.id).eq('claim_token', job.claim_token).eq('status', 'processing');
+    }).eq('id', job.id).eq('template_id', 'zach-d-films').eq('claim_token', job.claim_token).eq('status', 'processing');
   } finally {
     clearInterval(heartbeat);
     if (workDir) await rm(workDir, { recursive: true, force: true }).catch(error => console.warn('[zach-3d-worker] temp cleanup failed:', error.message));
