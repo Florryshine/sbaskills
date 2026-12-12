@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 const DURATIONS = [30, 45, 60, 90, 120, 180, 300, 480];
 const VOICES = [['host_b', 'Nigerian male'], ['host_a', 'Nigerian female']];
 const initialForm = {
-  topic: '', durationSeconds: 60, aspectRatio: '9:16', resolution: '1080p',
+  topic: '', inputMode: 'topic', durationSeconds: 60, aspectRatio: '9:16', resolution: '1080p',
   fps: 30, voiceId: 'host_b', visualStyle: 'cinematic', speechRateWpm: 150,
   audience: 'general audience',
 };
@@ -126,8 +126,13 @@ export default function Zach3DStudio() {
           <h2 className="text-xl font-black text-slate-900">Create a new 3D film</h2>
           <p className="mt-1 text-sm text-slate-500">Start with a topic, question, supplied script or story.</p>
         </div>
-        <label className="block text-sm font-bold text-slate-700">Topic or story
-          <textarea required minLength={8} maxLength={12000} rows={5} value={form.topic} onChange={e => setForm({ ...form, topic: e.target.value })} placeholder="What would happen if a human suddenly became ten times stronger?" className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm font-normal text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+        <label className="block text-sm font-bold text-slate-700">Input type
+          <select value={form.inputMode} onChange={e => setForm({ ...form, inputMode: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-900">
+            <option value="topic">Topic</option><option value="question">Question</option><option value="story">Detailed story</option><option value="script">Supplied script</option><option value="explanation">Educational explanation</option>
+          </select>
+        </label>
+        <label className="block text-sm font-bold text-slate-700">Topic, question or supplied content
+          <textarea required minLength={8} maxLength={12000} rows={5} value={form.topic} onChange={e => setForm({ ...form, topic: e.target.value })} placeholder="What would happen if a human suddenly became ten times stronger? Or paste your story, script or educational explanation." className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm font-normal text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-bold text-slate-700">Maximum duration
