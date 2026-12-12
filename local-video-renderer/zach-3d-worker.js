@@ -217,6 +217,10 @@ async function processJob(job) {
     mixArgs.push('-filter_complex', filterParts.join(';'), '-map', '[mix]', '-t', String(measuredAudioDuration), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', mixPath);
     await run('ffmpeg', mixArgs, workDir, 180000);
 
+    let assetSubstitutions = [];
+    try { assetSubstitutions = JSON.parse(await readFile(path.join(projectDir, 'asset-substitutions.json'), 'utf8')); } catch { /* older renderers may not write a substitution report */ }
+    await updateOwnedJob(job, { asset_substitutions: assetSubstitutions });
+
     const silentPath = path.join(projectDir, 'silent.mp4');
     const finalPath = path.join(projectDir, 'zach-final.mp4');
     await updateOwnedJob(job, { stage: 'encoding_video', progress: 86, stage_message: 'Muxing the soundtrack into the final H.264/AAC MP4.' });
