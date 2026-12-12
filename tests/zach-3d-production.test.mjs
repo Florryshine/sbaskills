@@ -49,6 +49,7 @@ test('production worker uses SBA LLM, TTS, original Zach render, FFmpeg, and sha
   assert.match(worker, /rm\(workDir/);
   assert.match(worker, /codec_type === 'audio'/);
   assert.match(worker, /Unexpected frame rate/);
+  assert.match(worker, /ZACH_3D_MAX_OUTPUT_BYTES/);
   assert.match(worker, /not synchronized/);
 });
 
