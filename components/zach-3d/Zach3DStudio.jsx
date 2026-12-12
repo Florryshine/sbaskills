@@ -3,14 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const DURATIONS = [30, 45, 60, 90, 120, 180, 300, 480];
-const VOICES = [
-  ['nigerian_male', 'Nigerian male'], ['friendly_female', 'Nigerian female'],
-  ['warm_male', 'Warm male'], ['bright_female', 'Bright female'],
-  ['calm_male', 'Calm documentary male'], ['uk_male', 'British male'],
-];
+const VOICES = [['host_b', 'Nigerian male'], ['host_a', 'Nigerian female']];
 const initialForm = {
   topic: '', durationSeconds: 60, aspectRatio: '9:16', resolution: '1080p',
-  fps: 30, voiceId: 'nigerian_male', speechRateWpm: 150,
+  fps: 30, voiceId: 'host_b', speechRateWpm: 150,
   audience: 'general audience',
 };
 const label = value => String(value || '').replaceAll('_', ' ').replaceAll('-', ' ');
