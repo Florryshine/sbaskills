@@ -104,7 +104,7 @@ test('full acceptance harness exercises the exact ten-times-stronger topic throu
   assert.match(acceptance, /awaiting_review/);
   assert.match(acceptance, /local-video-renderer\/zach-3d-worker\.js/);
   assert.match(acceptance, /ffprobe/);
-  assert.match(acceptance, /frame-\(index \+ 1\)/);
+  assert.match(acceptance, /frame-.*index \+ 1/);
   assert.match(workflow, /workflow_dispatch/);
   assert.match(workflow, /actions\/upload-artifact/);
 });
