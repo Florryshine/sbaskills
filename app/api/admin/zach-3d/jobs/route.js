@@ -19,7 +19,7 @@ export async function GET(request) {
   }
   const { data, error } = await supabase.from('upstream_template_jobs')
     .select('id,topic,status,stage,progress,stage_message,current_scene,total_scenes,video_url,duration_seconds,error_details:error_message,attempt_count,created_at,completed_at')
-    .order('created_at', { ascending: false }).limit(30);
+    .eq('template_id', 'zach-d-films').order('created_at', { ascending: false }).limit(30);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ jobs: data || [] });
 }
