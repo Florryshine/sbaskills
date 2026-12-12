@@ -26,6 +26,17 @@ export function evaluateZachCharacterState(actions, characterId, timestamp) {
   let expression = 'neutral';
   const active = own.filter(action => timestamp >= action.start && timestamp <= action.end);
   const progress = action => clamp((timestamp - action.start) / (action.end - action.start));
+  const persistent = own.filter(action => timestamp > action.end && ['sit', 'fall', 'hold'].includes(action.type)).sort((a, b) => a.start - b.start).at(-1);
+  const stoodAfter = persistent && own.some(action => action.type === 'stand' && action.start >= persistent.end && timestamp >= action.start);
+  if (persistent && !stoodAfter) {
+    if (persistent.type === 'sit') {
+      put('lHip', vec(-1.1)); put('rHip', vec(-1.1)); put('lKn', vec(1.25)); put('rKn', vec(1.25));
+    } else if (persistent.type === 'fall') {
+      pose.drop = -0.45; put('lSh', vec(-1.2, 0, 0.5)); put('rSh', vec(-1.2, 0, -0.5)); expression = 'afraid';
+    } else if (persistent.type === 'hold') {
+      put('lSh', vec(-0.8, 0, 0.35)); put('rSh', vec(-0.8, 0, -0.35));
+    }
+  }
   for (const action of own) {
     if (timestamp <= action.end) continue;
     if (action.type === 'walk') position[0] += 1.35;
