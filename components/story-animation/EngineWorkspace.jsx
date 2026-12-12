@@ -73,7 +73,7 @@ export default function StoryAnimationEngineWorkspace({ initialEngine }) {
               : <Player component={Zach3DPreview} durationInFrames={900} fps={30} compositionWidth={720} compositionHeight={1280} controls autoPlay={false} loop style={{ width: '100%', aspectRatio: '9/16' }} />}
         </div>
         <div className="border-t border-white/10 px-4 py-3 text-xs leading-5 text-slate-400">
-          {engine === 'story' ? 'This workspace edits Story Motion projects only.' : engine === 'stick' ? 'Dedicated Canvas 2D rig and shot system. The current sample is a visual preview; narration and production export are not connected yet.' : 'Dedicated Three.js / Remotion 3D composition. The current sample demonstrates the visual system; narration and production export are not connected yet.'}
+          {engine === 'story' ? 'This workspace edits Story Motion projects only.' : engine === 'stick' ? 'Dedicated Canvas 2D rig and shot system. The current sample is a visual preview; use the Generate form on this page for a narrated video.' : 'Dedicated Three.js / Remotion 3D composition. The current sample demonstrates the visual system; narration and production export are not connected yet.'}
         </div>
       </div>
 
