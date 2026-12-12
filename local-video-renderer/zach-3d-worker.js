@@ -268,7 +268,7 @@ async function processJob(job) {
   } catch (error) {
     console.error('[zach-3d-worker] failed ' + job.id + ':', error);
     const retry = Number(job.attempt_count || 1) < Number(job.max_attempts || 3);
-    await supabase.from('upstream_template_jobs').update({
+    const { error: persistError } = await supabase.from('upstream_template_jobs').update({
       status: retry ? 'queued' : 'failed',
       stage: retry ? 'retry_wait' : 'failed',
       progress: retry ? 0 : 100,
@@ -277,6 +277,10 @@ async function processJob(job) {
       claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null,
       updated_at: new Date().toISOString(),
     }).eq('id', job.id).eq('template_id', 'zach-d-films').eq('claim_token', job.claim_token).eq('status', 'processing');
+    if (persistError) {
+      throw new Error(`Zach job failed (${error.message || error}) and failure state could not be saved (${persistError.message}).`);
+    }
+    throw error;
   } finally {
     clearInterval(heartbeat);
     if (workDir) await rm(workDir, { recursive: true, force: true }).catch(error => console.warn('[zach-3d-worker] temp cleanup failed:', error.message));
@@ -285,7 +289,7 @@ async function processJob(job) {
 
 async function tick() {
   const { data, error } = await supabase.rpc('claim_zach_3d_job', { p_worker_id: workerId });
-  if (error) { console.error('[zach-3d-worker] claim failed:', error.message); return false; }
+  if (error) throw new Error('[zach-3d-worker] claim RPC failed: ' + error.message);
   const job = Array.isArray(data) ? data[0] : data;
   if (!job) return false;
   console.log('[zach-3d-worker] claimed ' + job.id + ' attempt ' + job.attempt_count);
