@@ -12,13 +12,13 @@ export async function GET(request) {
   const supabase = createAdminClient();
   const id = new URL(request.url).searchParams.get('id');
   if (id) {
-    const { data, error } = await supabase.from('zach_3d_jobs').select('*').eq('id', id).maybeSingle();
+    const { data, error } = await supabase.from('upstream_template_jobs').select('*,error_details:error_message').eq('id', id).eq('template_id', 'zach-d-films').maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!data) return NextResponse.json({ error: 'Zach 3D job not found.' }, { status: 404 });
     return NextResponse.json({ job: data });
   }
-  const { data, error } = await supabase.from('zach_3d_jobs')
-    .select('id,topic,status,stage,progress,stage_message,current_scene,total_scenes,video_url,duration_seconds,error_details,attempt_count,created_at,completed_at')
+  const { data, error } = await supabase.from('upstream_template_jobs')
+    .select('id,topic,status,stage,progress,stage_message,current_scene,total_scenes,video_url,duration_seconds,error_details:error_message,attempt_count,created_at,completed_at')
     .order('created_at', { ascending: false }).limit(30);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ jobs: data || [] });
@@ -51,11 +51,14 @@ export async function POST(request) {
   const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim().slice(0, 120) : null;
   const supabase = createAdminClient();
   if (idempotencyKey) {
-    const { data: existing } = await supabase.from('zach_3d_jobs').select('id,status,stage,progress,created_at')
-      .eq('idempotency_key', idempotencyKey).eq('created_by', user.id).maybeSingle();
+    const { data: existing } = await supabase.from('upstream_template_jobs').select('id,status,stage,progress,created_at')
+      .eq('idempotency_key', idempotencyKey).eq('created_by', user.id).eq('template_id', 'zach-d-films').maybeSingle();
     if (existing) return NextResponse.json({ job: existing, reused: true }, { status: 200 });
   }
-  const { data, error } = await supabase.from('zach_3d_jobs').insert({
+  const { data, error } = await supabase.from('upstream_template_jobs').insert({
+    template_id: 'zach-d-films',
+    title: generation.topic.slice(0, 160),
+    spec: generation,
     created_by: user.id,
     idempotency_key: idempotencyKey,
     topic: generation.topic,
