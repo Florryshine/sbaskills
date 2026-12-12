@@ -36,8 +36,9 @@ alter table public.upstream_template_jobs
 alter table public.upstream_template_jobs
   add constraint upstream_template_jobs_progress_check check (progress between 0 and 100);
 
-create unique index if not exists idx_upstream_template_jobs_idempotency
-  on public.upstream_template_jobs(created_by, idempotency_key)
+drop index if exists public.idx_upstream_template_jobs_idempotency;
+create unique index idx_upstream_template_jobs_idempotency
+  on public.upstream_template_jobs(created_by, template_id, idempotency_key)
   where idempotency_key is not null;
 create index if not exists idx_zach_3d_jobs_queue
   on public.upstream_template_jobs(created_at)
