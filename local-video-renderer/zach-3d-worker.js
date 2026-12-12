@@ -68,6 +68,12 @@ function assertMp4(file, request, expectedDuration) {
   const expectedWidth = request.aspectRatio === '16:9' ? Math.round(base * 16 / 9) : base;
   const expectedHeight = request.aspectRatio === '9:16' ? Math.round(base * 16 / 9) : base;
   if (video.width !== expectedWidth || video.height !== expectedHeight) throw new Error('Unexpected video dimensions: ' + video.width + 'x' + video.height);
+  const [fpsNumerator, fpsDenominator] = String(video.r_frame_rate || '0/1').split('/').map(Number);
+  const actualFps = fpsDenominator ? fpsNumerator / fpsDenominator : 0;
+  if (Math.abs(actualFps - Number(request.fps)) > 0.1) throw new Error('Unexpected frame rate: ' + actualFps + ' FPS.');
+  const videoDuration = Number(video.duration || data.format?.duration || 0);
+  const audioDuration = Number(audio.duration || data.format?.duration || 0);
+  if (Math.abs(Number(video.start_time || 0) - Number(audio.start_time || 0)) > 0.15 || Math.abs(videoDuration - audioDuration) > 0.6) throw new Error('Audio/video streams are not synchronized.');
   const duration = Number(data.format?.duration || video.duration || 0);
   if (!duration || Math.abs(duration - expectedDuration) > 0.6) throw new Error('Final MP4 duration does not match the narration timeline.');
   const bytes = Number(data.format?.size || 0);
