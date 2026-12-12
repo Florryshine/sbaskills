@@ -108,7 +108,7 @@ function buildProp(key) {
 
 function buildEnvironment(scene, key, visualStyle = 'cinematic') {
   const name = String(key || '').toLowerCase();
-  const outdoor = /(street|city|outdoor|park|field)/.test(name);
+  const outdoor = /(street|city|outdoor|park|field|forest|nature|beach|mountain|volcano|desert|countryside|farm)/.test(name);
   const space = /(space|orbit|moon|planet)/.test(name);
   const underwater = /(underwater|ocean|sea)/.test(name);
   scene.background = new THREE.Color(space ? 0x071426 : underwater ? 0x07516c : outdoor ? 0x8db9df : 0x9aa8b8);
@@ -124,7 +124,7 @@ function buildEnvironment(scene, key, visualStyle = 'cinematic') {
       const building = box(3 + (i % 2), 3 + (i % 3), 3, mat([0xb5c3d1, 0xc8b6a4, 0x9daab8][i % 3]), [side * (7 + (i % 2)), 1.5 + (i % 3) / 2, -8 - i * 8]);
       scene.add(building);
     }
-  } else if (/(classroom|laboratory|hospital|home|office|interior)/.test(name)) {
+  } else if (/(classroom|school|laboratory|lab|hospital|clinic|home|house|office|interior|industrial|factory|warehouse)/.test(name)) {
     scene.add(box(20, 9, 0.25, mat(0xd7dce3), [0, 4.4, -7]));
     scene.add(box(0.12, 9, 18, mat(0xe5e9ed), [-9.8, 4.4, 0]));
     scene.add(box(0.12, 9, 18, mat(0xe5e9ed), [9.8, 4.4, 0]));
