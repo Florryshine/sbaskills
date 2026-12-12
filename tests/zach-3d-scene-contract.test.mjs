@@ -105,3 +105,9 @@ test('rejects unsupported camera commands instead of silently executing them', (
   plan.scenes[0].camera.movement = 'run-arbitrary-code';
   assert.throws(() => validateZachScenePlan(plan), /camera movement/i);
 });
+
+test('validates supported visual mood presets', () => {
+  const request = validateZachGenerationRequest({ topic: 'Explain gravity', visualStyle: 'dramatic' });
+  assert.equal(request.visualStyle, 'dramatic');
+  assert.throws(() => validateZachGenerationRequest({ topic: 'Explain gravity', visualStyle: 'photorealistic-api' }), /visual style/i);
+});
