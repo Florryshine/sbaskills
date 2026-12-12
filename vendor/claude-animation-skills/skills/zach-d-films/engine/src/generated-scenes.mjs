@@ -21,6 +21,38 @@ const addCylinder = (parent, radiusTop, radiusBottom, height, material, position
 };
 const paletteOutfit = value => ['vest', 'chainmail', 'plate', 'knight', 'archer', 'lab-coat', 'scrubs', 'suit', 'uniform', 'shirt', 'jacket'].includes(String(value).toLowerCase()) ? String(value).toLowerCase() : 'vest';
 
+function resolvePropAsset(key) {
+  const requested = String(key || 'unknown-prop').trim();
+  const name = requested.toLowerCase();
+  const known = [
+    /(car|sedan|vehicle)/, /(steel-bar|metal-bar|barbell)/, /(dumbbell)/,
+    /(table|desk)/, /(chair)/, /(box|crate|package)/, /(ball|sphere)/,
+    /(boulder|rock)/, /(tree)/, /(phone|smartphone)/, /(laptop|computer)/, /(door)/,
+  ];
+  if (known.some(pattern => pattern.test(name))) return { requested, resolved: requested, substituted: false };
+  const aliases = [
+    [/(truck|bus|van|lorry)/, 'car-sedan'],
+    [/(weight|gym bar|lifting bar)/, 'barbell'],
+    [/(seat|stool|sofa)/, 'chair'],
+    [/(parcel|carton|container)/, 'crate'],
+    [/(basketball|football|soccer ball)/, 'ball'],
+    [/(stone|boulder)/, 'rock'],
+    [/(plant|palm)/, 'tree'],
+    [/(mobile|cellphone)/, 'smartphone'],
+    [/(pc|desktop computer)/, 'laptop'],
+  ];
+  const alias = aliases.find(([pattern]) => pattern.test(name));
+  if (alias) return { requested, resolved: alias[1], substituted: true };
+  return { requested, resolved: 'crate', substituted: true };
+}
+
+function resolveEnvironment(key) {
+  const requested = String(key || 'outdoor').trim();
+  const name = requested.toLowerCase();
+  const known = /(city|street|urban|home|house|interior|office|classroom|school|hospital|laboratory|lab|clinic|space|planet|underwater|ocean|sea|forest|nature|park|industrial|factory|warehouse|outdoor|beach|mountain|volcano)/;
+  return { requested, resolved: known.test(name) ? requested : 'outdoor', substituted: !known.test(name) };
+}
+
 function buildProp(key) {
   const name = String(key || '').toLowerCase();
   const g = group();
@@ -123,9 +155,12 @@ export function buildGeneratedZachScenes(plan, width, height) {
   const assetsById = new Map(plan.assets.map(item => [item.id, item]));
   const captions = [];
   const fades = [];
+  const substitutions = [];
   const shots = plan.scenes.map((definition, sceneIndex) => {
     const scene = new THREE.Scene();
-    buildEnvironment(scene, assetsById.get(definition.environment)?.asset || definition.environment, plan.visualStyle);
+    const environmentAsset = resolveEnvironment(assetsById.get(definition.environment)?.asset || definition.environment);
+    if (environmentAsset.substituted) substitutions.push({ sceneId: definition.id, assetId: definition.environment, requestedAsset: environmentAsset.requested, resolvedAsset: environmentAsset.resolved, type: 'environment' });
+    buildEnvironment(scene, environmentAsset.resolved, plan.visualStyle);
     const characterRoots = new Map();
     const defaultX = definition.characters.length > 1 ? -0.9 : 0;
     definition.characters.forEach((id, index) => {
@@ -278,5 +313,5 @@ export function buildGeneratedZachScenes(plan, width, height) {
     };
   });
   captions.sort((a, b) => a[0] - b[0]);
-  return { shots, captions, fades, duration: plan.durationSeconds };
+  return { shots, captions, fades, substitutions, duration: plan.durationSeconds };
 }
