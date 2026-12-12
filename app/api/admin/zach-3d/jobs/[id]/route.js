@@ -22,7 +22,7 @@ export async function PATCH(request, { params }) {
     if (!existing || existing.status !== 'awaiting_review') return NextResponse.json({ error: 'This job is not waiting for review.' }, { status: 409 });
     let script, scenePlan;
     try {
-      script = validateZachScript(body.script, existing.request.durationSeconds);
+      script = validateZachScript(body.script, existing.request.durationSeconds, existing.request.speechRateWpm);
       scenePlan = validateZachScenePlan(body.scenePlan);
       if (script.title !== scenePlan.title) throw new Error('Script and scene plan titles must match.');
       if (scenePlan.aspectRatio !== existing.request.aspectRatio || scenePlan.fps !== existing.request.fps) throw new Error('Scene plan output settings do not match the original request.');
