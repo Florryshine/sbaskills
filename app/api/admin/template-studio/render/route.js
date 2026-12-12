@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { createServerClient } from '@supabase/ssr';
+import { createServerClient } from '@/lib/supabase-server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { getTemplateById } from '@/lib/template-studio/catalog.mjs';
 
@@ -8,12 +7,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function getAdminUser() {
-  const cookieStore = cookies();
-  const auth = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    { cookies: { get(name) { return cookieStore.get(name)?.value; }, set() {}, remove() {} } },
-  );
+  const auth = createServerClient();
   const { data: { user }, error } = await auth.auth.getUser();
   if (error || !user) return null;
   const admin = createAdminClient();
