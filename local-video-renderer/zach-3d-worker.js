@@ -124,7 +124,7 @@ async function processJob(job) {
       if (scenePlan.durationSeconds > job.request.durationSeconds * 1.2) throw new Error('Approved scene plan exceeds the requested runtime.');
       generated = { request: job.request, script, scenePlan };
     } else {
-      await updateOwnedJob(job, { stage: 'generating_script', progress: 3, stage_message: 'Generating a fact-aware explainer script.' });
+      await updateOwnedJob(job, { stage: 'generating_script', progress: 3, stage_message: 'Generating a fact-aware explainer script.', error_message: null });
       generated = await generateZachPackage({
         request: job.request,
         onStage: async stage => {
@@ -138,7 +138,7 @@ async function processJob(job) {
         script: generated.script, scene_plan: generated.scenePlan,
         total_scenes: generated.scenePlan.scenes.length,
         status: 'awaiting_review', stage: 'awaiting_review', progress: 20,
-        stage_message: 'Script and scene plan are ready. Review and approve before rendering.',
+        stage_message: 'Script and scene plan are ready. Review and approve before rendering.', error_message: null,
         claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null,
       });
       console.log('[zach-3d-worker] awaiting admin review ' + job.id);
