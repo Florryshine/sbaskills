@@ -26,6 +26,14 @@ export function evaluateZachCharacterState(actions, characterId, timestamp) {
   let expression = 'neutral';
   const active = own.filter(action => timestamp >= action.start && timestamp <= action.end);
   const progress = action => clamp((timestamp - action.start) / (action.end - action.start));
+  for (const action of own) {
+    if (timestamp <= action.end) continue;
+    if (action.type === 'walk') position[0] += 1.35;
+    else if (action.type === 'run') position[0] += 2.8;
+    else if (action.type === 'push') position[0] += 0.35;
+    else if (action.type === 'pull') position[0] -= 0.25;
+    else if (action.type === 'turn') rotationY = Math.PI / 2;
+  }
   const put = (joint, value) => { pose[joint] = value; };
 
   for (const action of active) {
