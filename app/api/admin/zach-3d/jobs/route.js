@@ -63,5 +63,21 @@ export async function POST(request) {
     stage_message: 'Waiting for the Zach 3D renderer worker.',
   }).select('id,topic,status,stage,progress,stage_message,created_at').single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  const dispatchToken = process.env.GITHUB_DISPATCH_TOKEN;
+  if (dispatchToken) {
+    const repo = process.env.GITHUB_REPO || 'Florryshine/sbaskills';
+    const ref = process.env.GITHUB_BRANCH || 'master';
+    try {
+      const dispatch = await fetch('https://api.github.com/repos/' + repo + '/actions/workflows/zach-3d-worker.yml/dispatches', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + dispatchToken, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!dispatch.ok) console.warn('[zach-3d/jobs] worker dispatch deferred to scheduled queue poll:', dispatch.status);
+    } catch (dispatchError) {
+      console.warn('[zach-3d/jobs] worker dispatch deferred to scheduled queue poll:', dispatchError.message);
+    }
+  }
   return NextResponse.json({ job: data }, { status: 202 });
 }
