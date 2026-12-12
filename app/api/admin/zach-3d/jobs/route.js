@@ -41,6 +41,7 @@ export async function POST(request) {
       audience: body.audience,
       voiceId: body.voiceId,
       visualStyle: body.visualStyle,
+      inputMode: body.inputMode,
     });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
