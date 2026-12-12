@@ -31,8 +31,8 @@ const runOnce = process.env.ZACH_3D_RUN_ONCE === '1';
 let stopping = false;
 
 function preflight() {
-  if (process.versions.node.split('.')[0] !== '24') {
-    throw new Error('Zach 3D worker requires Node.js 24.x; received ' + process.version);
+  if (Number(process.versions.node.split('.')[0]) < 24) {
+    throw new Error('Zach 3D worker requires Node.js 24 or newer; received ' + process.version);
   }
   for (const binary of ['ffmpeg', 'ffprobe']) {
     const check = spawnSync(binary, ['-version'], { encoding: 'utf8', timeout: 15000 });
