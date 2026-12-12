@@ -32,6 +32,7 @@ stageElement.style.height = H + 'px';
 const captionElement = document.getElementById('cap');
 captionElement.style.top = (H * 0.75625) + 'px';
 captionElement.style.fontSize = (H * 0.03594) + 'px';
+captionElement.style.maxWidth = (W * 0.84) + 'px';
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = generatedPlan?.visualStyle === 'bright' ? 1.12 : generatedPlan?.visualStyle === 'dramatic' ? 0.95 : 1.0;
 renderer.shadowMap.enabled = true;
