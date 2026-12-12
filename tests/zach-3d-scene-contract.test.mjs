@@ -89,3 +89,13 @@ test('validates generation settings without silently stretching narration', () =
   assert.throws(() => validateZachGenerationRequest({ topic: '  ' }), /topic/i);
   assert.throws(() => validateZachGenerationRequest({ topic: 'test', durationSeconds: 47 }), /duration/i);
 });
+
+test('accepts registered procedural sound and visual effects and rejects unsafe cues', () => {
+  const plan = validPlan();
+  plan.scenes[0].soundEffects.push({ type: 'whoosh', at: 4, volume: 0.5, targetId: 'car' });
+  plan.scenes[0].effects.push({ type: 'sparks', start: 4, end: 6, targetId: 'car', position: [0, 1, 0], color: '#ff8844' });
+  assert.equal(validateZachScenePlan(plan).scenes[0].soundEffects.length, 1);
+  const invalid = validPlan();
+  invalid.scenes[0].soundEffects.push({ type: 'download-file', at: 4 });
+  assert.throws(() => validateZachScenePlan(invalid), /unsupported sound effect/i);
+});
