@@ -31,13 +31,24 @@ const browser = await launch(BR).catch(e => {
   console.log(`[render] could not start ${BR}; using Playwright's Chromium`);
   return launch('bundled');
 });
-const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
+let renderWidth = 720, renderHeight = 1280, hasGeneratedPlan = false;
+try {
+  const plan = JSON.parse(fs.readFileSync(path.join(ROOT, 'generated-plan.json'), 'utf8'));
+  const base = plan.resolution === '720p' ? 720 : 1080;
+  if (plan.aspectRatio === '16:9') { renderWidth = Math.round(base * 16 / 9); renderHeight = base; }
+  else if (plan.aspectRatio === '1:1') { renderWidth = base; renderHeight = base; }
+  else { renderWidth = base; renderHeight = Math.round(base * 16 / 9); }
+  hasGeneratedPlan = true;
+} catch (error) {
+  if (error.code !== 'ENOENT') throw new Error('Invalid generated Zach plan: ' + error.message);
+}
+const page = await browser.newPage({ viewport: { width: renderWidth, height: renderHeight } });
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
 page.on('pageerror', e => console.log('[pageerror]', e.message));
-await page.goto(`http://127.0.0.1:${port}/index.html?render=1`);
+await page.goto(`http://127.0.0.1:${port}/index.html?render=1${hasGeneratedPlan ? '&generated=1' : ''}`);
 await page.waitForFunction(() => window.renderAt && window.ready);
 await page.evaluate(() => window.ready);
-const shot = () => page.screenshot({ clip: { x: 0, y: 0, width: 720, height: 1280 }, type: 'png' });
+const shot = () => page.screenshot({ clip: { x: 0, y: 0, width: renderWidth, height: renderHeight }, type: 'png' });
 
 const [mode, a, b, c, d, e] = process.argv.slice(2);
 if (mode === 'stills') {
@@ -61,7 +72,7 @@ if (mode === 'stills') {
     if (n % 30 === 0) console.log(`frame ${n}/${n1} ${((Date.now() - T0) / (n - n0 + 1)).toFixed(0)} ms/frame`);
   }
   ff.stdin.end();
-  await new Promise(r => ff.on('close', r));
+  await new Promise((resolve, reject) => ff.once('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code))));
 }
 await browser.close();
 server.close();
