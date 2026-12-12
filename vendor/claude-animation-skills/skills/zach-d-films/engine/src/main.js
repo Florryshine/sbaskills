@@ -5,9 +5,23 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { SHOTS, CAPTIONS, DURATION, FADES } from './shots.js';
+import { SHOTS as DEMO_SHOTS, CAPTIONS as DEMO_CAPTIONS, DURATION as DEMO_DURATION, FADES as DEMO_FADES } from './shots.js';
+import { buildGeneratedZachScenes } from './generated-scenes.mjs';
 
-const W = 720, H = 1280;
+const query = new URLSearchParams(location.search);
+const generatedPlan = query.has('generated') ? await fetch('./generated-plan.json').then(response => {
+  if (!response.ok) throw new Error('Generated Zach scene plan could not be loaded.');
+  return response.json();
+}) : null;
+const baseResolution = generatedPlan?.resolution === '720p' ? 720 : 1080;
+const aspect = generatedPlan?.aspectRatio || '9:16';
+const W = generatedPlan ? (aspect === '9:16' ? baseResolution : aspect === '16:9' ? Math.round(baseResolution * 16 / 9) : baseResolution) : 720;
+const H = generatedPlan ? (aspect === '9:16' ? Math.round(baseResolution * 16 / 9) : aspect === '16:9' ? baseResolution : baseResolution) : 1280;
+const generated = generatedPlan ? buildGeneratedZachScenes(generatedPlan, W, H) : null;
+const SHOTS = generated?.shots || DEMO_SHOTS;
+const CAPTIONS = generated?.captions || DEMO_CAPTIONS;
+const DURATION = generated?.duration || DEMO_DURATION;
+const FADES = generated?.fades || DEMO_FADES;
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1);
 renderer.setSize(W, H);
