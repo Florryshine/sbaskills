@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url)); // decodes %20 etc., so paths with spaces work
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.m4a': 'audio/mp4' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.m4a': 'audio/mp4' };
 const server = http.createServer((req, res) => {
   let p;
   try { p = path.resolve(ROOT, '.' + path.posix.normalize('/' + decodeURIComponent(req.url.split('?')[0]))); } catch { res.writeHead(400); res.end(); return; }
@@ -31,13 +31,24 @@ const browser = await launch(BR).catch(e => {
   console.log(`[render] could not start ${BR}; using Playwright's Chromium`);
   return launch('bundled');
 });
-const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
+let renderWidth = 720, renderHeight = 1280, hasGeneratedPlan = false;
+try {
+  const plan = JSON.parse(fs.readFileSync(path.join(ROOT, 'generated-plan.json'), 'utf8'));
+  const base = plan.resolution === '720p' ? 720 : 1080;
+  if (plan.aspectRatio === '16:9') { renderWidth = Math.round(base * 16 / 9); renderHeight = base; }
+  else if (plan.aspectRatio === '1:1') { renderWidth = base; renderHeight = base; }
+  else { renderWidth = base; renderHeight = Math.round(base * 16 / 9); }
+  hasGeneratedPlan = true;
+} catch (error) {
+  if (error.code !== 'ENOENT') throw new Error('Invalid generated Zach plan: ' + error.message);
+}
+const page = await browser.newPage({ viewport: { width: renderWidth, height: renderHeight } });
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
 page.on('pageerror', e => console.log('[pageerror]', e.message));
-await page.goto(`http://127.0.0.1:${port}/index.html?render=1`);
+await page.goto(`http://127.0.0.1:${port}/index.html?render=1${hasGeneratedPlan ? '&generated=1' : ''}`);
 await page.waitForFunction(() => window.renderAt && window.ready);
 await page.evaluate(() => window.ready);
-const shot = () => page.screenshot({ clip: { x: 0, y: 0, width: 720, height: 1280 }, type: 'png' });
+const shot = () => page.screenshot({ clip: { x: 0, y: 0, width: renderWidth, height: renderHeight }, type: 'png' });
 
 const [mode, a, b, c, d, e] = process.argv.slice(2);
 if (mode === 'stills') {
@@ -54,14 +65,23 @@ if (mode === 'stills') {
   const n0 = Math.round(from * fps), n1 = Math.floor(to * fps);
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', a], { stdio: ['pipe', 'inherit', 'inherit'] });
   const T0 = Date.now();
+  let lastScene = -1;
+  const totalScenes = await page.evaluate(() => window.SCENE_COUNT || 1);
   for (let n = n0; n < n1; n++) {
-    await page.evaluate(t => window.renderAt(t), n / fps);
+    const sceneIndex = await page.evaluate(t => window.renderAt(t), n / fps);
+    if (sceneIndex !== lastScene) {
+      lastScene = sceneIndex;
+      fs.writeFileSync(path.join(ROOT, '.render-progress.json'), JSON.stringify({ currentScene: sceneIndex + 1, totalScenes }));
+      console.log('scene', sceneIndex + 1, '/', totalScenes);
+    }
     const buf = await shot();
     if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
     if (n % 30 === 0) console.log(`frame ${n}/${n1} ${((Date.now() - T0) / (n - n0 + 1)).toFixed(0)} ms/frame`);
   }
   ff.stdin.end();
-  await new Promise(r => ff.on('close', r));
+  await new Promise((resolve, reject) => ff.once('close', code => code === 0 ? resolve() : reject(new Error('FFmpeg exited with code ' + code))));
+  const substitutions = await page.evaluate(() => window.ZACH_ASSET_SUBSTITUTIONS || []);
+  fs.writeFileSync(path.join(ROOT, 'asset-substitutions.json'), JSON.stringify(substitutions, null, 2));
 }
 await browser.close();
 server.close();

@@ -1,0 +1,72 @@
+name: Zach 3D topic pipeline tests
+# The original Zach engine is tested independently from the other animation workspaces.
+# The browser smoke job exercises generated scenes rather than only the fixed armour demo.
+# The production suite also checks multi-voice, IK interactions and shared queue leases.
+
+on:
+  push:
+    branches:
+      - feat/zach-3d-topic-to-video
+  pull_request:
+    paths:
+      - 'lib/zach-3d/**'
+      - 'vendor/claude-animation-skills/skills/zach-d-films/**'
+      - 'local-video-renderer/zach-3d-worker.js'
+      - 'app/api/admin/zach-3d/**'
+      - 'supabase/migrations/*zach_3d*'
+      - 'tests/zach-3d-*.mjs'
+      - 'tests/fixtures/zach-3d-generated-plan.json'
+      - 'scripts/zach-3d-render-smoke.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+
+jobs:
+  contract-and-production-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:zach-3d
+      - name: Check changed Zach runtime modules
+        run: |
+          node --check lib/zach-3d/scene-contract.mjs
+          node --check lib/zach-3d/pipeline.mjs
+          node --check lib/zach-3d/animation.mjs
+          node --check lib/zach-3d/audio-sync.mjs
+          node --check vendor/claude-animation-skills/skills/zach-d-films/engine/src/human.js
+          node --check vendor/claude-animation-skills/skills/zach-d-films/engine/src/main.js
+          node --check vendor/claude-animation-skills/skills/zach-d-films/engine/src/action-runtime.mjs
+          node --check vendor/claude-animation-skills/skills/zach-d-films/engine/src/generated-scenes.mjs
+          node --check vendor/claude-animation-skills/skills/zach-d-films/engine/render.mjs
+          node --check lib/zach-3d/audio-mix.mjs
+          node --check scripts/zach-3d-render-smoke.mjs
+          node --check scripts/zach-3d-acceptance.mjs
+          node --check local-video-renderer/zach-3d-worker.js
+
+  original-renderer-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GL: swiftshader
+      ANIM_BROWSER: bundled
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install FFmpeg and browser system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg python3 unzip
+      - name: Install SBA dependencies
+        run: npm ci
+      - name: Install original Zach Three.js and Playwright runtime
+        run: bash vendor/claude-animation-skills/kit/setup.sh
+      - name: Render generated two-character scenes and verify MP4
+        run: node scripts/zach-3d-render-smoke.mjs
