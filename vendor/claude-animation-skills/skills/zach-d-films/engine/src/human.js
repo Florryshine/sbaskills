@@ -218,7 +218,9 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   if (skinTones[opts.skinTone]) M.skin.color.setHex(skinTones[opts.skinTone]);
   if (typeof opts.skinColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.skinColor)) M.skin.color.set(opts.skinColor);
   if (typeof opts.hairColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.hairColor)) { M.hair.color.set(opts.hairColor); M.beard.color.set(opts.hairColor); }
+  const outfitColors = { 'lab-coat': '#edf2f7', scrubs: '#268a9a', suit: '#26364a', uniform: '#526579', shirt: '#2873a6', jacket: '#34516a' };
   if (typeof opts.outfitColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.outfitColor)) M.cloth.color.set(opts.outfitColor);
+  else if (outfitColors[outfit]) M.cloth.color.set(outfitColors[outfit]);
   const knight = outfit === 'knight';
   const limbMat = knight ? M.steel : (outfit === 'archer' ? M.clothGrey : M.cloth);
   const legMat = knight ? M.steel : M.cloth;
@@ -354,6 +356,25 @@ export function makeHuman(outfit = 'plate', opts = {}) {
     spine.add(new THREE.Mesh(g, M.cloth));
     spine.add(rim(0.0, 0.03, 0.02, M.leather));
     for (const s of [1, -1]) { const k = s > 0 ? 'l' : 'r'; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.047, 0.14, 24), M.leather); b.position.y = -0.17; j[k + 'El'].add(b); }
+  }
+  if (['lab-coat', 'scrubs', 'suit', 'uniform', 'shirt', 'jacket'].includes(outfit)) {
+    const lowerY = outfit === 'lab-coat' ? -0.24 : -0.12;
+    const garment = new THREE.Mesh(torsoShell(lowerY, 0.56, (y) => 0.025 + Math.max(0, -y) * 0.04), M.cloth);
+    garment.material = M.cloth.clone(); garment.material.side = THREE.DoubleSide;
+    garment.position.y = -0.2; chest.add(garment);
+    if (outfit === 'lab-coat') {
+      for (const side of [-1, 1]) {
+        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.38, 0.018), M.eyeWhite);
+        lapel.position.set(side * 0.055, 0.12, 0.135); lapel.rotation.z = side * -0.18; chest.add(lapel);
+      }
+      for (let i = 0; i < 3; i++) {
+        const button = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), M.steelDark);
+        button.position.set(0.018, 0.05 + i * 0.12, 0.15); chest.add(button);
+      }
+    } else if (outfit === 'suit') {
+      const tie = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.22, 4), M.copper);
+      tie.position.set(0, 0.12, 0.145); chest.add(tie);
+    }
   }
   shadowAll(root);
 
