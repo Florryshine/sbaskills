@@ -235,6 +235,7 @@ async function processJob(job) {
       '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'copy',
       '-t', String(measuredAudioDuration), '-movflags', '+faststart', finalPath,
     ], projectDir, 180000);
+    await updateOwnedJob(job, { stage: 'verifying_output', progress: 90, stage_message: 'Checking MP4 codecs, dimensions, frame rate, duration and A/V synchronization.' });
     const verified = assertMp4(finalPath, job.request, measuredAudioDuration);
     await updateOwnedJob(job, { stage: 'uploading_video', progress: 93, duration_seconds: verified.duration, stage_message: 'Uploading the verified MP4 through SBA video storage.' });
     await assertLease(job);
