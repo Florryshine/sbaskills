@@ -173,11 +173,11 @@ export function buildGeneratedZachScenes(plan, width, height) {
           }
           for (const [id, entry] of propRoots) {
             entry.object.position.set(...entry.base);
-            const interaction = actions.find(action => action.targetId === id && globalTime >= action.start && globalTime <= action.end);
+            const interaction = actions.filter(action => action.targetId === id && globalTime >= action.start).at(-1);
             if (interaction) {
-              const progress = (globalTime - interaction.start) / (interaction.end - interaction.start);
-              if (interaction.type === 'lift') entry.object.position.y += Math.sin(progress * Math.PI) * 0.75;
-              if (interaction.type === 'throw') { entry.object.position.x += progress * 3.2; entry.object.position.y += Math.sin(progress * Math.PI) * 0.8; }
+              const progress = Math.max(0, Math.min(1, (globalTime - interaction.start) / (interaction.end - interaction.start)));
+              if (interaction.type === 'lift' && globalTime <= interaction.end) entry.object.position.y += Math.sin(progress * Math.PI) * 0.75;
+              if (interaction.type === 'throw') { entry.object.position.x += progress * 3.2; entry.object.position.y += globalTime <= interaction.end ? Math.sin(progress * Math.PI) * 0.8 : 0; }
               if (interaction.type === 'push') entry.object.position.x += progress * 1.1;
               if (interaction.type === 'pull') entry.object.position.x -= progress * 0.8;
             }
