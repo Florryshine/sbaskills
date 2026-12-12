@@ -12,7 +12,8 @@ export async function PATCH(request, { params }) {
   if (response) return response;
   const id = params?.id;
   if (!id) return NextResponse.json({ error: 'Job ID is required.' }, { status: 400 });
-  const body = await request.json().catch(() => ({}));
+  const parsedBody = await request.json().catch(() => ({}));
+  const body = parsedBody && typeof parsedBody === 'object' && !Array.isArray(parsedBody) ? parsedBody : {};
   const action = body.action;
   const supabase = createAdminClient();
   if (action === 'approve') {
