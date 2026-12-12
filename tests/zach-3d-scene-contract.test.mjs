@@ -118,3 +118,13 @@ test('accepts each supported content input mode', () => {
   }
   assert.throws(() => validateZachGenerationRequest({ topic: 'A source text', inputMode: 'raw-code' }), /input mode/i);
 });
+
+test('validates per-character voice IDs and scene speaker references', () => {
+  const plan = validPlan();
+  plan.characters[0].voiceId = 'host_a';
+  plan.scenes[0].speakerId = 'alex';
+  assert.equal(validateZachScenePlan(plan).scenes[0].speakerId, 'alex');
+  const invalid = validPlan();
+  invalid.characters[0].voiceId = 'celebrity-voice-api';
+  assert.throws(() => validateZachScenePlan(invalid), /voiceId/i);
+});
