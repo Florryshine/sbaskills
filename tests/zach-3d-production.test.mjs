@@ -65,3 +65,7 @@ test('original armour demo remains the default renderer and is not removed', () 
   assert.match(shots, /Could ancient armor stop a bullet|shot1/);
   assert.match(skill, /Could ancient armour stop a bullet/);
 });
+
+test('shared LLM fallback remains directly importable by the Node worker', () => {
+  assert.match(read('lib/llmFallbackChain.js'), /from ['"]\.\/aiModels\.js['"]/);
+});
