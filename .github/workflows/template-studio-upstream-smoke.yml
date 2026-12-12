@@ -6,10 +6,11 @@ on:
     paths:
       - 'vendor/claude-animation-skills/**'
       - 'lib/template-studio/**'
+      - 'package.json'
       - 'scripts/smoke-template-studio-upstream.mjs'
       - '.github/workflows/template-studio-upstream-smoke.yml'
   pull_request:
-    branches: [restore-template-animation-skills]
+    branches: [master]
     paths:
       - 'vendor/claude-animation-skills/**'
       - 'lib/template-studio/**'
