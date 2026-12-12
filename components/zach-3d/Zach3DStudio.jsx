@@ -207,6 +207,10 @@ export default function Zach3DStudio() {
           <button disabled={busy} onClick={() => jobAction('cancel')} className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 disabled:opacity-50">Cancel job</button>
         </div>
       </div>}
+      {Array.isArray(selected.asset_substitutions) && selected.asset_substitutions.length > 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <p className="text-sm font-black text-amber-900">Procedural asset substitutions</p>
+        <ul className="mt-2 space-y-1 text-xs text-amber-900">{selected.asset_substitutions.map((item, index) => <li key={index}>{item.sceneId}: {item.requestedAsset} → {item.resolvedAsset} ({item.type})</li>)}</ul>
+      </div>}
       {selected.status === 'completed' && selected.video_url && <div className="space-y-3">
         <video controls playsInline preload="metadata" src={selected.video_url} className="mx-auto max-h-[720px] w-full max-w-3xl rounded-2xl bg-black" />
         <div className="flex flex-wrap items-center gap-3"><a href={selected.video_url} target="_blank" rel="noreferrer" className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-black text-white">Open / download MP4</a><span className="text-xs text-slate-500">{selected.duration_seconds ? Number(selected.duration_seconds).toFixed(1) + ' seconds' : ''} · {selected.storage_provider || 'stored video'}</span></div>
