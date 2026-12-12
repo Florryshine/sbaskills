@@ -45,3 +45,9 @@ The workflow installs FFmpeg, the original vendored Playwright/Three.js kit and 
 - The original Zach renderer remains the visual engine; the Remotion preview is not used for production output.
 - The renderer uses a data-only scene plan and a fixed action/asset vocabulary; generated JavaScript is never evaluated.
 - Other SBA animation engines and their routes are outside this implementation.
+
+## Full acceptance run
+
+After the migration is applied and the repository Actions secrets above are configured, manually dispatch `.github/workflows/zach-3d-acceptance.yml`. It submits the exact topic **“What would happen if a human suddenly became ten times stronger?”**, runs the real LLM script/scene preparation, validates the two-character/multi-scene plan, approves it as an automated test harness, invokes the same production worker for TTS/voice assignment/music/SFX/Three.js rendering/storage, downloads the uploaded MP4, verifies codecs/dimensions/FPS/duration/A/V sync, and extracts frames from three different timestamps.
+
+The workflow uploads the final MP4, frame images and a verification manifest as a 14-day GitHub Actions artifact. This is the required proof run; do not treat the fixture smoke test or unit tests as a substitute for it.
