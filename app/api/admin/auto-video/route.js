@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/require-admin-api';
 
-const ENGINES = new Set(['story', 'stick']);
+const ENGINES = new Set(['story', 'stick', 'zach', 'motion']);
 const ORIENTATIONS = new Set(['9:16', '16:9', '1:1']);
 
 export async function POST(request) {
