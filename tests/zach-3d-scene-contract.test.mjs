@@ -99,3 +99,9 @@ test('accepts registered procedural sound and visual effects and rejects unsafe 
   invalid.scenes[0].soundEffects.push({ type: 'download-file', at: 4 });
   assert.throws(() => validateZachScenePlan(invalid), /unsupported sound effect/i);
 });
+
+test('rejects unsupported camera commands instead of silently executing them', () => {
+  const plan = validPlan();
+  plan.scenes[0].camera.movement = 'run-arbitrary-code';
+  assert.throws(() => validateZachScenePlan(plan), /camera movement/i);
+});
