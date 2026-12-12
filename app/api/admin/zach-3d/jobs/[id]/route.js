@@ -25,7 +25,7 @@ export async function PATCH(request, { params }) {
       script = validateZachScript(body.script, existing.request.durationSeconds, existing.request.speechRateWpm);
       scenePlan = validateZachScenePlan(body.scenePlan);
       if (script.title !== scenePlan.title) throw new Error('Script and scene plan titles must match.');
-      if (scenePlan.aspectRatio !== existing.request.aspectRatio || scenePlan.fps !== existing.request.fps) throw new Error('Scene plan output settings do not match the original request.');
+      if (scenePlan.aspectRatio !== existing.request.aspectRatio || scenePlan.fps !== existing.request.fps || scenePlan.resolution !== existing.request.resolution || scenePlan.visualStyle !== existing.request.visualStyle) throw new Error('Scene plan output settings do not match the original request.');
       if (scenePlan.durationSeconds > existing.request.durationSeconds * 1.2) throw new Error('Scene plan exceeds the requested maximum runtime.');
       const normalize = value => String(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
       const sceneNarration = scenePlan.scenes.map(scene => scene.narration).join(' ');
