@@ -76,7 +76,12 @@ try {
   assert.equal(audio.codec_name, 'aac');
   assert.equal(video.width, 720);
   assert.equal(video.height, 1280);
+  const [fpsNum, fpsDen] = String(video.r_frame_rate).split('/').map(Number);
+  assert.ok(Math.abs(fpsNum / fpsDen - 24) < 0.1);
+  assert.ok(Math.abs(Number(video.start_time || 0) - Number(audio.start_time || 0)) < 0.15);
+  assert.ok(Math.abs(Number(video.duration || result.format.duration) - Number(audio.duration || result.format.duration)) < 0.6);
   assert.ok(Math.abs(Number(result.format.duration) - 6) < 0.6);
+  assert.ok(Number(result.format.size) > 2048);
   const stills = await readdir(path.join(project, 'smoke-stills'));
   assert.equal(stills.length, 3);
   for (const file of stills) assert.ok((await stat(path.join(project, 'smoke-stills', file))).size > 1024);
