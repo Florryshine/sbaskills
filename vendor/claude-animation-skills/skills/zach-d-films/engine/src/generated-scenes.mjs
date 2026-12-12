@@ -74,13 +74,13 @@ function buildProp(key) {
   return g;
 }
 
-function buildEnvironment(scene, key) {
+function buildEnvironment(scene, key, visualStyle = 'cinematic') {
   const name = String(key || '').toLowerCase();
   const outdoor = /(street|city|outdoor|park|field)/.test(name);
   const space = /(space|orbit|moon|planet)/.test(name);
   const underwater = /(underwater|ocean|sea)/.test(name);
   scene.background = new THREE.Color(space ? 0x071426 : underwater ? 0x07516c : outdoor ? 0x8db9df : 0x9aa8b8);
-  scene.fog = new THREE.Fog(scene.background, 14, 42);
+  scene.fog = new THREE.Fog(scene.background, visualStyle === 'dramatic' ? 11 : 14, visualStyle === 'dramatic' ? 34 : 42);
   const floorMat = mat(outdoor ? COLORS.road : underwater ? 0x164f64 : 0x9da9b3, 0.88);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.04; floor.receiveShadow = true; scene.add(floor);
@@ -103,10 +103,10 @@ function buildEnvironment(scene, key) {
       star.position.set(Math.sin(i * 12.989) * 25, 2 + (i % 13) * 1.4, -12 - (i % 9) * 3); scene.add(star);
     }
   }
-  const hemi = new THREE.HemisphereLight(0xdceeff, 0x49525d, 1.7); scene.add(hemi);
-  const keyLight = new THREE.DirectionalLight(0xffe6c7, 2.7);
+  const hemi = new THREE.HemisphereLight(0xdceeff, 0x49525d, visualStyle === 'bright' ? 2.0 : visualStyle === 'dramatic' ? 1.25 : 1.7); scene.add(hemi);
+  const keyLight = new THREE.DirectionalLight(visualStyle === 'dramatic' ? 0xd7e5ff : 0xffe6c7, visualStyle === 'bright' ? 3.0 : 2.7);
   keyLight.position.set(-5, 9, 6); keyLight.castShadow = true; keyLight.shadow.mapSize.set(1024, 1024); scene.add(keyLight);
-  const rim = new THREE.DirectionalLight(0x72c7ff, 1.1); rim.position.set(5, 5, -7); scene.add(rim);
+  const rim = new THREE.DirectionalLight(0x72c7ff, visualStyle === 'dramatic' ? 1.55 : 1.1); rim.position.set(5, 5, -7); scene.add(rim);
 }
 
 function sceneCamera(definition, width, height) {
@@ -125,7 +125,7 @@ export function buildGeneratedZachScenes(plan, width, height) {
   const fades = [];
   const shots = plan.scenes.map((definition, sceneIndex) => {
     const scene = new THREE.Scene();
-    buildEnvironment(scene, assetsById.get(definition.environment)?.asset || definition.environment);
+    buildEnvironment(scene, assetsById.get(definition.environment)?.asset || definition.environment, plan.visualStyle);
     const characterRoots = new Map();
     const defaultX = definition.characters.length > 1 ? -0.9 : 0;
     definition.characters.forEach((id, index) => {
