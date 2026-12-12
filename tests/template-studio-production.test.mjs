@@ -8,7 +8,7 @@ test('all eight original templates have a strict, renderer-specific production i
   for (const template of TEMPLATE_CATALOG) {
     assert.ok(Object.hasOwn(UPSTREAM_TEMPLATE_SPEC_DEFAULTS, template.id), template.id);
   }
-  for (const id of ['kurzgesagt', 'dan-koe', 'breakdown', 'low-poly', 'minecraft', 'minimalistic-graphics']) {
+  for (const id of ['kurzgesagt', 'dan-koe', 'low-poly', 'minecraft', 'minimalistic-graphics']) {
     assert.ok(validateUpstreamTemplateSpec(id, {}));
   }
 });
@@ -30,7 +30,9 @@ test('Map Route refuses incomplete route facts', () => {
   );
 });
 
-test('Breakdown requires six supplied factual layer labels', () => {
+test('Breakdown requires six supplied factual layer labels and never invents them', () => {
+  assert.deepEqual(UPSTREAM_TEMPLATE_SPEC_DEFAULTS.breakdown.labels, []);
+  assert.throws(() => validateUpstreamTemplateSpec('breakdown', {}), /six/);
   assert.throws(() => validateUpstreamTemplateSpec('breakdown', { title: 'Cell' }), /six/);
   const labels = [['Membrane'], ['Wall'], ['Cytoplasm'], ['Nucleus'], ['Vacuole'], ['Chloroplast']];
   assert.equal(validateUpstreamTemplateSpec('breakdown', { title: 'Plant cell', labels }).labels.length, 6);
