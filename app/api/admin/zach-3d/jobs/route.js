@@ -29,6 +29,7 @@ export async function POST(request) {
   if (response) return response;
   let body;
   try { body = await request.json(); } catch { return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 }); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'A JSON object is required.' }, { status: 400 });
   let generation;
   try {
     generation = validateZachGenerationRequest({
