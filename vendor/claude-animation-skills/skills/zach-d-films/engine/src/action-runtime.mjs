@@ -20,6 +20,7 @@ export function evaluateZachCharacterState(actions, characterId, timestamp) {
   }
 
   const pose = {};
+  const put = (joint, value) => { pose[joint] = value; };
   const position = vec();
   let rotationY = 0;
   let mouth = 0;
@@ -45,8 +46,6 @@ export function evaluateZachCharacterState(actions, characterId, timestamp) {
     else if (action.type === 'pull') position[0] -= 0.25;
     else if (action.type === 'turn') rotationY = Math.PI / 2;
   }
-  const put = (joint, value) => { pose[joint] = value; };
-
   for (const action of active) {
     const p = progress(action);
     const phase = (timestamp - action.start) * (action.type === 'run' ? 12 : 7);
