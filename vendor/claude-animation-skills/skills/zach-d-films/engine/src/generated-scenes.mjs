@@ -28,6 +28,8 @@ function resolvePropAsset(key) {
     /(car|sedan|vehicle)/, /(steel-bar|metal-bar|barbell)/, /(dumbbell)/,
     /(table|desk)/, /(chair)/, /(box|crate|package)/, /(ball|sphere)/,
     /(boulder|rock)/, /(tree)/, /(phone|smartphone)/, /(laptop|computer)/, /(door)/,
+    /(airplane|aircraft|jet|plane)/, /(rocket|missile)/, /(microscope)/, /(test.?tube|beaker|flask|bottle)/,
+    /(thermometer)/, /(stethoscope)/, /(book|notebook)/, /(bed)/, /(globe)/, /(sign|road.?sign)/,
   ];
   if (known.some(pattern => pattern.test(name))) return { requested, resolved: requested, substituted: false };
   const aliases = [
@@ -99,6 +101,55 @@ function buildProp(key) {
   } else if (/(door)/.test(name)) {
     g.add(box(0.9, 2.0, 0.12, wood, [0, 1, 0]));
     addCylinder(g, 0.035, 0.035, 0.04, steel, [0.32, 1, 0.08], [Math.PI / 2, 0, 0]);
+  } else if (/(airplane|aircraft|jet|plane)/.test(name)) {
+    addCylinder(g, 0.18, 0.18, 2.5, mat(0xe4e9ef, 0.38, 0.35), [0, 0.75, 0], [0, 0, Math.PI / 2]);
+    g.add(box(0.14, 0.08, 1.9, mat(0xb7c6d6, 0.4, 0.35), [0, 0.72, 0]));
+    g.add(box(0.1, 0.06, 0.72, mat(0xb7c6d6), [-0.95, 0.83, 0]));
+    g.add(box(0.08, 0.34, 0.38, mat(0xd04a43), [-1.05, 0.92, 0]));
+    g.add(box(0.3, 0.12, 0.25, glass, [0.72, 0.82, 0]));
+  } else if (/(rocket|missile)/.test(name)) {
+    addCylinder(g, 0.23, 0.23, 1.35, mat(0xe5e9ef, 0.4, 0.25), [0, 0.8, 0]);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.55, 32), mat(0xd94e42));
+    nose.position.y = 1.75; g.add(nose);
+    for (const side of [-1, 1]) g.add(box(0.08, 0.35, 0.34, mat(0xd94e42), [side * 0.2, 0.25, 0]));
+  } else if (/(microscope)/.test(name)) {
+    g.add(box(0.72, 0.1, 0.46, steel, [0, 0.08, 0]));
+    addCylinder(g, 0.045, 0.06, 0.78, steel, [-0.2, 0.48, 0], [0, 0, -0.25]);
+    addCylinder(g, 0.07, 0.07, 0.42, dark, [0.02, 0.9, 0], [0, 0, 0.18]);
+    addCylinder(g, 0.055, 0.055, 0.16, glass, [0.02, 1.17, 0], [0, 0, 0.18]);
+    g.add(box(0.46, 0.055, 0.38, steel, [0.12, 0.35, 0]));
+  } else if (/(test.?tube|beaker|flask|bottle)/.test(name)) {
+    const height = /test.?tube/.test(name) ? 0.72 : /beaker/.test(name) ? 0.62 : 0.78;
+    addCylinder(g, /test.?tube/.test(name) ? 0.065 : 0.16, /test.?tube/.test(name) ? 0.065 : 0.19, height, glass, [0, height / 2 + 0.04, 0]);
+    addCylinder(g, 0.055, 0.055, 0.14, glass, [0, height + 0.13, 0]);
+    if (/flask/.test(name)) g.add(new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 18), glass)).position.set(0, 0.3, 0);
+    if (/bottle/.test(name)) addCylinder(g, 0.08, 0.08, 0.06, mat(0x286da8), [0, height + 0.22, 0]);
+    if (/beaker/.test(name)) g.add(box(0.25, 0.025, 0.02, mat(0x54a6c4, 0.25), [0, 0.25, 0.15]));
+  } else if (/(thermometer)/.test(name)) {
+    addCylinder(g, 0.035, 0.035, 0.82, glass, [0, 0.45, 0]);
+    addCylinder(g, 0.06, 0.06, 0.12, mat(0xd84b43), [0, 0.03, 0]);
+    addCylinder(g, 0.012, 0.012, 0.55, mat(0xd84b43), [0, 0.45, 0.035]);
+  } else if (/(stethoscope)/.test(name)) {
+    addCylinder(g, 0.025, 0.025, 0.62, mat(0x2d667b), [-0.16, 0.58, 0], [0, 0, -0.3]);
+    addCylinder(g, 0.025, 0.025, 0.62, mat(0x2d667b), [0.16, 0.58, 0], [0, 0, 0.3]);
+    addCylinder(g, 0.06, 0.06, 0.08, steel, [0, 0.2, 0]);
+  } else if (/(book|notebook)/.test(name)) {
+    g.add(box(0.62, 0.09, 0.82, mat(0x275b92), [0, 0.08, 0]));
+    g.add(box(0.56, 0.07, 0.78, mat(0xf3eee0), [0, 0.13, 0]));
+    g.add(box(0.05, 0.1, 0.84, mat(0xc4b7a1), [-0.28, 0.1, 0]));
+  } else if (/(bed)/.test(name)) {
+    g.add(box(1.4, 0.25, 2.1, wood, [0, 0.38, 0]));
+    g.add(box(1.34, 0.22, 1.9, mat(0xe9edf2), [0, 0.58, 0]));
+    g.add(box(1.34, 0.22, 0.45, mat(0x7ca7c4), [0, 0.75, -0.65]));
+    g.add(box(1.4, 0.95, 0.12, wood, [0, 0.82, -1.02]));
+  } else if (/(globe)/.test(name)) {
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 24), mat(0x3684a8, 0.48));
+    globe.position.y = 0.82; g.add(globe);
+    addCylinder(g, 0.025, 0.025, 0.85, steel, [0, 0.43, 0]);
+    addCylinder(g, 0.28, 0.28, 0.08, wood, [0, 0.06, 0]);
+  } else if (/(sign|road.?sign)/.test(name)) {
+    addCylinder(g, 0.035, 0.035, 1.8, steel, [0, 0.9, 0]);
+    g.add(box(0.92, 0.62, 0.08, mat(0x2873a6), [0, 1.35, 0]));
   } else {
     // Unknown keys resolve to a neutral, explicitly named crate-like teaching prop.
     g.add(box(0.7, 0.7, 0.7, mat(0x8b99a8), [0, 0.38, 0]));
