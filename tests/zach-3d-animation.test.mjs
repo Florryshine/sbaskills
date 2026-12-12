@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluateZachCharacterState } from '../lib/zach-3d/animation.mjs';
+
+const actions = [
+  { characterId: 'alex', type: 'walk', start: 0, end: 4 },
+  { characterId: 'alex', type: 'point', start: 2, end: 4 },
+  { characterId: 'alex', type: 'talk', start: 1, end: 3 },
+];
+
+test('character state is deterministic at arbitrary timestamps', () => {
+  const first = evaluateZachCharacterState(actions, 'alex', 2.5);
+  evaluateZachCharacterState(actions, 'alex', 0.2);
+  const second = evaluateZachCharacterState(actions, 'alex', 2.5);
+  assert.deepEqual(first, second);
+});
+
+test('walking produces a repeatable root path and alternating leg pose', () => {
+  const state = evaluateZachCharacterState(actions, 'alex', 1);
+  assert.ok(state.position[0] > 0);
+  assert.notDeepEqual(state.pose.lHip, [0, 0, 0]);
+  assert.notDeepEqual(state.pose.rHip, [0, 0, 0]);
+});
+
+test('only the character assigned to a speaking action gets mouth movement', () => {
+  assert.ok(evaluateZachCharacterState(actions, 'alex', 2).mouth > 0);
+  assert.equal(evaluateZachCharacterState(actions, 'maya', 2).mouth, 0);
+});
+
+test('gesture actions produce stable upper-body poses', () => {
+  const state = evaluateZachCharacterState(actions, 'alex', 3);
+  assert.notDeepEqual(state.pose.rSh, [0, 0, 0]);
+  assert.ok(state.expression);
+});
+
+test('out-of-range and unknown actions fail closed', () => {
+  assert.throws(() => evaluateZachCharacterState([{ characterId: 'alex', type: 'run-script', start: 0, end: 1 }], 'alex', 0.5), /unsupported action/i);
+  assert.throws(() => evaluateZachCharacterState(actions, 'alex', Number.NaN), /timestamp/i);
+});
