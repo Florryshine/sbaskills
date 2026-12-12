@@ -1,7 +1,7 @@
 const SUPPORTED = new Set([
   'idle', 'walk', 'run', 'turn', 'look', 'point', 'wave', 'sit', 'stand',
   'fall', 'jump', 'react', 'hold', 'pickup', 'throw', 'push', 'pull',
-  'defend', 'talk', 'gesture', 'lift',
+  'defend', 'block', 'punch', 'kick', 'fight', 'talk', 'gesture', 'lift',
 ]);
 const clamp = (n, min = 0, max = 1) => Math.min(max, Math.max(min, n));
 const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
@@ -78,7 +78,15 @@ export function evaluateZachCharacterState(actions, characterId, timestamp) {
       case 'pull':
         put('lSh', vec(-0.6, 0, 0.5)); put('rSh', vec(-0.6, 0, -0.5)); put('lEl', vec(-1)); put('rEl', vec(-1)); position[0] -= p * 0.25; break;
       case 'defend':
+      case 'block':
         put('lSh', vec(-1.4, 0, 0.6)); put('rSh', vec(-1.4, 0, -0.6)); expression = 'afraid'; break;
+      case 'punch':
+        put('rSh', vec(-1.65, 0, -0.12)); put('rEl', vec(-0.1)); put('spine', vec(0, -0.12, 0)); position[0] += p * 0.12; expression = 'strained'; break;
+      case 'kick':
+        put('rHip', vec(-0.9, 0, -0.18)); put('rKn', vec(0.25)); put('lSh', vec(-0.8, 0, 0.3)); put('rSh', vec(-0.8, 0, -0.3)); expression = 'strained'; break;
+      case 'fight':
+        put('rSh', vec(-1.2 - Math.max(0, swing) * 0.5, 0, -0.3)); put('lSh', vec(-1.2 - Math.max(0, -swing) * 0.5, 0, 0.3));
+        put('rEl', vec(-0.35)); put('lEl', vec(-0.35)); put('spine', vec(0, Math.sin(phase) * 0.12, 0)); expression = 'strained'; break;
       case 'talk':
         mouth = Math.max(mouth, 0.15 + Math.abs(Math.sin((timestamp - action.start) * 11)) * 0.65); break;
       case 'gesture':
