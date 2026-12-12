@@ -47,7 +47,7 @@ export async function PATCH(request, { params }) {
   }
   if (action === 'retry') {
     const { data, error } = await supabase.from('upstream_template_jobs')
-      .update({ status: 'queued', stage: 'queued', progress: 0, stage_message: 'Queued for retry.', error_details: null, attempt_count: 0, claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null, cancel_requested: false, completed_at: null, updated_at: new Date().toISOString() })
+      .update({ status: 'queued', stage: 'queued', progress: 0, stage_message: 'Queued for retry.', error_message: null, attempt_count: 0, claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null, cancel_requested: false, completed_at: null, updated_at: new Date().toISOString() })
       .eq('id', id).eq('template_id', 'zach-d-films').eq('status', 'failed')
       .select('id,status,stage,progress,stage_message').maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
