@@ -184,7 +184,21 @@ async function processJob(job) {
     await updateOwnedJob(job, { stage: 'rendering_scenes', progress: 40, current_scene: 0, stage_message: 'Rendering the generated scenes in the original Three.js engine.' });
     await assertLease(job);
     const fps = String(job.request.fps || 30);
-    await run(process.execPath, ['render.mjs', 'video', 'silent.mp4', fps], projectDir, renderTimeoutMs);
+    const progressFile = path.join(projectDir, '.render-progress.json');
+    let lastProgressScene = 0;
+    const progressTimer = setInterval(async () => {
+      try {
+        const progress = JSON.parse(await readFile(progressFile, 'utf8'));
+        if (progress.currentScene !== lastProgressScene) {
+          lastProgressScene = progress.currentScene;
+          const percent = 40 + Math.round(35 * progress.currentScene / Math.max(1, progress.totalScenes));
+          await updateOwnedJob(job, { current_scene: progress.currentScene, total_scenes: progress.totalScenes, progress: Math.min(78, percent), stage_message: 'Rendering scene ' + progress.currentScene + ' of ' + progress.totalScenes + ' in the original Zach engine.' });
+        }
+      } catch { /* progress file is created after the first scene starts */ }
+    }, 4000);
+    progressTimer.unref?.();
+    try { await run(process.execPath, ['render.mjs', 'video', 'silent.mp4', fps], projectDir, renderTimeoutMs); }
+    finally { clearInterval(progressTimer); }
     await updateOwnedJob(job, { stage: 'combining_audio', progress: 82, stage_message: 'Mixing narration, generated music and timed sound effects.' });
     await assertLease(job);
 
