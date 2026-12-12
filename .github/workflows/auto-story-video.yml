@@ -1,0 +1,35 @@
+name: Auto Story Video
+on:
+  workflow_dispatch:
+    inputs:
+      topic: { description: Topic, required: true }
+      duration: { description: Seconds, default: '60' }
+      audience: { description: Audience, default: secondary school students }
+      style: { description: Style, default: you decide }
+      orientation: { description: Format, type: choice, options: ['9:16', '16:9', '1:1'] }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node scripts/auto-story.mjs
+        env:
+          TOPIC: ${{ inputs.topic }}
+          DURATION: ${{ inputs.duration }}
+          AUDIENCE: ${{ inputs.audience }}
+          STYLE: ${{ inputs.style }}
+          ORIENTATION: ${{ inputs.orientation }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          VIDEO_STORAGE_PROVIDER: r2
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+      - uses: actions/upload-artifact@v4
+        with: { name: story-video, path: out/ }
