@@ -139,8 +139,11 @@ export function buildGeneratedZachScenes(plan, width, height) {
       });
       const baseX = defaultX + index * (definition.characters.length > 1 ? 1.8 : 0);
       human.root.position.set(baseX, 0, 0);
-      const scale = appearance.heightScale || 1;
-      human.root.scale.setScalar(scale);
+      const ageScale = { child: 0.78, teen: 0.9, adult: 1, 'older-adult': 0.97 }[appearance.ageGroup] || 1;
+      const scale = appearance.heightScale || ageScale;
+      const bodyWidth = { slender: 0.88, average: 1, athletic: 1.08, stocky: 1.18 }[appearance.bodyType] || 1;
+      const genderWidth = appearance.gender === 'female' ? 0.96 : appearance.gender === 'male' ? 1.03 : 1;
+      human.root.scale.set(scale * bodyWidth * genderWidth, scale, scale * bodyWidth);
       scene.add(human.root);
       characterRoots.set(id, { human, base: [baseX, 0, 0] });
     });
