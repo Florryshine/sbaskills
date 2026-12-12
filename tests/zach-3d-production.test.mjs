@@ -15,6 +15,7 @@ test('Zach generation is wired to the original procedural Three.js renderer, not
   assert.match(main, /DEMO_SHOTS/);
   assert.match(generated, /makeHuman/);
   assert.match(generated, /evaluateZachCharacterState/);
+  assert.match(generated, /ikArm/);
   assert.match(human, /setExpression/);
   assert.match(human, /hairStyle/);
   assert.doesNotMatch(generated, /@remotion|from ['"]remotion/);
