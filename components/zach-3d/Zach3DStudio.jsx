@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const DURATIONS = [30, 45, 60, 90, 120, 180, 300, 480];
-const VOICES = [['host_b', 'Nigerian male'], ['host_a', 'Nigerian female']];
+const VOICES = [['host_b', 'Male narrator'], ['host_a', 'Female narrator']];
 const initialForm = {
   topic: '', inputMode: 'topic', durationSeconds: 60, aspectRatio: '9:16', resolution: '1080p',
   fps: 30, voiceId: 'host_b', visualStyle: 'cinematic', speechRateWpm: 150,
