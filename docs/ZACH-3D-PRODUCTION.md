@@ -19,7 +19,7 @@ Apply `supabase/migrations/20261212010000_zach_3d_jobs.sql` to the SBA Supabase 
 
 ## Worker automation
 
-The `.github/workflows/zach-3d-worker.yml` workflow processes one queued job per run. It supports manual dispatch and a ten-minute recovery schedule. The admin API also dispatches it after creating a job when `GITHUB_DISPATCH_TOKEN` is configured. The scheduled poll remains the recovery path if dispatch is unavailable.
+The `.github/workflows/zach-3d-worker.yml` workflow processes one queued job per run. It supports manual dispatch and a ten-minute recovery schedule. The admin API also dispatches it after creating a job when `GITHUB_DISPATCH_TOKEN` is configured in the Vercel/server environment. Give that token Actions: write permission on `Florryshine/sbaskills`; set `GITHUB_REPO` only if the repository name differs, and `GITHUB_BRANCH` if the production default branch is not `master`. The scheduled poll remains the recovery path if dispatch is unavailable.
 
 Configure the repository Actions secrets:
 
