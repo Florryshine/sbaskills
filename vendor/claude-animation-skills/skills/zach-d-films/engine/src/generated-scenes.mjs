@@ -3,6 +3,7 @@ import { makeHuman } from './human.js';
 import { materials } from './materials.js';
 import { sparks, glowSprite, rippleOverlay } from './props.js';
 import { evaluateZachCharacterState } from './action-runtime.mjs';
+import { ikArm } from './anim.js';
 
 const COLORS = {
   floor: 0x9ba9b8, wall: 0xd9e0e8, road: 0x303943, line: 0xf3d35c,
@@ -309,6 +310,24 @@ export function buildGeneratedZachScenes(plan, width, height) {
               }
               if (interaction.type === 'push') entry.object.position.x += progress * 1.1;
               if (interaction.type === 'pull') entry.object.position.x -= progress * 0.8;
+            }
+          }
+          for (const [id, entry] of characterRoots) {
+            const interaction = actions.filter(action => action.characterId === id && action.targetId && globalTime >= action.start && globalTime <= action.end && ['point', 'pickup', 'hold', 'lift', 'push', 'pull', 'throw'].includes(action.type)).sort((a, b) => a.start - b.start).at(-1);
+            if (!interaction) continue;
+            const targetProp = propRoots.get(interaction.targetId);
+            const targetCharacter = characterRoots.get(interaction.targetId);
+            let target = null;
+            if (targetProp) target = targetProp.object.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.65, 0));
+            else if (targetCharacter) target = targetCharacter.human.root.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1.15, 0));
+            if (!target) continue;
+            const rootPosition = entry.human.root.getWorldPosition(new THREE.Vector3());
+            const hint = new THREE.Vector3(0, 0, 1);
+            if (interaction.type === 'point' || interaction.type === 'throw') {
+              ikArm(entry.human, 'r', target, rootPosition.clone().add(new THREE.Vector3(0.2, 0.2, 1)), hint);
+            } else {
+              ikArm(entry.human, 'l', target, rootPosition.clone().add(new THREE.Vector3(-0.55, 0.1, 1)), hint);
+              ikArm(entry.human, 'r', target, rootPosition.clone().add(new THREE.Vector3(0.55, 0.1, 1)), hint);
             }
           }
           for (const effect of effectObjects) {
