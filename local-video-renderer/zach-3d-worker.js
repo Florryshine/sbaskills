@@ -105,17 +105,31 @@ async function processJob(job) {
 
   try {
     if (lostLease) throw new Error('Worker lease was lost.');
-    await updateOwnedJob(job, { stage: 'generating_script', progress: 3, stage_message: 'Generating a fact-aware explainer script.' });
-    const generated = await generateZachPackage({
-      request: job.request,
-      onStage: async stage => {
-        const stageData = stage === 'planning_scenes'
-          ? { stage, progress: 14, stage_message: 'Planning characters, props, environments, actions and camera shots.' }
-          : { stage, progress: 5, stage_message: 'Generating the narration script.' };
-        await updateOwnedJob(job, stageData);
-      },
-    });
-    await updateOwnedJob(job, { script: generated.script, scene_plan: generated.scenePlan, total_scenes: generated.scenePlan.scenes.length, stage: 'generating_audio', progress: 24, stage_message: 'Generating narration with the selected SBA voice.' });
+    let generated;
+    if (job.approved_at && job.script && job.scene_plan) {
+      generated = { request: job.request, script: job.script, scenePlan: validateZachScenePlan(job.scene_plan) };
+    } else {
+      await updateOwnedJob(job, { stage: 'generating_script', progress: 3, stage_message: 'Generating a fact-aware explainer script.' });
+      generated = await generateZachPackage({
+        request: job.request,
+        onStage: async stage => {
+          const stageData = stage === 'planning_scenes'
+            ? { stage, progress: 14, stage_message: 'Planning characters, props, environments, actions and camera shots.' }
+            : { stage, progress: 5, stage_message: 'Generating the narration script.' };
+          await updateOwnedJob(job, stageData);
+        },
+      });
+      await updateOwnedJob(job, {
+        script: generated.script, scene_plan: generated.scenePlan,
+        total_scenes: generated.scenePlan.scenes.length,
+        status: 'awaiting_review', stage: 'awaiting_review', progress: 20,
+        stage_message: 'Script and scene plan are ready. Review and approve before rendering.',
+        claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null,
+      });
+      console.log('[zach-3d-worker] awaiting admin review ' + job.id);
+      return;
+    }
+    await updateOwnedJob(job, { total_scenes: generated.scenePlan.scenes.length, stage: 'generating_audio', progress: 24, stage_message: 'Generating narration with the selected SBA voice.' });
     await assertLease(job);
 
     const speaker = /female|bright/i.test(job.request.voiceId || '') ? 'host_a' : 'host_b';
