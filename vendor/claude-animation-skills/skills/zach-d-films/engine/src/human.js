@@ -90,7 +90,7 @@ function buildHead(M, { helmet = false, hood = false } = {}) {
       const d = sph(0.005, M.mouth, [-0.04 + i * 0.013, 0.06, 0.135]); head.add(d);
     }
     shadowAll(head);
-    return { head, jaw, setMouth() {} };
+    return { head, jaw, setMouth() {}, setExpression() {} };
   }
   const skull = sph(0.1, M.skin, [0, 0.095, 0], [0.88, 1.1, 1.0], 48); head.add(skull);
   const cheeks = sph(0.08, M.skin, [0, 0.06, 0.022], [1.05, 0.85, 1.0], 40); head.add(cheeks);
@@ -150,7 +150,25 @@ function buildHead(M, { helmet = false, hood = false } = {}) {
     parts['brow1'].rotation.z = Math.PI / 2 + 0.18 + v * 0.25;
     for (const s of [-1, 1]) parts['lid' + s].rotation.x = 0.25 + v * 0.9;
   }
-  return { head, jaw, setMouth };
+  function setExpression(name = 'neutral') {
+    const settings = {
+      neutral: [0.134, Math.PI / 2, Math.PI / 2, 0.25],
+      happy: [0.145, Math.PI / 2 - 0.12, Math.PI / 2 + 0.12, 0.08],
+      surprised: [0.16, Math.PI / 2 - 0.28, Math.PI / 2 + 0.28, -0.08],
+      afraid: [0.155, Math.PI / 2 - 0.34, Math.PI / 2 + 0.34, -0.04],
+      focused: [0.126, Math.PI / 2 + 0.24, Math.PI / 2 - 0.24, 0.38],
+      strained: [0.12, Math.PI / 2 + 0.3, Math.PI / 2 - 0.3, 0.5],
+      confident: [0.145, Math.PI / 2 - 0.18, Math.PI / 2 + 0.18, 0.16],
+      sad: [0.12, Math.PI / 2 - 0.3, Math.PI / 2 + 0.3, 0.42],
+      confused: [0.15, Math.PI / 2 - 0.22, Math.PI / 2 + 0.08, 0.22],
+    };
+    const [y, left, right, lid] = settings[name] || settings.neutral;
+    parts['brow-1'].position.y = parts.brow1.position.y = y;
+    parts['brow-1'].rotation.z = left;
+    parts.brow1.rotation.z = right;
+    for (const side of [-1, 1]) parts['lid' + side].rotation.x = lid;
+  }
+  return { head, jaw, setMouth, setExpression };
 }
 
 function fist(M, mat, side) {
@@ -166,7 +184,13 @@ function fist(M, mat, side) {
 // ---------- full character ----------
 // outfit: 'vest' | 'chainmail' | 'plate' | 'knight' | 'archer'
 export function makeHuman(outfit = 'plate', opts = {}) {
-  const M = materials();
+  const base = materials();
+  const M = { ...base, skin: base.skin.clone(), hair: base.hair.clone(), beard: base.beard.clone(), cloth: base.cloth.clone() };
+  const skinTones = { light: 0xf0c6a8, medium: 0xd99b7a, tan: 0xb87955, dark: 0x80513b, deep: 0x573629 };
+  if (skinTones[opts.skinTone]) M.skin.color.setHex(skinTones[opts.skinTone]);
+  if (typeof opts.skinColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.skinColor)) M.skin.color.set(opts.skinColor);
+  if (typeof opts.hairColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.hairColor)) { M.hair.color.set(opts.hairColor); M.beard.color.set(opts.hairColor); }
+  if (typeof opts.outfitColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.outfitColor)) M.cloth.color.set(opts.outfitColor);
   const knight = outfit === 'knight';
   const limbMat = knight ? M.steel : (outfit === 'archer' ? M.clothGrey : M.cloth);
   const legMat = knight ? M.steel : M.cloth;
@@ -306,7 +330,7 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   shadowAll(root);
 
   const human = {
-    root, j, armor, setMouth: H.setMouth,
+    root, j, armor, setMouth: H.setMouth, setExpression: H.setExpression,
     // pose: { joint: [x,y,z] }, all others reset to rest
     setPose(p = {}) {
       for (const k of ['pelvis', 'spine', 'chest', 'neck', 'head', 'lSh', 'lEl', 'lWr', 'rSh', 'rEl', 'rWr', 'lHip', 'lKn', 'lAn', 'rHip', 'rKn', 'rAn']) {
