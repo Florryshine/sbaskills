@@ -32,6 +32,8 @@ test('production worker uses SBA LLM, TTS, original Zach render, FFmpeg, and sha
   const worker = read('local-video-renderer/zach-3d-worker.js');
   assert.match(worker, /generateZachPackage/);
   assert.match(worker, /synthesizeLine/);
+  assert.match(worker, /sceneAudioDurations/);
+  assert.match(worker, /scene\.speakerId/);
   assert.match(worker, /buildZachAudioBed/);
   assert.match(worker, /amix=inputs=/);
   assert.match(worker, /render\.mjs/);
