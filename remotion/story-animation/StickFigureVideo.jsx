@@ -27,25 +27,30 @@ function Shot({scene, project, index}) {
   const zoom = 1 + Math.min(t, 8) * (index % 2 ? 0.012 : 0.004);
   const flip = index % 2 ? -1 : 1;
   const draw = Math.min(t / 0.8, 1);
+  const narration = String(scene.narration || '');
+  const accent = project.theme?.accent || '#f6c945';
+  const visual = PROPS[scene.visual] || PROPS.abstract;
+  const words = narration.split(/\s+/).filter(Boolean);
+  const visibleWords = words.slice(0, Math.ceil(words.length * Math.min(1, t / Math.max(1, scene.duration - .5))));
   return <AbsoluteFill style={{background:'#fbf7ec', fontFamily:'"Comic Sans MS", cursive', color:INK}}>
     <svg viewBox={`0 0 ${width} ${height}`} style={{transform:`scale(${zoom})`}}>
       <path d={`M80 ${height * .72} Q${width / 2} ${height * .7} ${width - 80} ${height * .72}`} stroke={INK} strokeWidth="8" fill="none" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - draw}/>
-      <g transform={`translate(${width / 2 - flip * width * .16} ${height * .72 - 232})`}><Rig action={scene.action} t={t} color={project.theme.accent}/></g>
-      <text x={width / 2 + flip * width * .22} y={height * .48} textAnchor="middle" fontSize={180 * draw}>{PROPS[scene.visual]}</text>
+      <g transform={`translate(${width / 2 - flip * width * .16} ${height * .72 - 232})`}><Rig action={scene.action} t={t} color={accent}/></g>
+      <text x={width / 2 + flip * width * .22} y={height * .48} textAnchor="middle" fontSize={180 * draw}>{visual}</text>
     </svg>
     <div style={{position:'absolute', top:'10%', left:60, right:60, textAlign:'center', fontSize:64, fontWeight:900}}>{scene.caption}</div>
-    <div style={{position:'absolute', bottom:'7%', left:60, right:60, textAlign:'center', fontSize:34}}>{scene.narration.split(' ').slice(0, Math.ceil(scene.narration.split(' ').length * Math.min(1, t / Math.max(1, scene.duration - .5)))).slice(-10).join(' ')}</div>
+    <div style={{position:'absolute', bottom:'7%', left:60, right:60, textAlign:'center', fontSize:34}}>{visibleWords.slice(-10).join(' ')}</div>
   </AbsoluteFill>;
 }
 
 export function StickFigureVideo({project}) {
   const {fps} = useVideoConfig();
   let from = 0;
-  return <AbsoluteFill>{project.scenes.map((scene, index) => {
-    const frames = Math.round(scene.duration * fps), start = from;
+  return <AbsoluteFill>{(project?.scenes || []).map((scene, index) => {
+    const frames = Math.max(1, Math.round((Number(scene.duration) || 4) * fps)), start = from;
     from += frames;
-    return <Sequence key={scene.id} from={start} durationInFrames={frames}>
-      <Shot scene={scene} project={project} index={index}/>
+    return <Sequence key={scene.id || index} from={start} durationInFrames={frames}>
+      <Shot scene={scene} project={project || {}} index={index}/>
       {scene.audio && <Audio src={scene.audio}/>}
     </Sequence>;
   })}</AbsoluteFill>;
