@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeHuman } from './human.js';
 import { materials } from './materials.js';
+import { sparks, glowSprite, rippleOverlay } from './props.js';
 import { evaluateZachCharacterState } from './action-runtime.mjs';
 
 const COLORS = {
@@ -156,6 +157,28 @@ export function buildGeneratedZachScenes(plan, width, height) {
       scene.add(prop);
       propRoots.set(id, { object: prop, base: [...pos] });
     });
+    const effectObjects = [];
+    definition.effects.forEach((effect, effectIndex) => {
+      const target = effect.targetId ? propRoots.get(effect.targetId)?.object : null;
+      const host = target || scene;
+      const position = effect.position || [0, 1.1, 0];
+      if (effect.type === 'sparks') {
+        const burst = sparks(48, { speed: 2.2, spread: 1.15, gravity: -5.5, life: Math.max(0.25, effect.end - effect.start), size: 0.025, seed: Math.round(effect.start * 1000) + effectIndex, dir: new THREE.Vector3(0, 1, 0) });
+        burst.position.set(...position); host.add(burst);
+        effectObjects.push({ type: 'sparks', object: burst, start: effect.start, end: effect.end });
+      } else if (effect.type === 'glow') {
+        const glow = glowSprite(effect.color || 0xff8a40, 0.45);
+        glow.position.set(...position); host.add(glow);
+        effectObjects.push({ type: 'glow', object: glow, start: effect.start, end: effect.end });
+      } else if (effect.type === 'impact-ripple' && target) {
+        let mesh = null;
+        target.traverse(child => { if (!mesh && child.isMesh) mesh = child; });
+        if (mesh) {
+          const ripple = rippleOverlay(mesh);
+          effectObjects.push({ type: 'impact-ripple', object: ripple, start: effect.start, end: effect.end });
+        }
+      }
+    });
     const camera = sceneCamera(definition.camera, width, height);
     const actions = definition.actions;
     for (const caption of definition.captions) captions.push([caption.start, caption.text, caption.end]);
@@ -183,6 +206,23 @@ export function buildGeneratedZachScenes(plan, width, height) {
               if (interaction.type === 'throw') { entry.object.position.x += progress * 3.2; entry.object.position.y += globalTime <= interaction.end ? Math.sin(progress * Math.PI) * 0.8 : 0; }
               if (interaction.type === 'push') entry.object.position.x += progress * 1.1;
               if (interaction.type === 'pull') entry.object.position.x -= progress * 0.8;
+            }
+          }
+          for (const effect of effectObjects) {
+            const elapsed = globalTime - effect.start;
+            const active = elapsed >= 0 && globalTime <= effect.end;
+            if (effect.type === 'sparks') {
+              effect.object.visible = active;
+              effect.object.update(elapsed);
+            } else if (effect.type === 'glow') {
+              effect.object.material.opacity = active ? Math.max(0, 1 - elapsed / Math.max(0.01, effect.end - effect.start)) : 0;
+            } else if (effect.type === 'impact-ripple') {
+              const uniforms = effect.object.material.uniforms;
+              const progress = Math.max(0, Math.min(1, elapsed / Math.max(0.01, effect.end - effect.start)));
+              uniforms.uRadius.value = active ? 0.02 + progress * 0.22 : 0;
+              uniforms.uAmp.value = active ? Math.sin(progress * Math.PI) : 0;
+              uniforms.uTime.value = Math.max(0, elapsed);
+              uniforms.uCenter.value.set(0, 0, 0);
             }
           }
           const p = definition.camera.position, target = definition.camera.lookAt;
