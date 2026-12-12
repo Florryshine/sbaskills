@@ -1,5 +1,7 @@
 name: Zach 3D render worker
 
+# Scheduled workflows only execute from the repository's default branch.
+# Merge this workflow to master before expecting the 10-minute poll to run.
 on:
   workflow_dispatch:
   schedule:
@@ -50,6 +52,22 @@ jobs:
           sudo apt-get install -y ffmpeg python3 unzip
       - name: Install SBA dependencies
         run: npm ci
+      - name: Validate worker secrets without printing them
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$NEXT_PUBLIC_SUPABASE_URL" || { echo "Missing NEXT_PUBLIC_SUPABASE_URL"; exit 1; }
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+          if [[ -z "${GEMINI_API_KEY:-}${GEMINI_API_KEY_1:-}${GEMINI_API_KEY_2:-}${GEMINI_API_KEY_3:-}${GROQ_API_KEY:-}${GROQ_API_KEY_1:-}${OPENROUTER_API_KEY:-}${HUGGINGFACE_API_KEY:-}" ]]; then
+            echo "Configure at least one LLM provider secret (Gemini, Groq, OpenRouter or Hugging Face)."
+            exit 1
+          fi
+          if [[ "${VIDEO_STORAGE_PROVIDER:-supabase}" == "r2" ]]; then
+            test -n "$R2_ACCOUNT_ID" && test -n "$R2_ACCESS_KEY_ID" && test -n "$R2_SECRET_ACCESS_KEY" && test -n "$R2_BUCKET_NAME" && test -n "$R2_PUBLIC_BASE_URL" || {
+              echo "R2 storage is selected but one or more required R2 secrets are missing."
+              exit 1
+            }
+          fi
       - name: Install original Zach Three.js and Playwright runtime
         run: bash vendor/claude-animation-skills/kit/setup.sh
       - name: Process one queued Zach job
