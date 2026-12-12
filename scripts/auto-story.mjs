@@ -66,7 +66,7 @@ Return JSON: {"title","voice":"female"|"male","theme":{"background","accent","te
   if (process.env.R2_BUCKET_NAME) {
     const { uploadFinalVideo } = await import('../lib/storage/videoStorage.js');
     const slug = TOPIC.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60);
-    const result = await uploadFinalVideo({ storagePath: `story-motion/${Date.now()}-${slug}.mp4`, buffer: await readFile(file) });
+    const result = await uploadFinalVideo({ storagePath: `${ENGINE === 'stick' ? 'stick-figure' : 'story-motion'}/${Date.now()}-${slug}.mp4`, buffer: await readFile(file) });
     console.log('Saved:', result.url || result.publicUrl || JSON.stringify(result));
   } else console.log('Storage not configured; video is at', file);
 }
