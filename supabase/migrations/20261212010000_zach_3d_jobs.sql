@@ -21,6 +21,7 @@ alter table public.upstream_template_jobs
   add column if not exists request jsonb,
   add column if not exists script jsonb,
   add column if not exists scene_plan jsonb,
+  add column if not exists asset_substitutions jsonb not null default '[]'::jsonb,
   add column if not exists approved_at timestamptz,
   add column if not exists approved_by uuid references auth.users(id) on delete set null,
   add column if not exists progress integer not null default 0,
