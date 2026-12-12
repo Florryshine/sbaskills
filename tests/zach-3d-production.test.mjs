@@ -61,7 +61,7 @@ test('Zach admin API validates inputs and persists jobs rather than rendering in
 
 test('Zach extends the existing RLS-protected queue with atomic claims and lease recovery', () => {
   const sql = read('supabase/migrations/20261212010000_zach_3d_jobs.sql');
-  assert.match(sql, /alter table public\\.upstream_template_jobs/i);
+  assert.match(sql, /alter table public\.upstream_template_jobs/i);
   assert.match(sql, /claim_upstream_template_job/i);
   assert.match(sql, /template_id <> 'zach-d-films'/i);
   const baseQueue = read('supabase/migrations/20261212000000_upstream_template_render_jobs.sql');
