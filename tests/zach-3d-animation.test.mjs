@@ -51,3 +51,14 @@ test('supports deterministic fighting and defensive character poses', () => {
   assert.notDeepEqual(block.pose.lSh, [0, 0, 0]);
   assert.notDeepEqual(fight.pose.lSh, fight.pose.rSh);
 });
+
+test('keeps completed sit, fall and hold poses until a stand action occurs', () => {
+  const sit = evaluateZachCharacterState([{ characterId: 'alex', type: 'sit', start: 0, end: 1 }], 'alex', 4);
+  const fall = evaluateZachCharacterState([{ characterId: 'alex', type: 'fall', start: 0, end: 1 }], 'alex', 4);
+  const hold = evaluateZachCharacterState([{ characterId: 'alex', type: 'hold', start: 0, end: 1 }], 'alex', 4);
+  const stood = evaluateZachCharacterState([{ characterId: 'alex', type: 'sit', start: 0, end: 1 }, { characterId: 'alex', type: 'stand', start: 2, end: 3 }], 'alex', 4);
+  assert.equal(sit.pose.lHip[0], -1.1);
+  assert.equal(fall.pose.drop, -0.45);
+  assert.equal(hold.pose.lSh[0], -0.8);
+  assert.equal(stood.pose.lHip, undefined);
+});
