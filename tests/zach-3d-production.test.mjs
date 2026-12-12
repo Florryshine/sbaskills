@@ -94,3 +94,15 @@ test('records unavailable procedural assets and persists substitutions with the 
   assert.match(worker, /asset_substitutions/);
   assert.match(migration, /asset_substitutions jsonb/);
 });
+
+test('full acceptance harness exercises the exact ten-times-stronger topic through the real worker', () => {
+  const acceptance = read('scripts/zach-3d-acceptance.mjs');
+  const workflow = read('.github/workflows/zach-3d-acceptance.yml');
+  assert.match(acceptance, /What would happen if a human suddenly became ten times stronger/);
+  assert.match(acceptance, /awaiting_review/);
+  assert.match(acceptance, /local-video-renderer\/zach-3d-worker\.js/);
+  assert.match(acceptance, /ffprobe/);
+  assert.match(acceptance, /frame-\(index \+ 1\)/);
+  assert.match(workflow, /workflow_dispatch/);
+  assert.match(workflow, /actions\/upload-artifact/);
+});
