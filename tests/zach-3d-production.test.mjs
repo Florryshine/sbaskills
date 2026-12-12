@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = file => readFileSync(path.join(root, file), 'utf8');
+
+test('Zach generation is wired to the original procedural Three.js renderer, not Remotion', () => {
+  const main = read('vendor/claude-animation-skills/skills/zach-d-films/engine/src/main.js');
+  const generated = read('vendor/claude-animation-skills/skills/zach-d-films/engine/src/generated-scenes.mjs');
+  const human = read('vendor/claude-animation-skills/skills/zach-d-films/engine/src/human.js');
+  assert.match(main, /buildGeneratedZachScenes/);
+  assert.match(main, /DEMO_SHOTS/);
+  assert.match(generated, /makeHuman/);
+  assert.match(generated, /evaluateZachCharacterState/);
+  assert.match(human, /setExpression/);
+  assert.match(human, /hairStyle/);
+  assert.doesNotMatch(generated, /@remotion|from ['"]remotion/);
+});
+
+test('Zach renderer serves generated module files and renders requested output dimensions', () => {
+  const renderer = read('vendor/claude-animation-skills/skills/zach-d-films/engine/render.mjs');
+  assert.match(renderer, /\.mjs.*text\/javascript/);
+  assert.match(renderer, /generated-plan\.json/);
+  assert.match(renderer, /renderWidth/);
+  assert.match(renderer, /FFmpeg exited with code/);
+});
+
+test('production worker uses SBA LLM, TTS, original Zach render, FFmpeg, and shared verified storage', () => {
+  const worker = read('local-video-renderer/zach-3d-worker.js');
+  assert.match(worker, /generateZachPackage/);
+  assert.match(worker, /synthesizeLine/);
+  assert.match(worker, /render\.mjs/);
+  assert.match(worker, /ffprobe/);
+  assert.match(worker, /uploadFinalVideo/);
+  assert.match(worker, /zach-3d\//);
+  assert.match(worker, /claim_zach_3d_job/);
+  assert.match(worker, /heartbeat/);
+  assert.match(worker, /rm\(workDir/);
+  assert.match(worker, /codec_type === 'audio'/);
+});
+
+test('Zach admin API validates inputs and persists jobs rather than rendering in a request', () => {
+  const route = read('app/api/admin/zach-3d/jobs/route.js');
+  assert.match(route, /requireAdminApi/);
+  assert.match(route, /validateZachGenerationRequest/);
+  assert.match(route, /zach_3d_jobs/);
+  assert.doesNotMatch(route, /spawn\(|render\.mjs/);
+});
+
+test('durable Zach queue has RLS, atomic claims, bounded attempts and stale lease recovery', () => {
+  const sql = read('supabase/migrations/20261212010000_zach_3d_jobs.sql');
+  assert.match(sql, /enable row level security/i);
+  assert.match(sql, /for update skip locked/i);
+  assert.match(sql, /heartbeat_at < now\(\) - interval '10 minutes'/);
+  assert.match(sql, /attempt_count < max_attempts/);
+  assert.match(sql, /claim_zach_3d_job/);
+});
+
+test('original armour demo remains the default renderer and is not removed', () => {
+  const shots = read('vendor/claude-animation-skills/skills/zach-d-films/engine/src/shots.js');
+  const skill = read('vendor/claude-animation-skills/skills/zach-d-films/SKILL.md');
+  assert.match(shots, /Could ancient armor stop a bullet|shot1/);
+  assert.match(skill, /Could ancient armour stop a bullet/);
+});
