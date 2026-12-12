@@ -167,6 +167,7 @@ window.renderAt = (t) => {
 
 // interactive preview: ?t=12.3 for a still, otherwise realtime playback
 const qs = new URLSearchParams(location.search);
+window.SCENE_COUNT = SHOTS.length;
 window.ready = document.fonts.ready.then(() => true);
 if (qs.has('t')) window.ready.then(() => window.renderAt(parseFloat(qs.get('t'))));
 else if (!qs.has('render')) {
