@@ -78,6 +78,8 @@ function assertMp4(file, request, expectedDuration) {
   if (!duration || Math.abs(duration - expectedDuration) > 0.6) throw new Error('Final MP4 duration does not match the narration timeline.');
   const bytes = Number(data.format?.size || 0);
   if (bytes < 2048) throw new Error('Final MP4 is unexpectedly small.');
+  const maxBytes = Math.max(10 * 1024 * 1024, Number(process.env.ZACH_3D_MAX_OUTPUT_BYTES || 512 * 1024 * 1024));
+  if (bytes > maxBytes) throw new Error('Rendered MP4 exceeds the configured output size limit.');
   return { duration, bytes, width: video.width, height: video.height, fps: video.r_frame_rate };
 }
 
