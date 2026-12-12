@@ -1,10 +1,11 @@
-// Usage: TOPIC="..." [DURATION=60 AUDIENCE="..." STYLE="..." ORIENTATION=9:16] node scripts/auto-story.mjs
+// Usage: ENGINE=story|stick TOPIC="..." [DURATION=60 AUDIENCE="..." STYLE="..." ORIENTATION=9:16] node scripts/auto-story.mjs
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { EdgeTTS } from 'edge-tts-universal';
 import { normalizeStoryProject } from '../lib/story-animation/schema.mjs';
 
-const { TOPIC, DURATION = '60', AUDIENCE = 'secondary school students', STYLE = 'you decide', ORIENTATION = '9:16' } = process.env;
+const { ENGINE = 'story', TOPIC, DURATION = '60', AUDIENCE = 'secondary school students', STYLE = 'you decide', ORIENTATION = '9:16' } = process.env;
+if (!['story', 'stick'].includes(ENGINE)) throw new Error(`Unsupported ENGINE: ${ENGINE}`);
 const pick = (v) => String(v || '').split(',')[0].trim();
 
 async function ask(prompt) {
@@ -31,8 +32,11 @@ async function ask(prompt) {
 async function main() {
   if (!TOPIC) throw new Error('TOPIC is required.');
   const count = Math.max(4, Math.min(30, Math.round(Number(DURATION) / 7)));
+  const visualDirection = ENGINE === 'stick'
+    ? 'Design for a hand-drawn stick-figure animation on warm off-white paper. Use simple readable actions, expressive poses, and clear visual metaphors.'
+    : 'Choose a distinctive dark-background palette that suits this topic and vary actions and visuals.';
   const plan = await ask(`You are creative director of an educational animation. Topic: ${TOPIC}. Audience: ${AUDIENCE}. Style: ${STYLE}.
-Write an accurate, engaging story (hook, build, payoff) in ${count} scenes, about ${Math.round(Number(DURATION) * 2.4)} spoken words in total. Choose a distinctive dark-background palette that suits this topic and vary actions and visuals.
+Write an accurate, engaging story (hook, build, payoff) in ${count} scenes, about ${Math.round(Number(DURATION) * 2.4)} spoken words in total. ${visualDirection}
 Return JSON: {"title","voice":"female"|"male","theme":{"background","accent","text","secondary"} (6-digit hex),"characters":[{"name","color"}],
 "scenes":[{"location","narration" (max 450 chars),"caption" (max 60 chars),"action": idle|look|bounce|grow|wave|walk|point,"mood": wonder|curious|hope|brave|happy|serious,"visual": soil|roots|rain|sprout|sunrise|classroom|city|abstract}]}`);
 
@@ -42,7 +46,6 @@ Return JSON: {"title","voice":"female"|"male","theme":{"background","accent","te
     const out = await new EdgeTTS(scene.narration, voice).synthesize();
     const audio = Buffer.from(await out.audio.arrayBuffer());
     if (!audio.length) throw new Error(`Empty narration for scene ${i + 1}`);
-    // Edge returns 48 kbps CBR MP3, so size gives duration; word timings are the cross-check.
     const last = out.subtitle?.at(-1);
     const seconds = Math.max(audio.length / 6000, last ? (last.offset + last.duration) / 1e7 : 0);
     scene.duration = Math.ceil((seconds + 0.4) * 30) / 30;
@@ -53,9 +56,10 @@ Return JSON: {"title","voice":"female"|"male","theme":{"background","accent","te
   const { renderMedia, selectComposition } = await import('@remotion/renderer');
   const serveUrl = await bundle({ entryPoint: path.resolve('remotion/index.js') });
   const inputProps = { project };
-  const composition = await selectComposition({ serveUrl, id: 'SBAStoryAnimation', inputProps });
+  const compositionId = ENGINE === 'stick' ? 'SBAStickFigure' : 'SBAStoryAnimation';
+  const composition = await selectComposition({ serveUrl, id: compositionId, inputProps });
   await mkdir('out', { recursive: true });
-  const file = path.resolve('out/story.mp4');
+  const file = path.resolve(`out/${ENGINE === 'stick' ? 'stick-figure' : 'story'}.mp4`);
   await renderMedia({ serveUrl, composition, inputProps, codec: 'h264', outputLocation: file });
   await writeFile('out/project.json', JSON.stringify({ ...project, scenes: project.scenes.map(({ audio, ...s }) => s) }, null, 2));
 
