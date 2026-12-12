@@ -136,7 +136,7 @@ window.renderAt = (t) => {
   const r = shot.update(lt, t) || {};
   const cam = shot.camera;
   cam.aspect = W / H; cam.updateProjectionMatrix();
-  shot.scene.userData.sky.position.copy(cam.position);
+  if (shot.scene.userData.sky) shot.scene.userData.sky.position.copy(cam.position);
   renderPass.scene = bokeh.scene = shot.scene;
   renderPass.camera = bokeh.camera = cam;
   const dof = r.dof || { focus: 3, aperture: 0, maxblur: 0 };
