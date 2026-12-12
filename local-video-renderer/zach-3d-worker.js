@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { generateZachPackage } from '../lib/zach-3d/pipeline.mjs';
 import { alignZachPlanToAudio } from '../lib/zach-3d/audio-sync.mjs';
 import { validateZachScenePlan } from '../lib/zach-3d/scene-contract.mjs';
+import { buildZachAudioBed } from '../lib/zach-3d/audio-mix.mjs';
 import { synthesizeLine, getAudioExtension } from '../lib/podcastTTS.js';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
@@ -144,7 +145,17 @@ async function processJob(job) {
 
     let alignedPlan = alignZachPlanToAudio(generated.scenePlan, measuredAudioDuration);
     alignedPlan = validateZachScenePlan(alignedPlan);
-    await updateOwnedJob(job, { scene_plan: alignedPlan, stage: 'preparing_assets', progress: 34, stage_message: 'Preparing the original Zach 3D character rigs, props and environments.' });
+    const seed = Number.parseInt(job.id.replace(/-/g, '').slice(0, 8), 16) >>> 0;
+    const audioBed = buildZachAudioBed(alignedPlan, measuredAudioDuration, seed);
+    const musicPath = path.join(workDir, 'music-bed.wav');
+    await writeFile(musicPath, audioBed.musicBuffer);
+    const sfxPaths = [];
+    for (const [index, cue] of audioBed.soundEffects.entries()) {
+      const cuePath = path.join(workDir, 'sfx-' + index + '.wav');
+      await writeFile(cuePath, cue.buffer);
+      sfxPaths.push({ path: cuePath, at: cue.at, volume: cue.volume ?? 0.35 });
+    }
+    await updateOwnedJob(job, { scene_plan: alignedPlan, stage: 'preparing_assets', progress: 34, stage_message: 'Preparing original Zach rigs, procedural props, music and sound effects.' });
     await assertLease(job);
 
     const projectDir = path.join(workDir, 'engine');
@@ -155,18 +166,31 @@ async function processJob(job) {
     await assertLease(job);
     const fps = String(job.request.fps || 30);
     await run(process.execPath, ['render.mjs', 'video', 'silent.mp4', fps], projectDir, renderTimeoutMs);
-    await updateOwnedJob(job, { stage: 'combining_audio', progress: 82, stage_message: 'Combining the narration with the rendered animation.' });
+    await updateOwnedJob(job, { stage: 'combining_audio', progress: 82, stage_message: 'Mixing narration, generated music and timed sound effects.' });
     await assertLease(job);
+
+    const mixPath = path.join(workDir, 'mixed-audio.m4a');
+    const mixArgs = ['-y', '-v', 'error', '-i', audioPath, '-i', musicPath];
+    const filterParts = ['[0:a]volume=1.0[narration]', '[1:a]volume=0.24[music]'];
+    const mixLabels = ['[narration]', '[music]'];
+    for (let index = 0; index < sfxPaths.length; index++) {
+      const cue = sfxPaths[index];
+      mixArgs.push('-i', cue.path);
+      const delay = Math.max(0, Math.round(cue.at * 1000));
+      filterParts.push('[' + (index + 2) + ':a]adelay=' + delay + ':all=1,volume=' + Math.max(0, Math.min(1, cue.volume)) + '[sfx' + index + ']');
+      mixLabels.push('[sfx' + index + ']');
+    }
+    filterParts.push(mixLabels.join('') + 'amix=inputs=' + mixLabels.length + ':duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.95[mix]');
+    mixArgs.push('-filter_complex', filterParts.join(';'), '-map', '[mix]', '-t', String(measuredAudioDuration), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', mixPath);
+    await run('ffmpeg', mixArgs, workDir, 180000);
 
     const silentPath = path.join(projectDir, 'silent.mp4');
     const finalPath = path.join(projectDir, 'zach-final.mp4');
-    await updateOwnedJob(job, { stage: 'encoding_video', progress: 86, stage_message: 'Encoding and normalising the final H.264/AAC MP4.' });
+    await updateOwnedJob(job, { stage: 'encoding_video', progress: 86, stage_message: 'Muxing the soundtrack into the final H.264/AAC MP4.' });
     await run('ffmpeg', [
-      '-y', '-v', 'error', '-i', silentPath, '-i', audioPath,
-      '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy',
-      '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,apad',
-      '-t', String(measuredAudioDuration), '-c:a', 'aac', '-b:a', '192k',
-      '-movflags', '+faststart', finalPath,
+      '-y', '-v', 'error', '-i', silentPath, '-i', mixPath,
+      '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'copy',
+      '-t', String(measuredAudioDuration), '-movflags', '+faststart', finalPath,
     ], projectDir, 180000);
     const verified = assertMp4(finalPath, job.request, measuredAudioDuration);
     await updateOwnedJob(job, { stage: 'uploading_video', progress: 93, duration_seconds: verified.duration, stage_message: 'Uploading the verified MP4 through SBA video storage.' });
