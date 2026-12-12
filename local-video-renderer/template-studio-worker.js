@@ -5,6 +5,7 @@ import 'dotenv/config';
 import { createClient } from '@supabase/supabase-js';
 import { hostname } from 'node:os';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { buildUpstreamTemplate, cleanupUpstreamTemplateBuild } from '../lib/template-studio/upstream-runtime.mjs';
