@@ -32,6 +32,7 @@ create index if not exists idx_upstream_template_jobs_queue
   on public.upstream_template_jobs(created_at)
   where status in ('queued','processing');
 alter table public.upstream_template_jobs enable row level security;
+grant select, insert, update on public.upstream_template_jobs to service_role;
 drop policy if exists "Admins can read upstream template jobs" on public.upstream_template_jobs;
 create policy "Admins can read upstream template jobs" on public.upstream_template_jobs
   for select using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
@@ -45,7 +46,7 @@ create policy "Admins can update upstream template jobs" on public.upstream_temp
 
 create or replace function public.claim_upstream_template_job(p_worker_id text)
 returns setof public.upstream_template_jobs
-language plpgsql security definer set search_path = public
+language plpgsql security invoker set search_path = public
 as $$
 begin
   return query
