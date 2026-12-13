@@ -48,7 +48,7 @@ export async function POST(request) {
     if (error || !data) return NextResponse.json({ error: 'Selected Knowledge Asset was not found.' }, { status: 404 });
   }
   const { data, error } = await supabase.from('upstream_template_jobs').insert({
-    template_id:'stick-figure', title:generation.topic.slice(0,160), topic:generation.topic,
+    template_id:'stick-figure', title:generation.topic.slice(0,160), topic:generation.topic, knowledge_asset_id:generation.knowledgeAssetId,
     spec:generation, request:generation, created_by:user.id, idempotency_key:idempotencyKey,
     status:'queued', stage:'queued', progress:0,
     stage_message:'Waiting for the Stick Figure story planner worker.',
