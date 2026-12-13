@@ -28,6 +28,13 @@ test('queue migration isolates Stick Figure from the generic upstream worker',()
  assert.match(migration,/function public\.claim_stick_figure_job/);
  assert.match(migration,/template_id = 'stick-figure'/);
 });
+test('follow-up migration registers Stick Figure and prevents the generic worker from claiming it',()=>{
+ const migration=read('../supabase/migrations/20261213110000_stick_figure_queue_claim_fix.sql');
+ assert.match(migration,/template_id = 'stick-figure'/);
+ assert.match(migration,/template_id not in \\('zach-d-films','stick-figure'\\)/);
+ assert.match(migration,/function public\\.claim_stick_figure_job/);
+ assert.match(migration,/grant execute on function public\\.claim_stick_figure_job\\(text\\) to service_role/);
+});
 test('dedicated worker uses the original Canvas renderer, measured narration and SBA video storage',()=>{
  const worker=read('../local-video-renderer/stick-figure-worker.js');
  assert.match(worker,/claim_stick_figure_job/);
