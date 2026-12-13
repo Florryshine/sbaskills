@@ -1,0 +1,51 @@
+name: Stick Figure production tests
+on:
+  push:
+    branches: [master, feat/stick-figure-production-engine]
+    paths:
+      - 'lib/stick-figure/**'
+      - 'components/story-animation/StickFigureStudio.jsx'
+      - 'app/admin/stick-figure/**'
+      - 'app/api/admin/stick-figure/**'
+      - 'local-video-renderer/stick-figure-worker.js'
+      - 'public/story-animation/stick-figure/**'
+      - 'supabase/migrations/*stick_figure*'
+      - 'tests/stick-figure-*'
+      - '.github/workflows/stick-figure-*'
+      - 'package.json'
+  pull_request:
+    paths:
+      - 'lib/stick-figure/**'
+      - 'components/story-animation/StickFigureStudio.jsx'
+      - 'app/admin/stick-figure/**'
+      - 'app/api/admin/stick-figure/**'
+      - 'local-video-renderer/stick-figure-worker.js'
+      - 'public/story-animation/stick-figure/**'
+      - 'supabase/migrations/*stick_figure*'
+      - 'tests/stick-figure-*'
+      - '.github/workflows/stick-figure-*'
+      - 'package.json'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Stick Figure production contracts, renderer wiring and soundtrack
+        run: npm run test:stick-figure-production
+      - name: Existing story-animation regression suite
+        run: npm run test:story-animation
+      - name: Syntax-check worker and browser runtime
+        run: |
+          node --check local-video-renderer/stick-figure-worker.js
+          node --check lib/stick-figure/scene-contract.mjs
+          node --check lib/stick-figure/pipeline.mjs
+          node --check lib/stick-figure/audio-mix.mjs
+          node --check public/story-animation/stick-figure/generated-shots.js
