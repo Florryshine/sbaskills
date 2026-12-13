@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+
+test('production Stick Figure workspace uses its dedicated queue API and Canvas preview',()=>{
+ const page=read('../app/admin/stick-figure/page.js');
+ const studio=read('../components/story-animation/StickFigureStudio.jsx');
+ assert.match(page,/StickFigureStudio/);
+ assert.match(studio,/\/api\/admin\/stick-figure/);
+ assert.match(studio,/preview\.html\?job=/);
+ assert.match(studio,/Approve story and render MP4/);
+});
+test('Canvas renderer supports validated generated scene data while retaining the authored sample fallback',()=>{
+ const index=read('../public/story-animation/stick-figure/index.html');
+ const runtime=read('../public/story-animation/stick-figure/generated-shots.js');
+ const preview=read('../public/story-animation/stick-figure/preview.html');
+ assert.match(index,/generated-shots\.js/);
+ assert.match(runtime,/SHOTS\.splice/);
+ assert.match(runtime,/window\.SBA_SCENE_PLAN/);
+ assert.match(preview,/\/api\/admin\/stick-figure\?id=/);
+ assert.doesNotMatch(runtime,/eval\s*\(/);
+});
+test('dedicated worker uses the original Canvas renderer, measured narration and SBA video storage',()=>{
+ const worker=read('../local-video-renderer/stick-figure-worker.js');
+ assert.match(worker,/claim_stick_figure_job/);
+ assert.match(worker,/synthesizeLine/);
+ assert.match(worker,/tools','render\.js/);
+ assert.match(worker,/uploadFinalVideo/);
+ assert.match(worker,/assertFinalMp4/);
+});
