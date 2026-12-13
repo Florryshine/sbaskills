@@ -10,6 +10,7 @@ test('production Stick Figure workspace uses its dedicated queue API and Canvas 
  assert.match(studio,/\/api\/admin\/stick-figure/);
  assert.match(studio,/preview\.html\?job=/);
  assert.match(studio,/Approve story and render MP4/);
+ assert.ok(!studio.includes('const hasPlan=Boolean(job?.scene_plan);\\n const previewUrl'),'Studio must not contain an escaped literal newline in executable JSX');
 });
 test('Canvas renderer supports validated generated scene data while retaining the authored sample fallback',()=>{
  const index=read('../public/story-animation/stick-figure/index.html');
