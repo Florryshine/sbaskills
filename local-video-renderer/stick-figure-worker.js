@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import 'dotenv/config';
+import dotenv from 'dotenv';
+dotenv.config({path:'.env.local'});
 import { createClient } from '@supabase/supabase-js';
 import { hostname } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -8,11 +9,10 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
-import { generateStickFigurePackage } from '../lib/stick-figure/pipeline.mjs';
-import { buildStickFigureAudioBed } from '../lib/stick-figure/audio-mix.mjs';
-import { estimateStickFigureNarrationDuration } from '../lib/stick-figure/scene-contract.mjs';
-import { synthesizeLine, getAudioExtension } from '../lib/podcastTTS.js';
-import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+const {generateStickFigurePackage}=await import('../lib/stick-figure/pipeline.mjs');
+const {buildStickFigureAudioBed}=await import('../lib/stick-figure/audio-mix.mjs');
+const {synthesizeLine,getAudioExtension}=await import('../lib/podcastTTS.js');
+const {uploadFinalVideo}=await import('../lib/storage/videoStorage.js');
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const PREVIEW=path.join(ROOT,'public/story-animation/stick-figure');
