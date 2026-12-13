@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { generateStickFigurePackage } from '../lib/stick-figure/pipeline.mjs';
+import { buildStickFigureAudioBed } from '../lib/stick-figure/audio-mix.mjs';
 import { estimateStickFigureNarrationDuration } from '../lib/stick-figure/scene-contract.mjs';
 import { synthesizeLine, getAudioExtension } from '../lib/podcastTTS.js';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
@@ -140,13 +141,28 @@ async function processJob(job) {
   const concatArgs=[];
   for(const file of narrationFiles)concatArgs.push('-i',file);
   const labels=narrationFiles.map((_,i)=>'['+i+':a]').join('');
-  await run('ffmpeg',['-y','-v','error',...concatArgs,'-filter_complex',labels+'concat=n='+narrationFiles.length+':v=0:a=1[out]','-map','[out]','-ac','1','-ar','48000',path.join(audioDir,'narration.wav')],workDir,180000);
+  const narrationPath=path.join(audioDir,'narration.wav');
+  await run('ffmpeg',['-y','-v','error',...concatArgs,'-filter_complex',labels+'concat=n='+narrationFiles.length+':v=0:a=1[out]','-map','[out]','-ac','1','-ar','48000',narrationPath],workDir,180000);
+  await update(job,{stage:'sound_design',progress:48,stage_message:'Composing a free procedural music bed and scene-synchronised cartoon sound effects.'});
+  const soundtrack=buildStickFigureAudioBed(scenePlan,totalDuration,Array.from(job.id).reduce((n,c)=>((n*31)+c.charCodeAt(0))>>>0,7));
+  const musicPath=path.join(audioDir,'music.wav');await writeFile(musicPath,soundtrack.musicBuffer);
+  const mixInputs=['-i',narrationPath,'-i',musicPath],filters=['[0:a]volume=1.0[narr]','[1:a]volume=0.18[music]'],mixLabels=['[narr]','[music]'];
+  for(let i=0;i<soundtrack.soundEffects.length;i++){
+   const cue=soundtrack.soundEffects[i],file=path.join(audioDir,'sfx-'+i+'.wav');
+   await writeFile(file,cue.buffer);mixInputs.push('-i',file);
+   const delay=Math.max(0,Math.round(cue.at*1000)),label='sfx'+i;
+   filters.push('['+(i+2)+':a]adelay='+delay+'|'+delay+',volume='+cue.volume+'['+label+']');
+   mixLabels.push('['+label+']');
+  }
+  filters.push(mixLabels.join('')+'amix=inputs='+mixLabels.length+':duration=first:dropout_transition=2,alimiter=limit=0.9[mix]');
+  const mixedAudio=path.join(audioDir,'mix.wav');
+  await run('ffmpeg',['-y','-v','error',...mixInputs,'-filter_complex',filters.join(';'),'-map','[mix]','-ac','1','-ar','48000',mixedAudio],workDir,180000);
   const renderTool=path.join(UPSTREAM,'tools','render.js');
   await run('node',[renderTool,'video',path.join(workDir,'silent.mp4')],workDir,timeoutMs,{NODE_PATH:path.join(KIT_MODULES)});
   if(lostLease)throw new Error('Stick Figure job lease was lost before final mux.');
   const output=path.join(workDir,'stick-figure.mp4');
   const height=requestObj.resolution==='720p'?1280:1920,width=requestObj.resolution==='720p'?720:1080;
-  await run('ffmpeg',['-y','-v','error','-i',path.join(workDir,'silent.mp4'),'-i',path.join(audioDir,'narration.wav'),'-map','0:v:0','-map','1:a:0','-vf','scale='+width+':'+height+':flags=lanczos','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-af','loudnorm=I=-16:TP=-1.5:LRA=10','-c:a','aac','-b:a','192k','-ar','48000','-shortest','-movflags','+faststart',output],workDir,timeoutMs);
+  await run('ffmpeg',['-y','-v','error','-i',path.join(workDir,'silent.mp4'),'-i',path.join(audioDir,'mix.wav'),'-map','0:v:0','-map','1:a:0','-vf','scale='+width+':'+height+':flags=lanczos','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-af','loudnorm=I=-16:TP=-1.5:LRA=10','-c:a','aac','-b:a','192k','-ar','48000','-shortest','-movflags','+faststart',output],workDir,timeoutMs);
   const verification=assertFinalMp4(output,requestObj,totalDuration);
   const buffer=await readFile(output);
   await update(job,{stage:'uploading',progress:92,stage_message:'Uploading MP4 and registering it in the SBA content library.'});
