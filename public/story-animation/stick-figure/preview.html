@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SBA Stick Figure Preview</title>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#080d17;overflow:hidden;display:grid;place-items:center}#c{display:block;width:auto;height:auto;max-width:100vw;max-height:100vh;aspect-ratio:9/16;object-fit:contain;background:#000}#error{color:#fff;font:14px system-ui;padding:20px}</style></head>
+<body><canvas id="c"></canvas><div id="error" hidden></div>
+<script>
+(async()=>{
+ const error=document.getElementById('error');
+ try{
+  const id=new URLSearchParams(location.search).get('job');
+  if(!id)throw new Error('Missing Stick Figure job ID.');
+  const response=await fetch('/api/admin/stick-figure?id='+encodeURIComponent(id),{cache:'no-store',credentials:'same-origin'});
+  const payload=await response.json();
+  if(!response.ok||!payload.job?.scene_plan)throw new Error(payload.error||'The visual scene plan is not ready yet.');
+  const job=payload.job,plan=job.scene_plan;
+  window.SBA_SCENE_PLAN=plan;
+  window.SBA_WORDS=Array.isArray(plan.wordTimings)?plan.wordTimings:plan.scenes.flatMap((scene,line)=>{
+   const tokens=scene.narration.match(/[\p{L}\p{N}’'-]+[.,!?]?/gu)||[];
+   const weights=tokens.map(w=>Math.max(1,w.replace(/[^\p{L}\p{N}]/gu,'').length));
+   const total=weights.reduce((a,b)=>a+b,0)||1;let at=scene.start;
+   return tokens.map((w,i)=>{const span=(scene.end-scene.start)*weights[i]/total;const item={w,s:Number(at.toFixed(3)),e:Number((at+span).toFixed(3)),line};at+=span;return item;});
+  });
+  const files=['lib.js','chars.js','env.js','scene-plan.js','words.js','warp.js','shots.js','generated-shots.js','main.js','preview.js'];
+  for(const file of files)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./'+file;script.onload=resolve;script.onerror=()=>reject(new Error('Could not load '+file));document.body.appendChild(script);});
+ }catch(e){document.getElementById('c').hidden=true;error.hidden=false;error.textContent=e.message;}
+})();
+</script></body></html>
