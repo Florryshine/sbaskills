@@ -19,7 +19,7 @@
    const total=weights.reduce((a,b)=>a+b,0)||1;let at=scene.start;
    return tokens.map((w,i)=>{const span=(scene.end-scene.start)*weights[i]/total;const item={w,s:Number(at.toFixed(3)),e:Number((at+span).toFixed(3)),line};at+=span;return item;});
   });
-  const files=['lib.js','chars.js','env.js','scene-plan.js','words.js','warp.js','shots.js','generated-shots.js','main.js','preview.js'];
+  const files=['lib.js','chars.js','env.js','scene-plan.js','words.js','shots.js','generated-shots.js','main.js','preview.js'];
   for(const file of files)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./'+file;script.onload=resolve;script.onerror=()=>reject(new Error('Could not load '+file));document.body.appendChild(script);});
  }catch(e){document.getElementById('c').hidden=true;error.hidden=false;error.textContent=e.message;}
 })();
