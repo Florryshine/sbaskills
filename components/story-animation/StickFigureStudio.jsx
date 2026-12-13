@@ -46,7 +46,7 @@ export default function StickFigureStudio(){
   <header className="rounded-3xl bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 p-6 text-white sm:p-8">
    <p className="text-xs font-black uppercase tracking-[.24em] text-yellow-300">SBA CHARACTER STORY ENGINE</p>
    <h1 className="mt-2 text-3xl font-black sm:text-4xl">Stick Figure 2D Studio</h1>
-   <p className="mt-2 max-w-3xl text-sm leading-6 text-blue-100">Turn a topic, question, story or lesson into a colourful animated stick-figure film. The original Canvas character rig, expressive faces, illustrated worlds, camera movement and whip transitions power the preview and final render.</p>
+   <p className="mt-2 max-w-3xl text-sm leading-6 text-blue-100">Submit a topic, question, story or script. SBA generates the narration and illustrated scenes, lets you review them, then renders and saves the finished narrated MP4.</p>
   </header>
   <section className="grid gap-5 xl:grid-cols-[minmax(320px,.8fr)_minmax(0,1.2fr)]">
    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
@@ -77,7 +77,7 @@ export default function StickFigureStudio(){
      <select value={form.voiceId} onChange={e=>updateForm('voiceId',e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal"><option value="host_a">Voice A · Kore</option><option value="host_b">Voice B · Charon</option></select>
     </label>
     <button onClick={submit} disabled={busy||!form.topic.trim()} className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-50">{busy?'Working…':'Generate story and scenes'}</button>
-    <p className="text-xs leading-5 text-slate-500">Free-first workflow. No paid video-generation service. The story and scene plan are reviewed before narration and rendering. Videos are not auto-published.</p>
+    <p className="text-xs leading-5 text-slate-500">Free-first workflow. No paid video-generation service. Submit topic → generate narration and scenes → review and approve → render MP4 → save to SBA library. Videos are not auto-published.</p>
     {error&&<p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
     {notice&&<p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     <div className="border-t pt-4">
@@ -92,11 +92,11 @@ export default function StickFigureStudio(){
    </div>
    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
-     <div><h2 className="text-lg font-black text-slate-900">Animation preview</h2><p className="text-xs text-slate-500">{job?job.title||job.topic:'Original Stick Figure sample preview'}</p></div>
+     <div><h2 className="text-lg font-black text-slate-900">Production job · Scene review · Final video</h2><p className="text-xs text-slate-500">{job?job.title||job.topic:'Original Stick Figure sample preview'}</p></div>
      {job&&<span className={'text-xs font-bold uppercase '+statusColor}>{job.status.replace('_',' ')}</span>}
     </div>
     <div className="mx-auto max-w-[420px] overflow-hidden rounded-2xl bg-slate-950">
-     <iframe key={previewUrl} title="Stick Figure animation preview" src={previewUrl} className="block w-full border-0" style={{aspectRatio:'9/16',height:'min(72vh,746px)',minHeight:480}}/>
+     <iframe key={previewUrl} title="Stick Figure generated scene preview" src={previewUrl} className="block w-full border-0" style={{aspectRatio:'9/16',height:'min(72vh,746px)',minHeight:480}}/>
     </div>
     {job&&<div className="space-y-3">
      <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{width:Math.max(0,Math.min(100,Number(job.progress)||0))+'%'}}/></div>
