@@ -41,7 +41,7 @@ export default function StickFigureStudio(){
  };
  const statusColor=job?.status==='completed'?'text-emerald-700':job?.status==='failed'?'text-rose-700':job?.status==='awaiting_review'?'text-blue-700':'text-amber-700';
  const hasPlan=Boolean(job?.scene_plan);
- const previewUrl=useMemo(()=>hasPlan?'/story-animation/stick-figure/preview.html?job='+encodeURIComponent(job.id):'/story-animation/stick-figure/index.html',[job?.id,hasPlan]);
+ const previewUrl=useMemo(()=>hasPlan?'/story-animation/stick-figure/preview.html?job='+encodeURIComponent(job.id):null,[job?.id,hasPlan]);
  return <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
   <header className="rounded-3xl bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 p-6 text-white sm:p-8">
    <p className="text-xs font-black uppercase tracking-[.24em] text-yellow-300">SBA CHARACTER STORY ENGINE</p>
@@ -95,9 +95,16 @@ export default function StickFigureStudio(){
      <div><h2 className="text-lg font-black text-slate-900">Production job · Scene review · Final video</h2><p className="text-xs text-slate-500">{job?job.title||job.topic:'Original Stick Figure sample preview'}</p></div>
      {job&&<span className={'text-xs font-bold uppercase '+statusColor}>{job.status.replace('_',' ')}</span>}
     </div>
-    <div className="mx-auto max-w-[420px] overflow-hidden rounded-2xl bg-slate-950">
+    {hasPlan?<div className="mx-auto max-w-[420px] overflow-hidden rounded-2xl bg-slate-950">
      <iframe key={previewUrl} title="Stick Figure generated scene preview" src={previewUrl} className="block w-full border-0" style={{aspectRatio:'9/16',height:'min(72vh,746px)',minHeight:480}}/>
-    </div>
+    </div>:<div className="mx-auto flex min-h-[420px] max-w-[420px] flex-col justify-center rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50 p-6 text-center">
+     <p className="text-xs font-black uppercase tracking-[.2em] text-blue-700">{job?'Production job in progress':'Ready to create your first film'}</p>
+     <h3 className="mt-3 text-xl font-black text-slate-900">{job?(job.stage_message||'The worker is preparing your story and scenes.'):'Your finished video will appear here'}</h3>
+     <p className="mt-2 text-sm leading-6 text-slate-600">{job?'When the scene plan is ready, the generated animation will appear here for review. After approval, the worker renders and saves the final MP4.':'Enter a topic on the left and select “Generate story and scenes”. SBA will create the narration and scene plan, then let you approve the job before final rendering.'}</p>
+     <ol className="mt-5 space-y-2 text-left text-xs font-semibold text-slate-700">
+      <li>1. Submit your topic, question, story or script</li><li>2. Generate narration and illustrated scenes</li><li>3. Review the scenes and approve production</li><li>4. Receive the finished MP4 in this workspace and SBA library</li>
+     </ol>
+    </div>}
     {job&&<div className="space-y-3">
      <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-600 transition-all" style={{width:Math.max(0,Math.min(100,Number(job.progress)||0))+'%'}}/></div>
      <p className="text-xs text-slate-500">{job.progress||0}% · {job.stage_message||job.stage||job.status}</p>
