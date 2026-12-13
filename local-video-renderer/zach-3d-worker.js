@@ -13,6 +13,7 @@ import { generateZachPackage, validateZachScript } from '../lib/zach-3d/pipeline
 import { alignZachPlanToAudio } from '../lib/zach-3d/audio-sync.mjs';
 import { validateZachScenePlan } from '../lib/zach-3d/scene-contract.mjs';
 import { buildZachAudioBed } from '../lib/zach-3d/audio-mix.mjs';
+import { getZachSceneAudioFilenames } from '../lib/zach-3d/audio-paths.mjs';
 import { synthesizeLine, getAudioExtension } from '../lib/podcastTTS.js';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
@@ -158,8 +159,9 @@ async function processJob(job) {
       const voiceId = character?.voiceId || job.request.voiceId || 'host_b';
       const speaker = voiceId === 'host_a' ? 'host_a' : 'host_b';
       const audioBuffer = await synthesizeLine(scene.narration, speaker, 'dramatic', speechSpeed);
-      const sourcePath = path.join(workDir, 'scene-' + index + '.' + getAudioExtension(audioBuffer));
-      const wavPath = path.join(workDir, 'scene-' + index + '.wav');
+      const { sourceFileName, wavFileName } = getZachSceneAudioFilenames(index, getAudioExtension(audioBuffer));
+      const sourcePath = path.join(workDir, sourceFileName);
+      const wavPath = path.join(workDir, wavFileName);
       await writeFile(sourcePath, audioBuffer);
       await run('ffmpeg', ['-y', '-v', 'error', '-i', sourcePath, '-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le', wavPath], workDir, 60000);
       const sceneProbe = probe(wavPath);
