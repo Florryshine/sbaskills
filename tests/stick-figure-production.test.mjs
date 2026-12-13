@@ -6,10 +6,15 @@ const request=validateStickFigureRequest({topic:'Why do we dream?',durationSecon
 const script=validateStickFigureScript({
  title:'Why We Dream',hook:'Why do we dream?',narration:'The brain stays active while we sleep. Dreams can combine memory and emotion.',
  beats:[
-  {id:'b1',narration:'The brain stays active while we sleep.',visualIntent:'A character sleeps as a glowing brain remains active.'},
-  {id:'b2',narration:'Dreams can combine memory and emotion.',visualIntent:'A character sees memories and emotion symbols.'}
+  {id:'b1',narration:'The brain stays active',visualIntent:'A sleeping character as a glowing brain remains active.'},
+  {id:'b2',narration:'while we sleep.',visualIntent:'Show a character resting while the brain remains lit.'},
+  {id:'b3',narration:'Dreams can combine',visualIntent:'A character sees memories appearing around them.'},
+  {id:'b4',narration:'memory and emotion.',visualIntent:'The character connects a memory with an emotion.'}
  ],factualNotes:[]
 },30);
+const makePlan=()=>({version:1,title:script.title,aspectRatio:'9:16',fps:30,durationSeconds:5.2,characters:[{id:'host',name:'Host',color:'#e0392f',hat:'none'}],scenes:script.beats.map((beat,i)=>({
+ id:'s'+(i+1),start:i*1.3,end:(i+1)*1.3,narration:beat.narration,environment:i<2?'night':'abstract',transition:i===2?'whip':'cut',caption:beat.narration,camera:{},characters:[{characterId:'host',pose:i===0?'idle':'think',expression:i===3?'happy':'curious'}],props:[],effects:[]
+}))});
 
 test('request contract defaults to the original vertical 30fps preview format',()=>{
  assert.equal(request.aspectRatio,'9:16'); assert.equal(request.fps,30); assert.equal(request.resolution,'1080p');
@@ -18,15 +23,18 @@ test('request rejects empty topics and unsupported runtimes',()=>{
  assert.throws(()=>validateStickFigureRequest({topic:'  '}),/Topic/);
  assert.throws(()=>validateStickFigureRequest({topic:'Dreams',durationSeconds:300}),/Duration/);
 });
-test('script contract requires contiguous narration beats that reproduce the full script',()=>{
+test('script contract requires 4–24 contiguous narration beats that reproduce the full script',()=>{
  assert.throws(()=>validateStickFigureScript({...script,beats:[{id:'x',narration:'Missing a sentence',visualIntent:'x'}]},30),/4–24/);
 });
-test('scene plan validates references, timings, actions and narration fidelity',()=>{
- const plan={version:1,title:script.title,aspectRatio:'9:16',fps:30,durationSeconds:2,characters:[{id:'host',name:'Host',color:'#e0392f',hat:'none'}],scenes:[
-  {id:'s1',start:0,end:1,narration:script.beats[0].narration,environment:'classroom',transition:'cut',caption:'the brain',camera:{},characters:[{characterId:'host',pose:'think',expression:'curious'}],props:[],effects:[]},
-  {id:'s2',start:1,end:2,narration:script.beats[1].narration,environment:'abstract',transition:'whip',caption:'memory and emotion',camera:{},characters:[{characterId:'host',pose:'point',expression:'happy'}],props:[],effects:[]}
- ]};
- assert.throws(()=>validateStickFigureScenePlan(plan,request,script),/runtime|closely match/i);
- plan.scenes[1].characters[0].characterId='missing';
+test('scene plan validates character references, timings, actions and narration fidelity',()=>{
+ const plan=makePlan();
+ const valid=validateStickFigureScenePlan(plan,request,script);
+ assert.equal(valid.scenes.length,4);
+ assert.equal(valid.durationSeconds,5.2);
+ plan.scenes[2].characters[0].characterId='missing';
  assert.throws(()=>validateStickFigureScenePlan(plan,request,script),/Unknown character/);
+});
+test('scene plan rejects runtime that does not match narration',()=>{
+ const plan=makePlan();plan.scenes.forEach((scene,i)=>{scene.start=i*.5;scene.end=(i+1)*.5;});
+ assert.throws(()=>validateStickFigureScenePlan(plan,request,script),/runtime/i);
 });
