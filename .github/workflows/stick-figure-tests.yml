@@ -1,7 +1,7 @@
 name: Stick Figure production tests
 on:
   push:
-    branches: [master, feat/stick-figure-production-engine]
+    branches: [master, feat/stick-figure-production-engine, test/stick-figure-production-ci]
     paths:
       - 'lib/stick-figure/**'
       - 'components/story-animation/StickFigureStudio.jsx'
