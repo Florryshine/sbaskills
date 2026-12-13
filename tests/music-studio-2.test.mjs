@@ -28,6 +28,8 @@ test('Music Studio 2 exposes beat library, advanced arrangement and audio produc
   assert.match(client, /AudioProductionPanel/);
   assert.match(client, /generationMode/);
   assert.match(client, /neuralEnabled/);
+  assert.match(client, /timeline_verification/);
+  assert.match(client, /Audio \/ lyric timing check/);
   assert.match(client, /\/api\/admin\/music-studio\/jobs/);
   const beats = read('../components/studio/BeatLibrary.tsx');
   assert.match(beats, /\/api\/admin\/music-studio\/beats/);
