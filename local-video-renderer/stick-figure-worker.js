@@ -112,7 +112,7 @@ async function processJob(job) {
    tokens.forEach((w,i)=>{const span=d*weights[i]/sum;words.push({w,s:Number(at.toFixed(3)),e:Number((at+span).toFixed(3)),line:index});at+=span;});
    cursor=end;
   });
-  const scenePlan={...job.scene_plan,durationSeconds:totalDuration,scenes:alignedScenes};
+  const scenePlan={...job.scene_plan,durationSeconds:totalDuration,scenes:alignedScenes,wordTimings:words};
   await update(job,{stage:'rendering',progress:50,scene_plan:scenePlan,stage_message:'Rendering the illustrated Canvas shots with the original SBA stick-figure rig.'});
   const webDir=path.join(workDir,'web');await cp(PREVIEW,webDir,{recursive:true});
   const fontDir=path.join(UPSTREAM,'template','web','fonts');
