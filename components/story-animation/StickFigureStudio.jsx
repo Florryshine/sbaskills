@@ -40,7 +40,7 @@ export default function StickFigureStudio(){
   catch(e){setError(e.message);}finally{setBusy(false);}
  };
  const statusColor=job?.status==='completed'?'text-emerald-700':job?.status==='failed'?'text-rose-700':job?.status==='awaiting_review'?'text-blue-700':'text-amber-700';
- const previewUrl=useMemo(()=>job?.scene_plan?'/story-animation/stick-figure/preview.html?job='+encodeURIComponent(job.id):'/story-animation/stick-figure/index.html',[job?.id,job?.scene_plan]);
+ const hasPlan=Boolean(job?.scene_plan);\n const previewUrl=useMemo(()=>hasPlan?'/story-animation/stick-figure/preview.html?job='+encodeURIComponent(job.id):'/story-animation/stick-figure/index.html',[job?.id,hasPlan]);
  return <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
   <header className="rounded-3xl bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 p-6 text-white sm:p-8">
    <p className="text-xs font-black uppercase tracking-[.24em] text-yellow-300">SBA CHARACTER STORY ENGINE</p>
