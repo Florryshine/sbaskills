@@ -27,7 +27,7 @@
     "test:upstream-animation-restoration": "node --test tests/upstream-animation-restoration.test.mjs tests/upstream-animation-runner.test.mjs tests/template-studio-upstream.test.mjs tests/template-studio-production.test.mjs",
     "smoke:upstream-template-studio": "node scripts/smoke-template-studio-upstream.mjs",
     "test:zach-3d": "node --test tests/zach-3d-scene-contract.test.mjs tests/zach-3d-pipeline.test.mjs tests/zach-3d-animation.test.mjs tests/zach-3d-audio-sync.test.mjs tests/zach-3d-audio-mix.test.mjs tests/zach-3d-production.test.mjs",
-    "test:stick-figure-production": "node --test tests/stick-figure-production.test.mjs tests/stick-figure-production-integration.test.mjs"
+    "test:stick-figure-production": "node --test tests/stick-figure-production.test.mjs tests/stick-figure-production-integration.test.mjs tests/stick-figure-audio-mix.test.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
