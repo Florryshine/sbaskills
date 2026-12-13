@@ -26,11 +26,11 @@ test('queue migration isolates Stick Figure from the generic upstream worker',()
  const migration=read('../supabase/migrations/20261213090000_stick_figure_production_jobs.sql');
  assert.match(migration,/template_id not in \('zach-d-films','stick-figure'\)/);
  assert.match(migration,/function public\.claim_stick_figure_job/);
- assert.match(migration,/add column if not exists topic text/i);
  assert.match(migration,/template_id = 'stick-figure'/);
 });
 test('follow-up migration registers Stick Figure and prevents the generic worker from claiming it',()=>{
  const migration=read('../supabase/migrations/20261213110000_stick_figure_queue_claim_fix.sql');
+ assert.match(migration,/add column if not exists topic text/i);
  assert.match(migration,/template_id = 'stick-figure'/);
  assert.match(migration,/template_id not in \('zach-d-films','stick-figure'\)/);
  assert.match(migration,/function public\.claim_stick_figure_job/);
