@@ -1,4 +1,8 @@
 -- Repair the live upstream queue contract for the dedicated Stick Figure worker.
+-- Keep the topic field explicit: the API and worker use it independently of title/spec.
+alter table public.upstream_template_jobs
+  add column if not exists topic text;
+
 -- This follow-up is safe after the original Stick Figure migration and keeps the
 -- generic upstream worker from stealing Stick Figure jobs.
 alter table public.upstream_template_jobs
