@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateZachPackage, validateZachScript } from '../lib/zach-3d/pipeline.mjs';
-import { validateZachGenerationRequest } from '../lib/zach-3d/scene-contract.mjs';
+import { validateZachGenerationRequest, normalizeZachScenePlanOutput, validateZachScenePlan } from '../lib/zach-3d/scene-contract.mjs';
 
 const request = () => validateZachGenerationRequest({
   topic: 'What if a human suddenly became ten times stronger?',
@@ -67,4 +67,20 @@ test('stops before scene planning when the generated script is invalid', async (
     },
   }), /narration/i);
   assert.deepEqual(calls, ['script']);
+});
+
+test('normalizes common camera vocabulary emitted by LLMs before strict scene validation', () => {
+  const raw = { ...plan(), version: '1', scenes: [{ ...plan().scenes[0], camera: { ...plan().scenes[0].camera, movement: 'dolly-in' }, lighting: 'natural', transition: 'crossfade' }] };
+  const normalized = normalizeZachScenePlanOutput(raw);
+  assert.equal(normalized.version, 1);
+  assert.equal(normalized.scenes[0].camera.movement, 'push-in');
+  assert.equal(normalized.scenes[0].lighting, 'daylight');
+  assert.equal(normalized.scenes[0].transition, 'fade');
+  assert.doesNotThrow(() => validateZachScenePlan(normalized));
+});
+
+test('unwraps a scenePlan wrapper returned by structured generation', () => {
+  const normalized = normalizeZachScenePlanOutput({ scenePlan: plan(), provider: 'test' });
+  assert.equal(normalized.title, plan().title);
+  assert.equal(normalized.scenes.length, 1);
 });
