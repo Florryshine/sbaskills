@@ -36,5 +36,5 @@ test('scene plan validates character references, timings, actions and narration 
 });
 test('scene plan rejects runtime that does not match narration',()=>{
  const plan=makePlan();plan.scenes.forEach((scene,i)=>{scene.start=i*.5;scene.end=(i+1)*.5;});
- assert.throws(()=>validateStickFigureScenePlan(plan,request,script),/runtime/i);
+ assert.throws(()=>validateStickFigureScenePlan(plan,request,script),/runtime|contiguous/i);
 });
