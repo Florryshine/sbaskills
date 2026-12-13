@@ -12,6 +12,15 @@ test('production Stick Figure workspace uses its dedicated queue API and Canvas 
  assert.match(studio,/Approve story and render MP4/);
  assert.ok(!studio.includes('const hasPlan=Boolean(job?.scene_plan);\\n const previewUrl'),'Studio must not contain an escaped literal newline in executable JSX');
 });
+test('Stick Figure route opens the production studio without the obsolete preview-only workspaces',()=>{
+ const page=read('../app/admin/stick-figure/page.js');
+ const studio=read('../components/story-animation/StickFigureStudio.jsx');
+ assert.match(page,/StickFigureStudio/);
+ assert.doesNotMatch(page,/GenerateVideo|EngineWorkspace/);
+ assert.match(studio,/Your finished video will appear here/);
+ assert.match(studio,/Approve story and render MP4/);
+ assert.match(studio,/Open final MP4/);
+});
 test('Canvas renderer supports validated generated scene data while retaining the authored sample fallback',()=>{
  const index=read('../public/story-animation/stick-figure/index.html');
  const runtime=read('../public/story-animation/stick-figure/generated-shots.js');
