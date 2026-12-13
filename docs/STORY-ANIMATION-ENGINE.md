@@ -17,11 +17,13 @@ Each route locks its workspace to one engine. No cross-engine tabs or shared vis
 
 ## Stick Figure 2D
 
-- Original source modules are served from `public/story-animation/stick-figure/`.
-- Canvas 2D at 1080×1920 / 30 FPS.
-- Shot timing, camera transforms, illustrated environments, character rig, transitions and word-timed captions.
-- Preview runs in a local iframe without external services.
-- Current sample narration audio is not bundled.
+- Admin workspace: `/admin/stick-figure`; production API: `/api/admin/stick-figure`.
+- Visual renderer: the original SBA Canvas 2D stick rig in `public/story-animation/stick-figure/`, not the separate Ben/Maya/Prof Stickman engine.
+- Topic/question/story/script/explanation → validated narration script → validated JSON scene plan → human approval → Nigerian-English TTS → measured scene timing and captions → procedural music/SFX → Canvas/Playwright render → H.264/AAC MP4 → SBA storage.
+- Jobs reuse `upstream_template_jobs` with an isolated `claim_stick_figure_job()` RPC. The generic upstream worker is explicitly excluded from Zach 3D and Stick Figure jobs.
+- The job-driven preview renders the generated scene plan with the same character rig and scene compositor used by the production worker. The original hand-authored preview remains the fallback sample.
+- v1 limits: vertical 9:16, 30 FPS, 20–120 seconds, 720p or 1080p. Narration and the deterministic music/SFX bed are generated locally/by existing SBA services; no paid video-generation API is used.
+- Finished MP4s are verified, uploaded through `uploadFinalVideo`, and registered as a Knowledge Asset, Content Asset and primary Media File. Social auto-publishing is off by default.
 
 ## Zach-style 3D
 
