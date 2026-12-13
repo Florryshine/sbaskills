@@ -98,6 +98,7 @@ const sections = [
       { href: '/admin/template-studio', label: 'Template Studio' },
       { href: '/admin/mixed-visual-studio', label: 'Mixed Visual Studio' },
       { href: '/admin/music-studio', label: 'Music Learning Video' },
+      { href: '/admin/music-studio-2', label: 'Music Studio 2' },
       { href: '/admin/text-animations', label: 'Text Animations' },
       { href: '/admin/affirmations', label: 'Affirmation Studio' },
       { href: '/admin/dance-content-studio', label: 'Dance Content Studio' },
