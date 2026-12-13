@@ -90,7 +90,7 @@ async function processJob(job) {
   if(!job.approved_at) {
    let sourceMaterial='';
    if(request.knowledgeAssetId) {
-    const {data,error}=await supabase.from('knowledge_assets').select('keyword,subject,summary,raw_content,key_concepts,definitions,examples,facts').eq('id',request.knowledgeAssetId).maybeSingle();
+    const {data,error}=await supabase.from('knowledge_assets').select('keyword,subject,summary,raw_content,key_concepts').eq('id',request.knowledgeAssetId).maybeSingle();
     if(error||!data)throw new Error('Knowledge Asset could not be loaded: '+(error?.message||'not found'));
     sourceMaterial=JSON.stringify(data);
    }
