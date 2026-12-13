@@ -1,5 +1,5 @@
-import StoryAnimationEngineWorkspace from '@/components/story-animation/EngineWorkspace';
+import StickFigureStudio from '@/components/story-animation/StickFigureStudio';
 
 export default function StickFigureStudioPage() {
-  return <StoryAnimationEngineWorkspace initialEngine="stick" />;
+  return <StickFigureStudio />;
 }
