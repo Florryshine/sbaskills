@@ -1,0 +1,95 @@
+name: Original upstream template queue worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/upstream-template-worker.yml'
+      - 'local-video-renderer/upstream-template-worker.js'
+      - 'lib/template-studio/**'
+      - 'vendor/claude-animation-skills/skills/**'
+  schedule:
+    - cron: '*/5 * * * *'
+
+concurrency:
+  group: upstream-template-render-queue
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  render-one-job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      VIDEO_STORAGE_PROVIDER: ${{ secrets.VIDEO_STORAGE_PROVIDER || 'supabase' }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+      UPSTREAM_TEMPLATE_RUN_ONCE: '1'
+      UPSTREAM_TEMPLATE_RENDER_TIMEOUT_MS: '1800000'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Check the correct upstream queue
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${NEXT_PUBLIC_SUPABASE_URL}" || { echo "::error::NEXT_PUBLIC_SUPABASE_URL or SUPABASE_URL secret is missing"; exit 1; }
+          test -n "${SUPABASE_SERVICE_ROLE_KEY}" || { echo "::error::SUPABASE_SERVICE_ROLE_KEY secret is missing"; exit 1; }
+          body=$(curl -sS --fail-with-body --get \
+            "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/upstream_template_jobs" \
+            --data-urlencode "select=id" \
+            --data-urlencode "template_id=neq.zach-d-films" \
+            --data-urlencode "status=in.(queued,processing)" \
+            --data-urlencode "limit=1" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}") || { echo "::error::Upstream queue query failed: ${body}"; exit 1; }
+          if [ "${body}" = "[]" ]; then
+            echo "No original upstream template jobs are waiting."
+            echo "has_jobs=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Original upstream template jobs are waiting."
+            echo "has_jobs=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.has_jobs == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.has_jobs == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install FFmpeg and Python runtime
+        if: steps.check.outputs.has_jobs == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg python3 python3-pip unzip
+
+      - name: Install SBA dependencies
+        if: steps.check.outputs.has_jobs == 'true'
+        run: npm ci
+
+      - name: Install original upstream renderers and browser runtime
+        if: steps.check.outputs.has_jobs == 'true'
+        run: bash vendor/claude-animation-skills/kit/setup.sh
+
+      - name: Validate worker and renderer syntax
+        if: steps.check.outputs.has_jobs == 'true'
+        run: |
+          node --check local-video-renderer/upstream-template-worker.js
+          node --check lib/template-studio/upstream-runtime.mjs
+          node --check lib/template-studio/spec-contract.mjs
+
+      - name: Render one queued original template
+        if: steps.check.outputs.has_jobs == 'true'
+        run: node local-video-renderer/upstream-template-worker.js
