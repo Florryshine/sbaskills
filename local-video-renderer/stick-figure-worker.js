@@ -61,6 +61,22 @@ async function update(job,patch) {
   .eq('id',job.id).eq('claim_token',job.claim_token).select('id').maybeSingle();
  if(error)throw new Error(error.message);if(!data)throw new Error('Stick Figure job lease was lost.');return data;
 }
+async function ensureKnowledgeAsset(job,script) {
+ if(job.knowledge_asset_id)return job.knowledge_asset_id;
+ const subject=['biology','chemistry','physics','mathematics'].includes(job.request?.subject)?job.request.subject:'general';
+ const keyword=String(script.title||job.topic||'Stick Figure lesson').slice(0,200);
+ const {data:found,error:findError}=await supabase.from('knowledge_assets').select('id').eq('keyword',keyword).eq('subject',subject).limit(1);
+ if(findError)throw new Error('Knowledge Asset lookup failed: '+findError.message);
+ if(found?.[0]?.id)return found[0].id;
+ const {data:created,error}=await supabase.from('knowledge_assets').insert({
+  keyword,topic_type:subject==='general'?'creator_video':'curriculum_topic',subject,
+  summary:'Stick Figure animation: '+keyword,raw_content:JSON.stringify(script).slice(0,12000),
+  learning_objectives:[],key_concepts:(script.beats||[]).map(x=>x.visualIntent).slice(0,12),
+  definitions:[],examples:[],facts:[],common_mistakes:[],sub_topics:[],status:'draft',source:'stick_figure_2d_engine'
+ }).select('id').single();
+ if(error)throw new Error('Knowledge Asset creation failed: '+error.message);
+ return created.id;
+}
 async function processJob(job) {
  let lostLease=false,workDir=null;
  const beat=async()=>{const {data,error}=await supabase.from('upstream_template_jobs').update({heartbeat_at:new Date().toISOString(),updated_at:new Date().toISOString()})
@@ -78,7 +94,8 @@ async function processJob(job) {
     sourceMaterial=JSON.stringify(data);
    }
    const pkg=await generateStickFigurePackage({request,sourceMaterial,onStage:async(stage)=>update(job,{stage,progress:stage==='generating_script'?5:12,stage_message:stage==='generating_script'?'Writing the spoken Stick Figure story.':'Directing the Canvas scenes and character actions.'})});
-   await update(job,{script:pkg.script,scene_plan:pkg.scenePlan,status:'awaiting_review',stage:'awaiting_review',progress:20,stage_message:'Story and visual plan ready. Review before rendering.',claim_token:null,worker_id:null,claimed_at:null,heartbeat_at:null});
+   const knowledgeAssetId=await ensureKnowledgeAsset(job,pkg.script);
+   await update(job,{title:pkg.script.title,knowledge_asset_id:knowledgeAssetId,script:pkg.script,scene_plan:pkg.scenePlan,status:'awaiting_review',stage:'awaiting_review',progress:20,stage_message:'Story and visual plan ready. Review before rendering.',claim_token:null,worker_id:null,claimed_at:null,heartbeat_at:null});
    console.log('[stick-figure-worker] awaiting review',job.id,pkg.script.title);
    return;
   }
@@ -132,9 +149,42 @@ async function processJob(job) {
   await run('ffmpeg',['-y','-v','error','-i',path.join(workDir,'silent.mp4'),'-i',path.join(audioDir,'narration.wav'),'-map','0:v:0','-map','1:a:0','-vf','scale='+width+':'+height+':flags=lanczos','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-af','loudnorm=I=-16:TP=-1.5:LRA=10','-c:a','aac','-b:a','192k','-ar','48000','-shortest','-movflags','+faststart',output],workDir,timeoutMs);
   const verification=assertFinalMp4(output,requestObj,totalDuration);
   const buffer=await readFile(output);
-  const uploaded=await uploadFinalVideo({supabase,bucket:'lesson-videos',storagePath:'stick-figure/'+job.id+'.mp4',buffer,contentType:'video/mp4'});
+  await update(job,{stage:'uploading',progress:92,stage_message:'Uploading MP4 and registering it in the SBA content library.'});
+  const slug=String(job.title||job.topic||'stick-figure').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'stick-figure';
+  const uploaded=await uploadFinalVideo({supabase,bucket:'lesson-videos',storagePath:'stick-figure/'+job.id+'/'+slug+'.mp4',buffer,contentType:'video/mp4'});
   if(lostLease)throw new Error('Job lease was lost after upload; refusing to mark a different worker as complete.');
-  await update(job,{status:'completed',stage:'completed',progress:100,stage_message:'Stick Figure MP4 verified and uploaded to SBA storage.',video_url:uploaded.videoUrl,storage_path:uploaded.storagePath,storage_provider:uploaded.provider,bytes:uploaded.bytes,duration_seconds:verification.duration,completed_at:new Date().toISOString(),error_message:null,claim_token:null,worker_id:null,claimed_at:null,heartbeat_at:null});
+  const metadata={stick_figure_job_id:job.id,engine:'stick-figure-2d',title:job.title,topic:job.topic,caption:job.script?.narration||'',video_url:uploaded.videoUrl,video_storage_path:uploaded.storagePath,storage_provider:uploaded.provider,durationSeconds:verification.duration,rendered_at:new Date().toISOString(),mime:'video/mp4'};
+  let contentAssetId=job.content_asset_id||null;
+  if(!contentAssetId){
+   const {data:existing,error:lookupError}=await supabase.from('content_assets').select('id').contains('metadata',{stick_figure_job_id:job.id}).limit(1).maybeSingle();
+   if(lookupError)throw new Error('Content asset recovery lookup failed: '+lookupError.message);
+   contentAssetId=existing?.id||null;
+  }
+  if(contentAssetId){
+   const {error}=await supabase.from('content_assets').update({title:job.title,body:metadata.caption,metadata,asset_type:'creator_video',format:'video',status:'draft'}).eq('id',contentAssetId);
+   if(error)throw new Error('Content asset update failed: '+error.message);
+  }else{
+   const {data:asset,error}=await supabase.from('content_assets').insert({knowledge_asset_id:job.knowledge_asset_id,asset_type:'creator_video',format:'video',title:job.title,body:metadata.caption,status:'draft',metadata}).select('id').single();
+   if(error)throw new Error('Content asset insert failed: '+error.message);
+   contentAssetId=asset.id;
+  }
+  await update(job,{content_asset_id:contentAssetId,video_url:uploaded.videoUrl,storage_path:uploaded.storagePath,storage_provider:uploaded.provider,bytes:uploaded.bytes,duration_seconds:verification.duration});
+  let mediaId=job.media_file_id||null;
+  if(!mediaId){
+   const {data:existing,error}=await supabase.from('media_files').select('id').eq('content_asset_id',contentAssetId).eq('media_type','video').eq('role','primary').maybeSingle();
+   if(error)throw new Error('Media file recovery lookup failed: '+error.message);
+   mediaId=existing?.id||null;
+  }
+  const mediaPayload={content_asset_id:contentAssetId,media_type:'video',role:'primary',position:0,url:uploaded.videoUrl,storage_path:uploaded.storagePath,mime_type:'video/mp4',file_size_bytes:buffer.length,duration_seconds:verification.duration,source:'render',alt_text:job.title};
+  if(mediaId){
+   const {error}=await supabase.from('media_files').update(mediaPayload).eq('id',mediaId);
+   if(error)throw new Error('Media file update failed: '+error.message);
+  }else{
+   const {data:media,error}=await supabase.from('media_files').insert(mediaPayload).select('id').single();
+   if(error)throw new Error('Media file insert failed: '+error.message);
+   mediaId=media.id;
+  }
+  await update(job,{media_file_id:mediaId,status:'completed',stage:'completed',progress:100,stage_message:'Stick Figure MP4 verified, uploaded and registered in the SBA content library.',video_url:uploaded.videoUrl,storage_path:uploaded.storagePath,storage_provider:uploaded.provider,bytes:uploaded.bytes,duration_seconds:verification.duration,completed_at:new Date().toISOString(),error_message:null,claim_token:null,worker_id:null,claimed_at:null,heartbeat_at:null});
   console.log('[stick-figure-worker] completed',job.id,uploaded.videoUrl,verification);
  } catch(error) {
   console.error('[stick-figure-worker] failed '+job.id+':',error);
