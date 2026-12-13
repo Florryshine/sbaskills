@@ -21,7 +21,7 @@ test('request contract defaults to the original vertical 30fps preview format',(
 });
 test('request rejects empty topics and unsupported runtimes',()=>{
  assert.throws(()=>validateStickFigureRequest({topic:'  '}),/Topic/);
- assert.throws(()=>validateStickFigureRequest({topic:'Dreams',durationSeconds:300}),/Duration/);
+ assert.throws(()=>validateStickFigureRequest({topic:'Dreams',durationSeconds:300}),/Duration/);\n assert.throws(()=>validateStickFigureRequest({topic:'Dreams',aspectRatio:'16:9'}),/9:16/);
 });
 test('script contract requires 4–24 contiguous narration beats that reproduce the full script',()=>{
  assert.throws(()=>validateStickFigureScript({...script,beats:[{id:'x',narration:'Missing a sentence',visualIntent:'x'}]},30),/4–24/);
