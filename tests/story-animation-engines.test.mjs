@@ -9,7 +9,8 @@ test('Stick Figure engine ships its original canvas rig and playable shot timeli
   assert.match(read('../public/story-animation/stick-figure/shots.js'),/const SHOTS = \[\]/);
   assert.match(read('../public/story-animation/stick-figure/main.js'),/window\.renderFrame = renderFrame/);
   assert.match(read('../public/story-animation/stick-figure/preview.js'),/requestAnimationFrame/);
-  assert.match(read('../app/admin/stick-figure/page.js'),/initialEngine="stick"/);
+  assert.match(read('../app/admin/stick-figure/page.js'),/StickFigureStudio/);
+  assert.match(read('../components/story-animation/StickFigureStudio.jsx'),/preview\.html\?job=/);
 });
 
 test('Zach-style 3D engine includes procedural human rig, textures and inverse kinematics',()=>{
