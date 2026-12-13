@@ -92,7 +92,7 @@
       for(const ch of scene.characters){
         const base=plan.characters.find(c=>c.id===ch.characterId);if(!base)continue;
         const motion=poseFor(ch.pose,lt);
-        drawStick(ctx,{x:ch.x,y:ch.y,s:ch.scale,flip:ch.facing,cols:[base.color,'#f6f1e8'],hat:base.hat==='none'?undefined:base.hat,hatCol:base.color,shadow:true,...motion,face:faceFor(ch.expression)});
+        drawStick(ctx,{x:ch.x,y:ch.y,s:ch.scale,flip:ch.facing,cols:[base.color,'#f6f1e8'],hat:base.hat,hatCol:base.color,shadow:true,...motion,face:faceFor(ch.expression)});
       }
       if(scene.effects.includes('sparkle')){sparkle(ctx,850,980,65,Math.sin(t*4)*.5+.5);}
       if(scene.effects.includes('impact')){burst(ctx,540,1050,100,12,'#ffd23a',7);}
