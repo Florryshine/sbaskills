@@ -783,7 +783,7 @@ export default function CameraAnimation3DStudio() {
           <label className="mt-4 flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-amber-200 bg-amber-50 p-5 text-center text-sm font-bold text-amber-900 hover:bg-amber-100"><span>＋ Load a 3D prop (.glb)<input type="file" accept=".glb,model/gltf-binary" className="sr-only" onChange={(event) => loadProp(event.target.files?.[0])} /></span></label>
           {propAssets.length > 0 && <select aria-label="Saved props" defaultValue="" onChange={(event) => event.target.value && useSavedAsset(event.target.value, 'prop')} className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Open a saved prop from this browser…</option>{propAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select>}
           {loadedProps.length > 0 && <div className="mt-3 space-y-2">{loadedProps.map((prop) => <div key={prop.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs"><span className="truncate font-semibold text-slate-700">{prop.name}</span><button onClick={() => removeProp(prop.id)} className="font-bold text-rose-600">Remove</button></div>)}</div>}
-          <p className="mt-2 text-xs leading-5 text-slate-500">Props are separate scene objects with their own transform records. Their source GLB files remain reusable in IndexedDB.</p>
+          <p className="mt-2 text-xs leading-5 text-slate-500">Props are separate scene objects with their own transform records. Their source GLB files remain reusable locally and in shared Storage.</p>
         </div>
       </section>
 
@@ -813,7 +813,7 @@ export default function CameraAnimation3DStudio() {
           <h2 className="font-black text-slate-900">Rendering and privacy</h2>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
             <li>• Three.js and GLTFLoader run locally in the SBASkills page.</li>
-            <li>• Imported GLB files remain in the local library and are uploaded to the private SBA lesson-videos bucket for queued production renders.</li>
+            <li>• Imported GLB files remain in the local library and are uploaded to the shared SBA lesson-videos Storage bucket for queued production renders.</li>
             <li>• Camera movement and character placement are evaluated from the shared canonical SBA project schema.</li>
             <li>• Multiple GLB characters and props can coexist in one scene; imported character clips use independent animation mixers.</li>
             <li>• WebM capture remains a local preview/export fallback; production MP4 renders run through the Remotion worker.</li>
