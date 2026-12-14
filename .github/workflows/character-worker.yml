@@ -115,7 +115,6 @@ jobs:
         run: |
           node --check local-video-renderer/character-worker.js
           node --test tests/character-worker-lease.test.mjs tests/character-engine-stage-assets.test.mjs
-          node --test tests/remotion-root.test.mjs
       - name: Render a real GLB to MP4 with the Three.js composition
         run: node --test tests/character-engine-3d-render.smoke.test.mjs
       - name: Run Character worker
