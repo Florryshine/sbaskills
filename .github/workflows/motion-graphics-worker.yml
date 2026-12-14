@@ -38,11 +38,8 @@ jobs:
         with:
           bun-version: latest
 
-      - name: Install Chrome for Remotion
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y chromium-browser
-          echo "CHROME_PATH=$(which chromium-browser)" >> "$GITHUB_ENV"
+      - name: Install Remotion Chromium
+        run: npx remotion browser ensure
 
       - name: Install dependencies
         run: npm ci || npm install
