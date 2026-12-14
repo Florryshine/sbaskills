@@ -23,37 +23,75 @@ const sceneAt = (project, seconds) => {
 };
 
 function fallbackCharacter() {
-  const root = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: '#986044', roughness: 0.8 });
-  const shirt = new THREE.MeshStandardMaterial({ color: '#f1f4f7', roughness: 0.8 });
-  const trousers = new THREE.MeshStandardMaterial({ color: '#263b58', roughness: 0.8 });
-  const add = (geometry, material, y, x = 0) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(x, y, 0);
+  const group = new THREE.Group();
+  const material = (color, roughness = 0.78) => new THREE.MeshStandardMaterial({ color, roughness });
+  const skin = material('#986044');
+  const shirt = material('#f1f4f7');
+  const trousers = material('#263b58');
+  const dark = material('#20242c');
+  const white = material('#ffffff');
+  const eye = material('#16191e');
+  const mouth = material('#5d2928');
+  const makeMesh = (geometry, mat, position, parent = group) => {
+    const mesh = new THREE.Mesh(geometry, mat);
+    mesh.position.set(...position);
     mesh.castShadow = true;
-    root.add(mesh);
+    mesh.receiveShadow = true;
+    parent.add(mesh);
     return mesh;
   };
-  add(new THREE.CapsuleGeometry(0.28, 0.58, 5, 12), shirt, 1.35);
-  add(new THREE.SphereGeometry(0.3, 24, 16), skin, 2.05);
-  add(new THREE.CapsuleGeometry(0.1, 0.6, 4, 8), trousers, 0.55, -0.13);
-  add(new THREE.CapsuleGeometry(0.1, 0.6, 4, 8), trousers, 0.55, 0.13);
-  return root;
+  makeMesh(new THREE.CapsuleGeometry(0.23, 0.48, 5, 10), shirt, [0, 1.48, 0]);
+  makeMesh(new THREE.CylinderGeometry(0.12, 0.13, 0.2, 16), skin, [0, 1.86, 0]);
+  makeMesh(new THREE.SphereGeometry(0.32, 24, 18), skin, [0, 2.2, 0]);
+  makeMesh(new THREE.SphereGeometry(0.33, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), dark, [0, 2.31, -0.025]);
+  makeMesh(new THREE.SphereGeometry(0.035, 12, 10), white, [-0.115, 2.22, 0.286]);
+  makeMesh(new THREE.SphereGeometry(0.035, 12, 10), white, [0.115, 2.22, 0.286]);
+  makeMesh(new THREE.SphereGeometry(0.017, 10, 8), eye, [-0.115, 2.22, 0.315]);
+  makeMesh(new THREE.SphereGeometry(0.017, 10, 8), eye, [0.115, 2.22, 0.315]);
+  makeMesh(new THREE.BoxGeometry(0.12, 0.025, 0.018), mouth, [0, 2.045, 0.306]);
+  makeMesh(new THREE.CapsuleGeometry(0.105, 0.54, 4, 8), trousers, [-0.13, 0.65, 0]);
+  makeMesh(new THREE.CapsuleGeometry(0.105, 0.54, 4, 8), trousers, [0.13, 0.65, 0]);
+  makeMesh(new THREE.BoxGeometry(0.25, 0.11, 0.38), dark, [-0.13, 0.12, 0.08]);
+  makeMesh(new THREE.BoxGeometry(0.25, 0.11, 0.38), dark, [0.13, 0.12, 0.08]);
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.27, 1.73, 0);
+  group.add(leftArm);
+  const leftUpper = makeMesh(new THREE.CapsuleGeometry(0.075, 0.42, 4, 8), shirt, [0, -0.25, 0], leftArm);
+  leftUpper.rotation.z = -0.25;
+  makeMesh(new THREE.SphereGeometry(0.09, 12, 10), skin, [-0.08, -0.53, 0], leftArm);
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.27, 1.73, 0);
+  group.add(rightArm);
+  const rightUpper = makeMesh(new THREE.CapsuleGeometry(0.075, 0.42, 4, 8), shirt, [0, -0.25, 0], rightArm);
+  rightUpper.rotation.z = 0.22;
+  makeMesh(new THREE.SphereGeometry(0.09, 12, 10), skin, [0.12, -0.53, 0], rightArm);
+  group.userData.sbaFallback = true;
+  group.userData.leftArm = leftArm;
+  group.userData.rightArm = rightArm;
+  group.userData.head = group.children.find((child) => child.geometry?.type === 'SphereGeometry');
+  return group;
 }
 
 function makeClassroom() {
   const group = new THREE.Group();
-  const add = (size, position, color) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+  const material = (color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness });
+  const addBox = (name, size, position, color) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material(color));
+    mesh.name = name;
     mesh.position.set(...position);
     mesh.receiveShadow = true;
     mesh.castShadow = true;
     group.add(mesh);
+    return mesh;
   };
-  add([18, 0.18, 18], [0, -0.12, 0], '#b9a58c');
-  add([18, 6, 0.2], [0, 3, -7], '#e8edf2');
-  add([7.2, 2.1, 0.12], [0, 2.7, -6.85], '#174b45');
-  add([3.5, 0.16, 1.3], [0, 1, 1.8], '#936341');
+  addBox('Classroom floor', [16, 0.18, 16], [0, -0.1, -1], '#b9a58c');
+  addBox('Rear classroom wall', [16, 6, 0.2], [0, 3, -7], '#e8edf2');
+  addBox('Chalkboard frame', [7.4, 2.35, 0.18], [0, 2.65, -6.82], '#574b3c');
+  addBox('Chalkboard', [7.1, 2.05, 0.08], [0, 2.65, -6.69], '#174b45');
+  addBox('Window frame', [2.4, 2.5, 0.16], [5.3, 3.1, -6.8], '#ffffff');
+  addBox('Window glass', [2.15, 2.25, 0.05], [5.3, 3.1, -6.68], '#b9dce9');
+  addBox('Teacher desk top', [3.5, 0.16, 1.3], [0, 1, 1.7], '#936341');
+  [-1.55, 1.55].forEach((x) => [-0.45, 0.45].forEach((z) => addBox('Desk leg', [0.12, 1, 0.12], [x, 0.45, 1.7 + z], '#65452f')));
   return group;
 }
 
@@ -241,7 +279,7 @@ export function CharacterEngine3DVideo({ project, audioSrc = null }) {
     if (directed?.pos && directed?.target) {
       runtime.camera.position.set(directed.pos.x, directed.pos.y, directed.pos.z);
       runtime.camera.lookAt(directed.target.x, directed.target.y, directed.target.z);
-      runtime.camera.fov = Math.max(25, Math.min(75, 50 / (directed.focal || 1)));
+      runtime.camera.fov = Math.max(28, Math.min(72, 50 / (directed.focal || 1)));
       runtime.camera.aspect = width / height;
       runtime.camera.updateProjectionMatrix();
     }
