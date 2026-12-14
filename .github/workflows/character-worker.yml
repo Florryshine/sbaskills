@@ -43,7 +43,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: character-render-queue
+  group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('character-tests-{0}', github.ref) || 'character-render-queue' }}
   cancel-in-progress: false
 
 jobs:
