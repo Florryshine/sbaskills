@@ -1,6 +1,22 @@
 name: Character animation queue worker
 
 on:
+  push:
+    branches: [fix/upstream-template-job-dispatch]
+    paths:
+      - 'app/admin/camera-animation/**'
+      - 'app/api/admin/character-animation/**'
+      - 'lib/character-engine/**'
+      - 'lib/camera-animation/**'
+      - 'remotion/character-engine/**'
+      - 'remotion/Root.jsx'
+      - 'local-video-renderer/character-worker.js'
+      - 'tests/character-engine-*.test.mjs'
+      - 'tests/character-engine-*.smoke.test.mjs'
+      - 'tests/camera-animation-upload-glb.test.mjs'
+      - 'tests/character-worker-lease.test.mjs'
+      - 'tests/remotion-root.test.mjs'
+      - '.github/workflows/character-worker.yml'
   pull_request:
     paths:
       - 'app/admin/camera-animation/**'
@@ -32,7 +48,7 @@ concurrency:
 
 jobs:
   test:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     name: Test GLB staging and render a real MP4
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -59,7 +75,7 @@ jobs:
         run: node --test tests/character-engine-3d-render.smoke.test.mjs
 
   render:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.event_name != 'push'
     name: Claim and render queued Character Animation jobs
     runs-on: ubuntu-latest
     timeout-minutes: 50
