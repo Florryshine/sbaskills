@@ -82,6 +82,8 @@ test('Three.js GLB composition renders a real H.264 MP4 from a staged GLB', asyn
     });
     const inputProps = { project, audioSrc: null };
     const composition = await selectComposition({ serveUrl, id: 'CharacterEngine3DVideo', inputProps });
+    assert.equal(composition.width, project.width, 'Remotion composition must preserve the selected project width');
+    assert.equal(composition.height, project.height, 'Remotion composition must preserve the selected project height');
     await renderMedia({
       composition, serveUrl, codec: 'h264', outputLocation: output, inputProps,
       concurrency: 1, imageFormat: 'jpeg', jpegQuality: 70,
