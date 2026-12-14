@@ -73,6 +73,7 @@ test('Three.js GLB composition renders a real H.264 MP4 from a staged GLB', asyn
         dialogue: [], props: [],
       }],
     });
+    assert.equal(project.characters[0].assetFile, 'fixtures/smoke.glb', 'normalized project must retain staged GLB file references');
     const serveUrl = await bundle({
       entryPoint: path.resolve('remotion/index.js'),
       publicDir,
