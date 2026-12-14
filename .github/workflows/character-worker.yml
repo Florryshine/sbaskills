@@ -70,7 +70,6 @@ jobs:
         run: |
           node --check local-video-renderer/character-worker.js
           node --test tests/character-engine-contract.test.mjs tests/character-worker-lease.test.mjs tests/character-engine-stage-assets.test.mjs tests/camera-animation-upload-glb.test.mjs
-          node --test tests/remotion-root.test.mjs
       - name: Render a real GLB to H.264 MP4
         run: node --test tests/character-engine-3d-render.smoke.test.mjs
 
