@@ -1,8 +1,10 @@
 name: Stick Figure 2D production worker
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [stick-figure-job]
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
 concurrency:
   group: stick-figure-render-queue
   cancel-in-progress: false
