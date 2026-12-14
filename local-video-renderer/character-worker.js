@@ -220,7 +220,7 @@ async function renderJob(job) {
       inputProps,
       imageFormat: 'jpeg',
       jpegQuality: 90,
-      concurrency: Math.max(1, Math.min(4, Number(process.env.CHARACTER_RENDER_CONCURRENCY || 2))),
+      concurrency: hasCloudGLB ? 1 : Math.max(1, Math.min(4, Number(process.env.CHARACTER_RENDER_CONCURRENCY || 2))),
       chromiumOptions: hasCloudGLB ? { gl: 'swangle' } : undefined,
       onProgress: () => {},
     });
