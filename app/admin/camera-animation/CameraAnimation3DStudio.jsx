@@ -433,7 +433,7 @@ export default function CameraAnimation3DStudio() {
       setStatus(file.name + ' added as a separate 3D character. ' + rig.bones.length + ' bones, ' + rig.animationClips.length + ' animation clips, ' + rig.morphTargets.length + ' morph targets.' + savedNote);
     } catch (error) {
       console.error('Character GLB load failed:', error);
-      setStatus('Character could not be loaded. Check that the GLB is valid and contains its resources.');
+      setStatus('Character could not be loaded: ' + (error.message || 'Check that the GLB is valid and contains its resources.'));
     }
   }, [refreshAssetLists]);
 
@@ -479,7 +479,7 @@ export default function CameraAnimation3DStudio() {
       setStatus('3D environment loaded. Adjust the model origin/scale in your source file if the framing is not ideal.' + savedNote);
     } catch (error) {
       console.error('Environment GLB load failed:', error);
-      setStatus('Environment could not be loaded. Check that the GLB is valid and contains its resources.');
+      setStatus('Environment could not be loaded: ' + (error.message || 'Check that the GLB is valid and contains its resources.'));
     }
   }, [refreshAssetLists]);
 
@@ -530,7 +530,7 @@ export default function CameraAnimation3DStudio() {
       setStatus(file.name + ' added to the scene as a reusable 3D prop.' + savedNote);
     } catch (error) {
       console.error('Prop GLB load failed:', error);
-      setStatus('Prop could not be loaded. Check that the GLB is valid and self-contained.');
+      setStatus('Prop could not be loaded: ' + (error.message || 'Check that the GLB is valid and self-contained.'));
     }
   }, [refreshAssetLists]);
 
