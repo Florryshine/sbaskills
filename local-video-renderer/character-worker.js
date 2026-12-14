@@ -162,49 +162,88 @@ async function renderJob(job) {
     }, 'narration metadata');
   }
 
-  const bund = await getBundle();
-  const inputProps = { project, audioSrc: narration ? narration.audioSrc : null };
-  const composition = await selectComposition({
-    serveUrl: bund,
-    id: 'CharacterEngineVideo',
-    inputProps,
-  });
+  const hasCloudGLB = [
+    ...(project.characters || []),
+    ...(project.props || []),
+    ...(project.scenes || []).map((scene) => scene.environment || {}),
+  ].some((asset) => typeof asset.assetPath === 'string' && asset.assetPath.length > 0);
 
-  await updateClaimedJob(job, { stage: 'rendering', stage_message: 'Rendering frames…' }, 'render stage');
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), `character-render-${job.id}-`));
+  const publicDir = path.join(workspace, 'public');
+  const bundleDir = path.join(workspace, 'bundle');
+  const outPath = path.join(workspace, `character-${job.id}.mp4`);
+  try {
+    fs.mkdirSync(publicDir, { recursive: true });
+    const sharedPublic = path.join(__dirname, '..', 'public');
+    if (fs.existsSync(sharedPublic)) fs.cpSync(sharedPublic, publicDir, { recursive: true });
 
-  const outPath = path.join(os.tmpdir(), `character-${job.id}.mp4`);
-  await renderMedia({
-    composition,
-    serveUrl: bund,
-    codec: 'h264',
-    outputLocation: outPath,
-    inputProps,
-    imageFormat: 'jpeg',
-    jpegQuality: 90,
-    onProgress: () => {},
-  });
+    let renderProject = project;
+    let compositionId = 'CharacterEngineVideo';
+    if (hasCloudGLB) {
+      await updateClaimedJob(job, { stage: 'staging_assets', stage_message: 'Downloading approved GLB assets from shared SBA Storage…' }, 'asset staging');
+      const { stageCharacterAssets } = require('../lib/character-engine/stage-assets');
+      const staged = await stageCharacterAssets(project, { storage: supabase.storage, publicDir });
+      renderProject = staged.project;
+      compositionId = 'CharacterEngine3DVideo';
+      await updateClaimedJob(job, {
+        project: renderProject,
+        duration_seconds: require('../lib/character-engine/schema').projectDuration(renderProject),
+        stage: 'bundling',
+        stage_message: `Staged ${staged.stagedCount} GLB asset(s); preparing deterministic Three.js renderer.`,
+      }, 'staged project');
+    } else {
+      await updateClaimedJob(job, {
+        project,
+        duration_seconds: require('../lib/character-engine/schema').projectDuration(project),
+        stage: 'bundling',
+        stage_message: 'Preparing the existing character animation renderer…',
+      }, 'project metadata');
+    }
 
-  await updateClaimedJob(job, { stage: 'uploading', stage_message: 'Uploading video…' }, 'upload stage');
+    // Each render gets an isolated public directory and bundle so two jobs cannot
+    // overwrite one another's GLBs or capture stale files from a cached bundle.
+    const serveUrl = await bundle({
+      entryPoint: ENTRY,
+      publicDir,
+      outDir: bundleDir,
+      onProgress: () => {},
+    });
+    const inputProps = { project: renderProject, audioSrc: narration ? narration.audioSrc : null };
+    const composition = await selectComposition({ serveUrl, id: compositionId, inputProps });
 
-  const buffer = fs.readFileSync(outPath);
-  const storagePath = `${job.id}.mp4`;
-  // Shared storage abstraction is ESM; this worker is CommonJS, so load it dynamically.
-  const { uploadFinalVideo } = await import('../lib/storage/videoStorage.js');
-  const stored = await uploadFinalVideo({ supabase, bucket: BUCKET, storagePath, buffer });
-  fs.unlinkSync(outPath);
+    await updateClaimedJob(job, { stage: 'rendering', stage_message: `Rendering ${compositionId} to H.264 MP4…` }, 'render stage');
+    await renderMedia({
+      composition,
+      serveUrl,
+      codec: 'h264',
+      outputLocation: outPath,
+      inputProps,
+      imageFormat: 'jpeg',
+      jpegQuality: 90,
+      concurrency: Math.max(1, Math.min(4, Number(process.env.CHARACTER_RENDER_CONCURRENCY || 2))),
+      onProgress: () => {},
+    });
 
-  const publicUrl = { publicUrl: stored.videoUrl };
-  await updateClaimedJob(job, {
-    status: 'completed',
-    stage: 'completed',
-    stage_message: 'Done',
-    video_url: publicUrl.publicUrl,
-    claim_token: null,
-    worker_id: null,
-    claimed_at: null,
-    heartbeat_at: null,
-  }, 'completion');
-  console.log(`[character-worker] job ${job.id} completed -> ${publicUrl.publicUrl}`);
+    await updateClaimedJob(job, { stage: 'uploading', stage_message: 'Uploading video…' }, 'upload stage');
+    const buffer = fs.readFileSync(outPath);
+    const storagePath = `${job.id}.mp4`;
+    const { uploadFinalVideo } = await import('../lib/storage/videoStorage.js');
+    const stored = await uploadFinalVideo({ supabase, bucket: BUCKET, storagePath, buffer });
+
+    await updateClaimedJob(job, {
+      status: 'completed',
+      stage: 'completed',
+      stage_message: 'Done',
+      video_url: stored.videoUrl,
+      claim_token: null,
+      worker_id: null,
+      claimed_at: null,
+      heartbeat_at: null,
+    }, 'completion');
+    console.log(`[character-worker] job ${job.id} completed -> ${stored.videoUrl}`);
+  } finally {
+    fs.rmSync(workspace, { recursive: true, force: true });
+  }
 }
 
 // Process one claimed job with a lease heartbeat so a long render is not reclaimed mid-flight.
