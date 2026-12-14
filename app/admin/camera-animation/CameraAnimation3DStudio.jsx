@@ -329,7 +329,7 @@ export default function CameraAnimation3DStudio() {
             if (next >= totalDuration) {
               playback.playing = false;
               setPlaying(false);
-              setElapsed(DURATION);
+              setElapsed(totalDuration);
               if (playback.recording && recorderRef.current?.state === 'recording') recorderRef.current.stop();
               else setStatus('Canonical SBA scene timeline preview complete.');
             }
@@ -783,7 +783,7 @@ export default function CameraAnimation3DStudio() {
           <label className="text-xs font-bold text-slate-600">Character<select value={selectedCharacterId} onChange={(event) => setSelectedCharacterId(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">{project.characters.map((character) => <option key={character.id} value={character.id}>{character.name}</option>)}</select></label>
           <label className="text-xs font-bold text-slate-600">Action<select value={newAction} onChange={(event) => setNewAction(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">{CHARACTER_ACTIONS.filter((action) => action !== 'idle').map((action) => <option key={action} value={action}>{action}</option>)}</select></label>
           {newAction === 'expression' && <label className="text-xs font-bold text-slate-600">Expression<select value={newExpression} onChange={(event) => setNewExpression(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">{CHARACTER_EXPRESSIONS.map((expression) => <option key={expression} value={expression}>{expression}</option>)}</select></label>}
-          <label className="text-xs font-bold text-slate-600">Start (seconds)<input type="number" min="0" max={DURATION} step="0.1" value={newActionAt} onChange={(event) => setNewActionAt(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
+          <label className="text-xs font-bold text-slate-600">Start (seconds)<input type="number" min="0" max={projectDuration(project)} step="0.1" value={newActionAt} onChange={(event) => setNewActionAt(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
           <label className="text-xs font-bold text-slate-600">Duration (seconds)<input type="number" min="0.2" max={DURATION} step="0.1" value={newActionDuration} onChange={(event) => setNewActionDuration(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
           <button onClick={addActionCue} className="self-end rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-black text-white hover:bg-blue-600">＋ Add cue</button>
         </div>
