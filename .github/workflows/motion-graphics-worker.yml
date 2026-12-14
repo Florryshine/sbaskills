@@ -5,6 +5,9 @@ name: Motion Graphics Worker
 # is drained with MOTION_RUN_ONCE=1 and the runner exits.
 
 on:
+  # motion_jobs has a DB sweeper; this schedule is a recovery path for missed dispatches.
+  schedule:
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       job_id:
