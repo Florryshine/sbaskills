@@ -58,12 +58,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Install system dependencies
-        run: |
-          if ! command -v ffprobe >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends ffmpeg
-          fi
       - name: Install application dependencies
         run: npm ci
       - name: Install Remotion Chromium
