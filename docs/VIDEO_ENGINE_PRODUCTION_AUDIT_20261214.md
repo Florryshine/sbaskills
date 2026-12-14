@@ -61,7 +61,7 @@ A saved image event or completed job row is useful production evidence, but it i
 
 The original audit above recorded the missing bridge. The following implementation has since been added to the PR branch; it is not production-live until the PR is merged and the required database migrations are applied.
 
-- The Camera-Directed Animation page now obtains a signed upload token from the admin API and uploads each imported character, environment and prop directly to the existing `lesson-videos` Storage bucket. This avoids routing large GLB bodies through the Next.js/Vercel request limit.
+- The Camera-Directed Animation page now obtains a signed upload token from the admin API and uploads each imported character, environment and prop directly to the new private `character-animation-assets` Storage bucket. This avoids routing large GLB bodies through the Next.js/Vercel request limit.
 - The canonical project retains `assetPath` and `assetBucket` references for each uploaded GLB while preserving the existing local IndexedDB library.
 - The Camera Animation page now offers **Render production MP4**. It submits the same normalized project JSON to the existing Character Animation job API; local WebM recording remains available as a fallback.
 - The worker detects cloud GLB references, validates and stages the objects into an isolated per-job Remotion public directory, and selects the new `CharacterEngine3DVideo` composition. Jobs without GLB references continue using the existing `CharacterEngineVideo` composition.
