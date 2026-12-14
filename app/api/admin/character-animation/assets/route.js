@@ -5,8 +5,8 @@ import { createAdminClient } from '@/lib/supabase-admin';
 
 export const runtime = 'nodejs';
 
-const BUCKET = 'lesson-videos';
-const MAX_BYTES = 100 * 1024 * 1024;
+const BUCKET = 'character-animation-assets';
+const MAX_BYTES = 50 * 1024 * 1024;
 
 export async function POST(req) {
   const { user, response } = await requireAdminApi();
