@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createBrowserClient } from '@/lib/supabase';
 import { getLocalAnimationAsset, listLocalAnimationAssets, saveLocalAnimationAsset } from '@/lib/camera-animation/asset-store';
 import { normalizeProject, sampleProject, projectDuration } from '@/lib/character-engine/schema';
 import { evaluateScene } from '@/lib/character-engine/resolve';
@@ -21,13 +22,22 @@ const INITIAL_PROJECT = normalizeProject({
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 async function uploadCloudAnimationAsset(file, kind) {
-  const form = new FormData();
-  form.set('file', file);
-  form.set('kind', kind);
-  const response = await fetch('/api/admin/character-animation/assets', { method: 'POST', body: form });
+  const response = await fetch('/api/admin/character-animation/assets', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fileName: file.name, size: file.size, kind }),
+  });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Could not upload the 3D asset to the shared library.');
-  return result;
+  if (!response.ok) throw new Error(result.error || 'Could not prepare the shared 3D asset upload.');
+  const supabase = createBrowserClient();
+  const { error } = await supabase.storage.from(result.assetBucket).uploadToSignedUrl(
+    result.assetPath,
+    result.uploadToken,
+    file,
+    { contentType: 'model/gltf-binary', upsert: false },
+  );
+  if (error) throw new Error('Could not upload GLB to shared Storage: ' + error.message);
+  return { assetPath: result.assetPath, assetBucket: result.assetBucket };
 }
 
 function sceneAtTime(project, seconds) {
