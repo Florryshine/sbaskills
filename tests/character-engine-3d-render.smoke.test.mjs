@@ -4,12 +4,39 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 const { bundle } = require('@remotion/bundler');
 const { selectComposition, renderMedia } = require('@remotion/renderer');
 const engine = require('../lib/character-engine');
+
+function findMp4Box(buffer, start, end, wanted) {
+  let offset = start;
+  while (offset + 8 <= end) {
+    let size = buffer.readUInt32BE(offset);
+    let header = 8;
+    if (size === 1) { size = Number(buffer.readBigUInt64BE(offset + 8)); header = 16; }
+    else if (size === 0) size = end - offset;
+    if (size < header || offset + size > end) return null;
+    if (buffer.toString('ascii', offset + 4, offset + 8) === wanted) return { payload: offset + header, end: offset + size };
+    offset += size;
+  }
+  return null;
+}
+
+function readMp4Duration(buffer) {
+  const moov = findMp4Box(buffer, 0, buffer.length, 'moov');
+  if (!moov) throw new Error('MP4 is missing its moov atom.');
+  const mvhd = findMp4Box(buffer, moov.payload, moov.end, 'mvhd');
+  if (!mvhd) throw new Error('MP4 is missing its movie header.');
+  const version = buffer[mvhd.payload];
+  const timescaleOffset = mvhd.payload + (version === 1 ? 20 : 12);
+  const durationOffset = mvhd.payload + (version === 1 ? 24 : 16);
+  const timescale = buffer.readUInt32BE(timescaleOffset);
+  const duration = version === 1 ? Number(buffer.readBigUInt64BE(durationOffset)) : buffer.readUInt32BE(durationOffset);
+  if (!timescale) throw new Error('MP4 movie timescale is invalid.');
+  return duration / timescale;
+}
 
 function makeTriangleGlb() {
   const positions = Buffer.alloc(36);
@@ -94,9 +121,11 @@ test('Three.js GLB composition renders a real H.264 MP4 from a staged GLB', asyn
       concurrency: 1, imageFormat: 'jpeg', jpegQuality: 70,
       chromiumOptions: { gl: 'swangle' },
     });
-    const stat = await fs.stat(output);
-    assert.ok(stat.size > 5000, 'rendered MP4 should contain encoded frames');
-    const duration = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', output]).toString().trim());
+    const mp4 = await fs.readFile(output);
+    assert.ok(mp4.length > 5000, 'rendered MP4 should contain encoded frames');
+    assert.ok(mp4.includes(Buffer.from('ftyp')), 'output should be an MP4 container');
+    assert.ok(mp4.includes(Buffer.from('avc1')), 'output should contain an H.264 video sample entry');
+    const duration = readMp4Duration(mp4);
     assert.ok(duration >= 1.9 && duration <= 2.2, 'rendered MP4 should preserve the 2-second project duration');
   } finally {
     await fs.rm(workspace, { recursive: true, force: true });
