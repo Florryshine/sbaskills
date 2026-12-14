@@ -63,7 +63,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Install application dependencies
-        run: npm ci --omit=dev
+        run: npm ci
       - name: Install Remotion Chromium
         run: npx remotion browser ensure
       - name: Run Character Animation contract and worker tests
