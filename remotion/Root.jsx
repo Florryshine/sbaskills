@@ -12,6 +12,7 @@ import {MotionGraphicsVideo} from './motion/MotionGraphicsVideo';
 import {ImageExplainerVideo} from './ImageExplainerVideo';
 import {StudioComposition} from './StudioComposition';
 import {CharacterEngineVideo, characterEngineDuration} from './character-engine/CharacterEngineVideo';
+import {CharacterEngine3DVideo, character3DEngineDuration} from './character-engine/CharacterEngine3DVideo';
 
 const FPS = 30;
 const calculateMetadata = ({props}) => {
@@ -210,6 +211,16 @@ export const Root = () => (
     <Composition
       id="CharacterEngineVideo"
       component={CharacterEngineVideo}
+      durationInFrames={300}
+      fps={FPS}
+      width={1920}
+      height={1080}
+      calculateMetadata={calculateCharacterMetadata}
+      defaultProps={characterDefaults}
+    />
+    <Composition
+      id="CharacterEngine3DVideo"
+      component={CharacterEngine3DVideo}
       durationInFrames={300}
       fps={FPS}
       width={1920}
