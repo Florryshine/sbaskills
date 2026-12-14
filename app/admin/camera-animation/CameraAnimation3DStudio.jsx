@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createBrowserClient } from '@/lib/supabase';
+import { uploadGlbWithTus } from '@/lib/camera-animation/upload-glb';
 import { getLocalAnimationAsset, listLocalAnimationAssets, saveLocalAnimationAsset } from '@/lib/camera-animation/asset-store';
 import { normalizeProject, sampleProject, projectDuration } from '@/lib/character-engine/schema';
 import { evaluateScene } from '@/lib/character-engine/resolve';
@@ -29,15 +29,12 @@ async function uploadCloudAnimationAsset(file, kind) {
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'Could not prepare the shared 3D asset upload.');
-  const supabase = createBrowserClient();
-  const { error } = await supabase.storage.from(result.assetBucket).uploadToSignedUrl(
-    result.assetPath,
-    result.uploadToken,
+  return uploadGlbWithTus({
     file,
-    { contentType: 'model/gltf-binary', upsert: false },
-  );
-  if (error) throw new Error('Could not upload GLB to shared Storage: ' + error.message);
-  return { assetPath: result.assetPath, assetBucket: result.assetBucket };
+    assetPath: result.assetPath,
+    assetBucket: result.assetBucket,
+    uploadToken: result.uploadToken,
+  });
 }
 
 function sceneAtTime(project, seconds) {
