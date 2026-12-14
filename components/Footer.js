@@ -47,6 +47,7 @@ export default function Footer() {
               <li><Link href="/blog" className="text-blue-200 hover:text-white transition">Blog</Link></li>
               <li><Link href="/library" className="text-blue-200 hover:text-white transition">Library</Link></li>
               <li><Link href="/about" className="text-blue-200 hover:text-white transition">About</Link></li>
+              <li><Link href="/verification" className="text-blue-200 hover:text-white transition">Business Verification</Link></li>
             </ul>
           </div>
 
@@ -93,6 +94,8 @@ export default function Footer() {
         <div className="mt-10 border-t border-white/10 pt-8 text-center text-sm text-blue-200">
           <p>
             &copy; {new Date().getFullYear()} Shiney Brain Academy. All rights reserved.
+            <span className="mx-2">·</span> CAC Business Name No. 9561372
+            <span className="mx-2">·</span><Link href="/verification" className="underline hover:text-white">Business verification</Link>
           </p>
         </div>
       </div>
