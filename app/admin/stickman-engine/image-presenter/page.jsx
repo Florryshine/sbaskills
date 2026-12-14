@@ -63,7 +63,7 @@ export default function StickmanImagePresenterPage() {
     try {
       const assetFor = need => {
         const a = assets[need.id];
-        return { id: need.id, subject: need.subject, title: a.title || need.subject, alt: a.alt || need.subject, mediaUrl: a.mediaUrl, sourceUrl: a.sourceUrl, provider: a.provider, mimeType: a.mimeType || 'image/jpeg', width: a.width, height: a.height, license: a.license, attribution: a.attribution, attributionRequired: a.attributionRequired, licenseVerified: a.licenseVerified, contentHash: a.contentHash };
+        return { id: need.id, subject: need.subject, title: a.title || need.subject, alt: a.alt || need.subject, mediaUrl: a.mediaUrl, sourceUrl: a.sourceUrl, provider: a.provider, mimeType: a.mimeType || 'image/jpeg', width: a.width, height: a.height, license: a.license, attribution: a.attribution, attributionRequired: a.attributionRequired, licenseVerified: a.licenseVerified, contentHash: a.contentHash, storagePath: a.localFile || null, storageBucket: a.storageBucket || 'lesson-videos' };
       };
       const project = { version: 1, id: 'image-presenter-' + Date.now(), title: plan.title, subject: plan.subject || plan.title, aspectRatio: plan.aspectRatio, mode: plan.mode, presenterId: 'prof', fps: 30, scenes: plan.scenes.map(scene => {
         const cue = { characterId: 'prof', gesture: scene.presenter.gesture, position: scene.presenter.position, ...(scene.presenter.target ? { target: scene.presenter.target } : {}) };
