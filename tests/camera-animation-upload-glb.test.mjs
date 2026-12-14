@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { uploadGlbWithTus } from '../lib/camera-animation/upload-glb.js';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { uploadGlbWithTus } = require('../lib/camera-animation/upload-glb.js');
 
 test('uploads a GLB in resumable chunks using the signed token', async () => {
   const bytes = new Blob([Buffer.alloc(13, 7)]);
