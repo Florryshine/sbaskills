@@ -1,6 +1,19 @@
 name: Character animation queue worker
 
 on:
+  pull_request:
+    paths:
+      - 'app/admin/camera-animation/**'
+      - 'app/api/admin/character-animation/**'
+      - 'lib/character-engine/**'
+      - 'remotion/character-engine/**'
+      - 'remotion/Root.jsx'
+      - 'local-video-renderer/character-worker.js'
+      - 'tests/character-engine-*.test.mjs'
+      - 'tests/character-engine-*.smoke.test.mjs'
+      - 'tests/character-worker-lease.test.mjs'
+      - 'tests/remotion-root.test.mjs'
+      - '.github/workflows/character-worker.yml'
   repository_dispatch:
     types: [character-job]
   workflow_dispatch:
@@ -16,7 +29,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    name: Test GLB staging and render a real MP4
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install application dependencies
+        run: npm ci --omit=dev
+      - name: Install Remotion Chromium
+        run: npx remotion browser ensure
+      - name: Run Character Animation contract and worker tests
+        run: |
+          node --check local-video-renderer/character-worker.js
+          node --test tests/character-engine-contract.test.mjs tests/character-worker-lease.test.mjs tests/character-engine-stage-assets.test.mjs
+          node --test tests/remotion-root.test.mjs
+      - name: Render a real GLB to H.264 MP4
+        run: node --test tests/character-engine-3d-render.smoke.test.mjs
+
   render:
+    if: github.event_name != 'pull_request'
     name: Claim and render queued Character Animation jobs
     runs-on: ubuntu-latest
     timeout-minutes: 50
