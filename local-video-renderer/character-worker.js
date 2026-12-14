@@ -186,7 +186,7 @@ async function renderJob(job) {
       renderProject = staged.project;
       compositionId = 'CharacterEngine3DVideo';
       await updateClaimedJob(job, {
-        project: renderProject,
+        project,
         duration_seconds: require('../lib/character-engine/schema').projectDuration(renderProject),
         stage: 'bundling',
         stage_message: `Staged ${staged.stagedCount} GLB asset(s); preparing deterministic Three.js renderer.`,
