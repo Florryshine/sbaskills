@@ -1,6 +1,6 @@
 // Deterministic Three.js GLB renderer for Remotion.
 // The browser studio and worker both evaluate the same project schema.
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AbsoluteFill, Audio, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -72,12 +72,14 @@ export function CharacterEngine3DVideo({ project, audioSrc = null }) {
   const { fps, width, height } = useVideoConfig();
   const hostRef = useRef(null);
   const runtimeRef = useRef(null);
+  const [ready, setReady] = useState(false);
   const projectRef = useRef(project);
   projectRef.current = project;
 
   useEffect(() => {
     const handle = delayRender('Loading GLB character animation assets');
     let cancelled = false;
+    setReady(false);
     let renderer;
     let runtime;
     const boot = async () => {
@@ -168,7 +170,10 @@ export function CharacterEngine3DVideo({ project, audioSrc = null }) {
         runtime = { scene, camera, renderer, actors, props, environments, ground };
         runtimeRef.current = runtime;
         renderer.render(scene, camera);
-        if (!cancelled) continueRender(handle);
+        if (!cancelled) {
+          setReady(true);
+          continueRender(handle);
+        }
       } catch (error) {
         console.error('[CharacterEngine3DVideo] GLB initialization failed', error);
         continueRender(handle);
@@ -190,7 +195,7 @@ export function CharacterEngine3DVideo({ project, audioSrc = null }) {
 
   useLayoutEffect(() => {
     const runtime = runtimeRef.current;
-    if (!runtime) return;
+    if (!runtime || !ready) return;
     const seconds = frame / fps;
     const active = sceneAt(projectRef.current, seconds);
     const scene = active.scene;
@@ -241,7 +246,7 @@ export function CharacterEngine3DVideo({ project, audioSrc = null }) {
       runtime.camera.updateProjectionMatrix();
     }
     runtime.renderer.render(runtime.scene, runtime.camera);
-  }, [frame, fps, width, height]);
+  }, [frame, fps, width, height, ready]);
 
   const active = sceneAt(project, frame / fps);
   const dialogue = active.scene?.dialogue?.[0]?.text || active.scene?.narration || '';
