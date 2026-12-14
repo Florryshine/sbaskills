@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { evaluateScene } from '../../lib/character-engine/resolve';
 import { projectDuration } from '../../lib/character-engine/schema';
-import { createRigController, driveCharacter } from '../../lib/character-engine/rig-animation';
+import { createRigController, findActionClip, selectActiveAction, applyProceduralPose, applyMorphExpression } from '../../lib/character-engine/rig-animation';
 
 const sceneAt = (project, seconds) => {
   let start = 0;
@@ -203,8 +203,16 @@ export function CharacterEngine3DVideo({ project, audioSrc = null }) {
       actor.group.position.set(Number(member.x) || 0, 0, Number(member.z) || 0);
       actor.group.rotation.y = Number(member.facing) < 0 ? Math.PI : 0;
       if (actor.rig) {
-        driveCharacter(actor.rig, scene, member, active.local, 0, actor.mixer);
-        if (actor.mixer) actor.mixer.setTime(Math.max(0, active.local));
+        const actionName = selectActiveAction(scene, member.charId, active.local, actor.rig);
+        const clip = findActionClip(actor.rig, actionName);
+        if (actor.mixer) {
+          actor.mixer.stopAllAction();
+          if (clip) actor.mixer.clipAction(clip).play();
+          const cue = (scene.actions || []).filter((item) => item.charId === member.charId && active.local >= Number(item.at || 0) && active.local <= Number(item.at || 0) + Number(item.dur || 1.5)).sort((a, b) => Number(b.at || 0) - Number(a.at || 0))[0];
+          actor.mixer.setTime(Math.max(0, active.local - Number(cue?.at || 0)));
+        }
+        if (!clip) applyProceduralPose(actor.rig, member.pose || {}, active.local);
+        applyMorphExpression(actor.rig, member.pose?.expression || 'neutral', Math.max(member.pose?.mouthOpen || 0, member.face?.mouthOpen || 0), member.face?.blink || 0);
       }
     });
 
