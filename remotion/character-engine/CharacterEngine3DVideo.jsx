@@ -249,6 +249,13 @@ export function CharacterEngine3DVideo({ project, audioSrc = null }) {
       if (!actor) return;
       actor.group.position.set(Number(member.x) || 0, 0, Number(member.z) || 0);
       actor.group.rotation.y = Number(member.facing) < 0 ? Math.PI : 0;
+      if (actor.model.userData?.sbaFallback) {
+        const t = active.local;
+        actor.group.position.y = Math.sin(t * 2.1) * 0.025;
+        actor.model.userData.leftArm.rotation.z = Math.sin(t * 1.3) * 0.035;
+        actor.model.userData.rightArm.rotation.z = -0.15 - Math.max(0, Math.sin((t - 4) * Math.PI / 4)) * 0.45;
+        actor.model.userData.head.rotation.x = t > 8 && t < 12 ? Math.sin((t - 8) * Math.PI) * 0.08 : 0;
+      }
       if (actor.rig) {
         const actionName = selectActiveAction(scene, member.charId, active.local, actor.rig);
         const clip = findActionClip(actor.rig, actionName);
