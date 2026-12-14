@@ -5,8 +5,8 @@ on:
     types: [character-job]
   workflow_dispatch:
   schedule:
-    # Safety net if an immediate dispatch was missed (e.g. Vault token not configured).
-    - cron: '*/15 * * * *'
+    # Five-minute recovery path if the immediate DB dispatch is missed.
+    - cron: '*/5 * * * *'
 
 permissions:
   contents: read
