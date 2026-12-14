@@ -18,8 +18,29 @@ const INITIAL_PROJECT = normalizeProject({
     actions: scene.actions.filter((action) => action.charId === 'teacher1'),
   })),
 });
-const DURATION = projectDuration(INITIAL_PROJECT);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+async function uploadCloudAnimationAsset(file, kind) {
+  const form = new FormData();
+  form.set('file', file);
+  form.set('kind', kind);
+  const response = await fetch('/api/admin/character-animation/assets', { method: 'POST', body: form });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Could not upload the 3D asset to the shared library.');
+  return result;
+}
+
+function sceneAtTime(project, seconds) {
+  let start = 0;
+  for (let index = 0; index < project.scenes.length; index += 1) {
+    const scene = project.scenes[index];
+    const end = start + (Number(scene.duration) || 0);
+    if (seconds < end || index === project.scenes.length - 1) return { scene, index, start, local: Math.max(0, seconds - start) };
+    start = end;
+  }
+  return { scene: project.scenes[0], index: 0, start: 0, local: 0 };
+}
+
 
 function disposeObject(root) {
   if (!root) return;
@@ -142,6 +163,7 @@ export default function CameraAnimation3DStudio() {
   const [loadedCharacters, setLoadedCharacters] = useState([]);
   const [loadedProps, setLoadedProps] = useState([]);
   const [modelDetails, setModelDetails] = useState(null);
+  const [queueing, setQueueing] = useState(false);
 
   useEffect(() => { if (runtimeRef.current) runtimeRef.current.project = project; }, [project]);
 
@@ -257,7 +279,8 @@ export default function CameraAnimation3DStudio() {
           const now = performance.now();
           const playback = playbackRef.current;
           if (playback.playing) {
-            const next = Math.min(DURATION, (now - playback.start) / 1000);
+            const totalDuration = projectDuration(runtime.project);
+            const next = Math.min(totalDuration, (now - playback.start) / 1000);
             playback.elapsed = next;
             const delta = Math.min(clock.getDelta(), 0.05);
             const blinkPhase = next % 3.7;
@@ -270,13 +293,14 @@ export default function CameraAnimation3DStudio() {
               runtime.characterRoot.userData.rightArm.rotation.z = -0.15 - Math.max(0, Math.sin((t - 4) * Math.PI / 4)) * 0.45;
               runtime.characterRoot.userData.head.rotation.x = t > 8 && t < 12 ? Math.sin((t - 8) * Math.PI) * 0.08 : 0;
             }
-            const activeScene = runtime.project.scenes[0];
-            const sceneState = evaluateScene(runtime.project, activeScene, Math.min(next, activeScene.duration));
+            const active = sceneAtTime(runtime.project, next);
+            const activeScene = active.scene;
+            const sceneState = evaluateScene(runtime.project, activeScene, active.local);
             sceneState.cast.forEach((member) => {
               const actor = runtime.actorMap.get(member.charId);
               if (actor) {
                 applyActorSceneState(actor.group, member);
-                if (actor.rigController) driveCharacter(actor.rigController, activeScene, member, next, delta, actor.mixer);
+                if (actor.rigController) driveCharacter(actor.rigController, activeScene, member, active.local, delta, actor.mixer);
               }
             });
             (activeScene.props || []).forEach((sceneProp) => {
@@ -302,7 +326,7 @@ export default function CameraAnimation3DStudio() {
               playback.lastUi = now;
               setElapsed(next);
             }
-            if (next >= DURATION) {
+            if (next >= totalDuration) {
               playback.playing = false;
               setPlaying(false);
               setElapsed(DURATION);
@@ -355,6 +379,7 @@ export default function CameraAnimation3DStudio() {
       const actorId = 'actor-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36));
       const fit = fitGLTFModel(runtime.THREE, model, { targetHeight: 2.7 });
       const rig = inspectGLTFModel(model, gltf.animations);
+      const cloudAsset = await uploadCloudAnimationAsset(file, 'character');
       const blinkTargets = [];
       model.traverse((node) => {
         if (!node.isMesh) return;
@@ -386,7 +411,7 @@ export default function CameraAnimation3DStudio() {
       runtime.actorMap.set(actorId, { id: actorId, name: file.name, group: actorGroup, mixer, rigController, blinkTargets, rig, fit, builtIn: false, assetId });
       runtime.project = normalizeProject({
         ...runtime.project,
-        characters: [...runtime.project.characters, { id: actorId, name: file.name, assetId, assetKind: 'character' }],
+        characters: [...runtime.project.characters, { id: actorId, name: file.name, assetId, assetKind: 'character', assetPath: cloudAsset.assetPath, assetBucket: cloudAsset.assetBucket }],
         scenes: runtime.project.scenes.map((scene, index) => index === 0 ? {
           ...scene,
           cast: [...scene.cast, { charId: actorId, x: actorX, z: 0, facing: 1 }],
@@ -418,6 +443,7 @@ export default function CameraAnimation3DStudio() {
       const gltf = await runtime.loader.loadAsync(url);
       const model = gltf.scene;
       const fit = fitGLTFModel(runtime.THREE, model, { maxDimension: 14 });
+      const cloudAsset = await uploadCloudAnimationAsset(file, 'environment');
       runtime.environmentFit = fit;
       model.traverse((node) => {
         if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
@@ -428,7 +454,7 @@ export default function CameraAnimation3DStudio() {
       }
       runtime.environmentRoot = model;
       runtime.scene.add(model);
-      runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, environment: { ...scene.environment, assetName: file.name, assetId: existingAssetId } } : scene) });
+      runtime.project = normalizeProject({ ...runtime.project, scenes: runtime.project.scenes.map((scene, index) => index === 0 ? { ...scene, environment: { ...scene.environment, assetName: file.name, assetId: existingAssetId || cloudAsset.assetPath, assetPath: cloudAsset.assetPath, assetBucket: cloudAsset.assetBucket } } : scene) });
       setProject(runtime.project);
       setEnvironmentName(file.name);
       let savedNote = '';
@@ -463,6 +489,7 @@ export default function CameraAnimation3DStudio() {
       const gltf = await runtime.loader.loadAsync(url);
       const model = gltf.scene;
       const fit = fitGLTFModel(runtime.THREE, model, { targetHeight: 1.2 });
+      const cloudAsset = await uploadCloudAnimationAsset(file, 'prop');
       model.traverse((node) => {
         if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; }
       });
@@ -485,7 +512,7 @@ export default function CameraAnimation3DStudio() {
       runtime.propMap.set(propId, { id: propId, name: file.name, group: propGroup, assetId, fit });
       runtime.project = normalizeProject({
         ...runtime.project,
-        props: [...runtime.project.props, { id: propId, name: file.name, assetId, assetKind: 'prop' }],
+        props: [...runtime.project.props, { id: propId, name: file.name, assetId, assetKind: 'prop', assetPath: cloudAsset.assetPath, assetBucket: cloudAsset.assetBucket }],
         scenes: runtime.project.scenes.map((scene, index) => index === 0 ? {
           ...scene,
           props: [...scene.props, { propId, x, y: 0, z, rotationY: 0, scale: 1 }],
@@ -592,6 +619,24 @@ export default function CameraAnimation3DStudio() {
     }, undefined, () => setStatus('Could not read this image background.'));
   }, []);
 
+  const queueMP4 = async () => {
+    const renderProject = runtimeRef.current?.project || project;
+    if (!renderProject?.scenes?.length) { setStatus('Create a scene before queueing an MP4 render.'); return; }
+    setQueueing(true);
+    setStatus('Uploading the project references and queueing the production MP4 render…');
+    try {
+      const response = await fetch('/api/admin/character-animation', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: renderProject.title || 'Camera-directed 3D animation', project: renderProject }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.id) throw new Error(result.error || 'The render could not be queued.');
+      setStatus('Production MP4 queued: ' + result.id + '. The worker will stage the GLB assets and render the same project timeline.');
+    } catch (error) {
+      setStatus(error.message || 'Could not queue the production MP4.');
+    } finally { setQueueing(false); }
+  };
+
   const play = () => {
     const playback = playbackRef.current;
     playback.elapsed = 0;
@@ -675,7 +720,7 @@ export default function CameraAnimation3DStudio() {
         <div>
           <p className="text-xs font-black uppercase tracking-[.25em] text-blue-600">SBA ANIMATION LAB · 3D FOUNDATION</p>
           <h1 className="mt-2 text-3xl font-black text-slate-900 sm:text-4xl">Camera-Directed 3D Animation</h1>
-          <p className="mt-2 max-w-3xl text-sm text-slate-600">Load reusable 3D characters and environments, direct the camera by time, and record locally in your browser. No AI video generation, paid API or external rendering service.</p>
+          <p className="mt-2 max-w-3xl text-sm text-slate-600">Load reusable 3D characters and environments, direct the camera by time, preview locally, and queue a production MP4 render. No paid video-generation API.</p>
         </div>
         <span className="w-fit rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">THREE.JS · LOCAL RENDER</span>
       </header>
@@ -683,14 +728,15 @@ export default function CameraAnimation3DStudio() {
       <section className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3 text-white">
           <div className="text-sm font-bold">Interactive 3D scene <span className="ml-2 font-normal text-slate-400">16:9 · 30 FPS capture</span></div>
-          <div className="font-mono text-sm text-slate-300">{elapsed.toFixed(1)}s / {DURATION.toFixed(1)}s</div>
+          <div className="font-mono text-sm text-slate-300">{elapsed.toFixed(1)}s / {projectDuration(project).toFixed(1)}s</div>
         </div>
         <div className="h-[300px] bg-black sm:h-[480px] lg:h-[560px]">
           <div ref={hostRef} className="h-full w-full" />
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t border-white/10 p-4">
           <button onClick={play} disabled={playing || recording || !characterReady} className="rounded-xl bg-yellow-400 px-5 py-3 text-sm font-black text-slate-950 hover:bg-yellow-300 disabled:opacity-50">▶ Play project timeline</button>
-          <button onClick={record} disabled={playing || recording || !characterReady} className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-black text-white hover:bg-emerald-400 disabled:opacity-50">⬇ Record & download</button>
+          <button onClick={record} disabled={playing || recording || !characterReady} className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-black text-white hover:bg-emerald-400 disabled:opacity-50">⬇ Record WebM</button>
+          <button onClick={queueMP4} disabled={queueing || playing || !characterReady} className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white hover:bg-blue-500 disabled:opacity-50">{queueing ? "Queueing…" : "Render production MP4"}</button>
           <button onClick={toggleInspect} disabled={playing || recording} className="rounded-xl border border-white/20 px-4 py-3 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-50">{inspect ? 'Return to directed camera' : 'Inspect 360°'}</button>
           <button onClick={reset} className="rounded-xl border border-white/20 px-4 py-3 text-sm font-bold text-white hover:bg-white/10">Reset</button>
           <span className="min-w-[220px] flex-1 text-xs text-slate-400">{status}</span>
@@ -757,10 +803,10 @@ export default function CameraAnimation3DStudio() {
           <h2 className="font-black text-slate-900">Rendering and privacy</h2>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
             <li>• Three.js and GLTFLoader run locally in the SBASkills page.</li>
-            <li>• Character and environment files are saved in this browser’s IndexedDB library; no cloud upload or external generation API.</li>
+            <li>• Imported GLB files remain in the local library and are uploaded to the private SBA lesson-videos bucket for queued production renders.</li>
             <li>• Camera movement and character placement are evaluated from the shared canonical SBA project schema.</li>
             <li>• Multiple GLB characters and props can coexist in one scene; imported character clips use independent animation mixers.</li>
-            <li>• Video capture uses the browser MediaRecorder and downloads WebM.</li>
+            <li>• WebM capture remains a local preview/export fallback; production MP4 renders run through the Remotion worker.</li>
             <li>• Common humanoid GLB bone names are mapped automatically; unsupported rigs can use embedded clips or remain in a neutral pose.</li>
             <li>• Timed procedural gestures and morph-target facial expressions are available in the project timeline.</li>
           </ul>
