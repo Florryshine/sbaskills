@@ -21,7 +21,7 @@ test('uploads a GLB in resumable chunks using the signed token', async () => {
   const result = await uploadGlbWithTus({
     file: bytes,
     assetPath: 'character-animation-assets/test/character.glb',
-    assetBucket: 'lesson-videos',
+    assetBucket: 'character-animation-assets',
     uploadToken: 'signed-token',
     supabaseUrl: 'https://example.supabase.co',
     anonKey: 'sb_publishable_test',
@@ -39,7 +39,7 @@ test('rejects a missing upload location', async () => {
   await assert.rejects(uploadGlbWithTus({
     file: new Blob([Buffer.alloc(4)]),
     assetPath: 'character-animation-assets/test/a.glb',
-    assetBucket: 'lesson-videos',
+    assetBucket: 'character-animation-assets',
     uploadToken: 'token',
     supabaseUrl: 'https://example.supabase.co',
     fetchImpl: async () => new Response(null, { status: 201 }),
