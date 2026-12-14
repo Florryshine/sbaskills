@@ -58,6 +58,11 @@ test('Three.js GLB composition renders a real H.264 MP4 from a staged GLB', asyn
   const bundleDir = path.join(workspace, 'bundle');
   const output = path.join(workspace, 'glb-smoke.mp4');
   try {
+    await fs.mkdir(publicDir, { recursive: true });
+    const sharedPublic = path.resolve('public');
+    try { await fs.cp(sharedPublic, publicDir, { recursive: true }); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
     await fs.mkdir(path.join(publicDir, 'fixtures'), { recursive: true });
     await fs.writeFile(path.join(publicDir, 'fixtures', 'smoke.glb'), makeTriangleGlb());
     const project = engine.normalizeProject({
