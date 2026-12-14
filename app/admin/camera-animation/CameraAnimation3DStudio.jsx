@@ -810,7 +810,7 @@ export default function CameraAnimation3DStudio() {
           <h2 className="font-black text-slate-900">Rendering and privacy</h2>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-slate-600">
             <li>• Three.js and GLTFLoader run locally in the SBASkills page.</li>
-            <li>• Imported GLB files remain in the local library and are uploaded to the shared SBA lesson-videos Storage bucket for queued production renders.</li>
+            <li>• Imported GLB files remain in the local library and are uploaded to the private SBA character-animation-assets bucket for queued production renders.</li>
             <li>• Camera movement and character placement are evaluated from the shared canonical SBA project schema.</li>
             <li>• Multiple GLB characters and props can coexist in one scene; imported character clips use independent animation mixers.</li>
             <li>• WebM capture remains a local preview/export fallback; production MP4 renders run through the Remotion worker.</li>
