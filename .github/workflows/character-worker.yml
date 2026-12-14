@@ -56,6 +56,6 @@ jobs:
       - name: Validate worker syntax and lease ownership
         run: |
           node --check local-video-renderer/character-worker.js
-          node --test tests/character-worker-lease.test.mjs
+          node --test tests/character-worker-lease.test.mjs tests/character-engine-stage-assets.test.mjs tests/remotion-root.test.mjs
       - name: Run Character worker
         run: node local-video-renderer/character-worker.js
