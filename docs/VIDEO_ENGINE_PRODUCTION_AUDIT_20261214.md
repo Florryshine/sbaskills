@@ -55,3 +55,26 @@ Hardening added in this PR:
 ## Verification boundary
 
 A saved image event or completed job row is useful production evidence, but it is not a substitute for inspecting final video frames. The Image Presenter smoke workflow renders the four scene modes; the new staging tests run in the existing Image Presenter workflow. Character Animation still requires the GLB-to-MP4 integration and production migration application described above.
+
+
+## GLB-to-MP4 implementation added on PR #201
+
+The original audit above recorded the missing bridge. The following implementation has since been added to the PR branch; it is not production-live until the PR is merged and the required database migrations are applied.
+
+- The Camera-Directed Animation page now obtains a signed upload token from the admin API and uploads each imported character, environment and prop directly to the existing `lesson-videos` Storage bucket. This avoids routing large GLB bodies through the Next.js/Vercel request limit.
+- The canonical project retains `assetPath` and `assetBucket` references for each uploaded GLB while preserving the existing local IndexedDB library.
+- The Camera Animation page now offers **Render production MP4**. It submits the same normalized project JSON to the existing Character Animation job API; local WebM recording remains available as a fallback.
+- The worker detects cloud GLB references, validates and stages the objects into an isolated per-job Remotion public directory, and selects the new `CharacterEngine3DVideo` composition. Jobs without GLB references continue using the existing `CharacterEngineVideo` composition.
+- The new Three.js composition loads the staged GLBs with GLTFLoader, clones skinned models safely, applies the same model fitting rules as the browser preview, evaluates the canonical scene/camera/action timeline, animates supported embedded clips or mapped humanoid rigs, renders environments and props, and includes dialogue/narration audio.
+- Each render gets its own Remotion bundle/public directory to prevent concurrent jobs from mixing GLB files. Headless workers use Remotion's `swangle` WebGL backend.
+- Added storage-staging unit tests, schema preservation assertions, a Remotion composition registration/bundle check, and a smoke test that creates a minimal GLB and verifies an actual H.264 MP4 render. The smoke suite is wired to run on pull requests.
+
+### Remaining production gates
+
+1. The PR and its CI checks must pass.
+2. Merge PR #201.
+3. Apply the existing Character Animation migrations `20261202000000_character_animation_jobs.sql` and `20261202000100_character_animation_dispatch.sql` to production; they are still absent from the production migration history observed in the audit.
+4. Apply the upstream-template worker migrations included in this PR.
+5. Upload one real rigged GLB through Camera Animation and verify the completed production MP4, including camera motion and embedded character animation.
+
+The current implementation deliberately does not claim that Poly Haven catalog search is a complete in-app character marketplace. It makes user-imported, self-contained GLB files renderable end to end first.
