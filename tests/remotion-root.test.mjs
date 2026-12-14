@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
-const EXPECTED = ['ImageExplainerVideo', 'LessonVideo', 'WhiteboardVideo', 'CartoonVideo', 'MotionGraphicsVideo', 'CharacterEngineVideo', 'TegakiVideo'];
+const EXPECTED = ['ImageExplainerVideo', 'LessonVideo', 'WhiteboardVideo', 'CartoonVideo', 'MotionGraphicsVideo', 'CharacterEngineVideo', 'CharacterEngine3DVideo', 'TegakiVideo'];
 
 test('Root.jsx registers every composition exactly once', () => {
   const src = readFileSync('remotion/Root.jsx', 'utf8');
