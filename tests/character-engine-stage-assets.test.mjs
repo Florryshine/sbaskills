@@ -39,6 +39,14 @@ test('rejects paths outside the managed asset prefix', () => {
   assert.throws(() => collectAssets({ characters: [{ assetPath: '../private.glb' }] }), /Invalid character animation asset path/);
 });
 
+
+test('rejects assets from any bucket other than the private character bucket', () => {
+  assert.throws(() => collectAssets({
+    characters: [{ assetBucket: 'lesson-videos', assetPath: 'character-animation-assets/a.glb' }],
+    scenes: [],
+  }), /managed character-animation-assets bucket/);
+});
+
 test('rejects corrupt downloads', async () => {
   const publicDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sba-character-assets-'));
   const storage = { from: () => ({ download: async () => ({ data: new Blob(['not a glb']), error: null }) }) };
