@@ -60,3 +60,8 @@ The separate `/admin/stickman-engine/image-presenter` page provides topic/script
 The Remotion composition consumes optional `imagePresenter.imageEvents` and `annotationEvents`, drawing images, labels, annotation boxes and image credits in sync with frame spans. The render CLI forwards these optional props while preserving legacy rendering. The existing worker now has a separate Image Presenter job path: it uses the existing TTS pipeline, compiles the project with `compileImagePresenterTimeline`, persists visual tracks, renders through the existing Remotion CLI and saves through the existing content/media pipeline. A migration adds project and compiled-track JSONB columns to `stickman_jobs`.
 
 A real-render smoke script covers single-image, comparison, sequence and diagram modes with a bundled local SVG fixture. Worker regression scenarios cover the same four project modes. Apply `supabase/migrations/20261127000000_stickman_image_presenter.sql` before queuing Image Presenter jobs in a deployed environment. No new video or image generation API is introduced.
+
+
+## Phase 8 — deterministic render asset staging
+
+The production worker now stages every acquired SBA Storage image into the job's isolated Remotion public directory before compiling the visual event track. The authoring page preserves the Storage bucket/object path in the project. The timeline receives local `images/presenter/...` paths, and the Remotion composition uses `staticFile()` instead of depending on a remote image URL loading during each rendered frame. Older projects can recover their object path from the public Supabase URL; external legacy URLs retain the previous fallback. Tests cover staging, legacy path recovery, remote-only compatibility and path validation.
