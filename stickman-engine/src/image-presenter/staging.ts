@@ -4,10 +4,32 @@ import path from 'node:path';
 const BUCKET = 'lesson-videos';
 const PREFIX = 'stickman-image-presenter/';
 
-function sceneAssets(project) {
+type PresenterAsset = {
+  id: string;
+  storageBucket?: string;
+  storagePath?: string;
+  localFile?: string;
+  mediaUrl?: string;
+  mimeType?: string;
+};
+type PresenterScene = {
+  type?: string;
+  image?: PresenterAsset;
+  left?: { image?: PresenterAsset };
+  right?: { image?: PresenterAsset };
+  items?: Array<{ image?: PresenterAsset }>;
+};
+type PresenterProject = { scenes?: PresenterScene[] };
+type StorageClient = {
+  from(bucket: string): {
+    download(path: string): Promise<{ data: Blob | null; error: { message: string } | null }>;
+  };
+};
+
+function sceneAssets(project: PresenterProject) {
   const assets = new Map();
   for (const scene of project?.scenes || []) {
-    const add = (asset) => {
+    const add = (asset?: PresenterAsset) => {
       if (asset?.id) assets.set(asset.id, asset);
     };
     if (scene.type === 'single-image' || scene.type === 'diagram-explanation') add(scene.image);
@@ -21,7 +43,7 @@ function sceneAssets(project) {
   return [...assets.values()];
 }
 
-function storagePathFor(asset, supabaseUrl) {
+function storagePathFor(asset: PresenterAsset, supabaseUrl?: string): string | null {
   const bucket = asset.storageBucket || BUCKET;
   if (bucket !== BUCKET) throw new Error(`Unsupported Image Presenter asset bucket: ${bucket}`);
   const explicit = asset.storagePath || asset.localFile;
@@ -54,9 +76,9 @@ function storagePathFor(asset, supabaseUrl) {
  * Assets without a known SBA Storage object path retain their existing remote
  * URL fallback for backwards compatibility.
  */
-export async function stageImagePresenterAssets(project, { publicDir, storage, supabaseUrl }) {
+export async function stageImagePresenterAssets(project: PresenterProject, { publicDir, storage, supabaseUrl }: { publicDir: string; storage: StorageClient; supabaseUrl?: string }): Promise<Record<string, { localFile: string }>> {
   if (!publicDir || !storage?.from) throw new Error('Image Presenter asset staging requires publicDir and Supabase Storage.');
-  const output = {};
+  const output: Record<string, { localFile: string }> = {};
   const assets = sceneAssets(project);
   const destination = path.join(publicDir, 'images', 'presenter');
   await mkdir(destination, { recursive: true });
