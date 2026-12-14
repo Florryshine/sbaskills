@@ -8,6 +8,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { evaluateScene } from '../../lib/character-engine/resolve';
 import { projectDuration } from '../../lib/character-engine/schema';
 import { createRigController, findActionClip, selectActiveAction, applyProceduralPose, applyMorphExpression } from '../../lib/character-engine/rig-animation';
+import { fitGLTFModel } from '../../lib/character-engine/three-runtime';
 
 const sceneAt = (project, seconds) => {
   let start = 0;
@@ -126,6 +127,7 @@ export function CharacterEngine3DVideo({ project, audioSrc = null }) {
           if (assetFile && !environments.has(assetFile)) {
             const gltf = await loadSource(assetFile);
             const model = cloneSkeleton(gltf.scene);
+            fitGLTFModel(THREE, model, { maxDimension: 14 });
             model.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
             const group = new THREE.Group();
             group.add(model);
@@ -139,6 +141,7 @@ export function CharacterEngine3DVideo({ project, audioSrc = null }) {
         for (const character of project.characters || []) {
           const gltf = await loadSource(character.assetFile);
           const model = gltf ? cloneSkeleton(gltf.scene) : fallbackCharacter();
+          if (gltf) fitGLTFModel(THREE, model, { targetHeight: 2.7 });
           model.traverse?.((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
           const group = new THREE.Group();
           group.name = character.name || character.id;
@@ -153,6 +156,7 @@ export function CharacterEngine3DVideo({ project, audioSrc = null }) {
           const gltf = await loadSource(prop.assetFile);
           if (!gltf) continue;
           const model = cloneSkeleton(gltf.scene);
+          fitGLTFModel(THREE, model, { targetHeight: 1.2 });
           model.traverse((node) => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
           const group = new THREE.Group();
           group.add(model);
