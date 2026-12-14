@@ -6,10 +6,12 @@ on:
       - 'app/admin/camera-animation/**'
       - 'app/api/admin/character-animation/**'
       - 'lib/character-engine/**'
+      - 'lib/camera-animation/**'
       - 'remotion/character-engine/**'
       - 'remotion/Root.jsx'
       - 'local-video-renderer/character-worker.js'
       - 'tests/character-engine-*.test.mjs'
+      - 'tests/camera-animation-upload-glb.test.mjs'
       - 'tests/character-engine-*.smoke.test.mjs'
       - 'tests/character-worker-lease.test.mjs'
       - 'tests/remotion-root.test.mjs'
@@ -51,7 +53,7 @@ jobs:
       - name: Run Character Animation contract and worker tests
         run: |
           node --check local-video-renderer/character-worker.js
-          node --test tests/character-engine-contract.test.mjs tests/character-worker-lease.test.mjs tests/character-engine-stage-assets.test.mjs
+          node --test tests/character-engine-contract.test.mjs tests/character-worker-lease.test.mjs tests/character-engine-stage-assets.test.mjs tests/camera-animation-upload-glb.test.mjs
           node --test tests/remotion-root.test.mjs
       - name: Render a real GLB to H.264 MP4
         run: node --test tests/character-engine-3d-render.smoke.test.mjs
