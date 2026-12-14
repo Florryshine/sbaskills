@@ -61,12 +61,12 @@ test('camera solver returns finite poses for supported shots', () => {
 
 test('canonical project contract stores reusable environment, character and prop asset references', () => {
   const project = engine.normalizeProject({
-    characters: [{ id: 'actor-a', name: 'Ada', assetId: 'character:ada:1', assetKind: 'character' }],
-    props: [{ id: 'desk-a', name: 'Desk', assetId: 'prop:desk:1', assetKind: 'prop' }],
+    characters: [{ id: 'actor-a', name: 'Ada', assetId: 'character:ada:1', assetKind: 'character', assetPath: 'character-animation-assets/ada.glb', assetBucket: 'lesson-videos' }],
+    props: [{ id: 'desk-a', name: 'Desk', assetId: 'prop:desk:1', assetKind: 'prop', assetPath: 'character-animation-assets/desk.glb', assetBucket: 'lesson-videos' }],
     scenes: [{
       id: 'asset-scene',
       duration: 5,
-      environment: { type: 'classroom', assetId: 'environment:class:1' },
+      environment: { type: 'classroom', assetId: 'environment:class:1', assetPath: 'character-animation-assets/classroom.glb', assetBucket: 'lesson-videos' },
       cast: [{ charId: 'actor-a', x: 1.5, z: 0, facing: 1 }],
       props: [{ propId: 'desk-a', x: 0, y: 0, z: 2, rotationY: 0.4, scale: 1.2 }],
       actions: [],
@@ -78,6 +78,9 @@ test('canonical project contract stores reusable environment, character and prop
   assert.equal(project.scenes[0].environment.assetId, 'environment:class:1');
   assert.equal(project.scenes[0].props[0].propId, 'desk-a');
   assert.equal(project.characters[0].assetId, 'character:ada:1');
+  assert.equal(project.characters[0].assetPath, 'character-animation-assets/ada.glb');
+  assert.equal(project.scenes[0].environment.assetPath, 'character-animation-assets/classroom.glb');
+  assert.equal(project.props[0].assetBucket, 'lesson-videos');
 });
 
 test('GLTF inspector extracts rig, mesh, morph target and animation metadata', () => {
