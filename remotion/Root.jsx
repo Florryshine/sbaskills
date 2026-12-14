@@ -12,7 +12,7 @@ import {MotionGraphicsVideo} from './motion/MotionGraphicsVideo';
 import {ImageExplainerVideo} from './ImageExplainerVideo';
 import {StudioComposition} from './StudioComposition';
 import {CharacterEngineVideo, characterEngineDuration} from './character-engine/CharacterEngineVideo';
-import {CharacterEngine3DVideo, character3DEngineDuration} from './character-engine/CharacterEngine3DVideo';
+import {CharacterEngine3DVideo} from './character-engine/CharacterEngine3DVideo';
 
 const FPS = 30;
 const calculateMetadata = ({props}) => {
@@ -56,11 +56,13 @@ const cartoonDefaults = {
 const calculateCartoonMetadata = ({props}) => {
   const seconds = totalDuration(props);
   const orientation = props.orientation || '9:16';
-  const dimensions = orientation === '16:9'
-    ? {width: 1920, height: 1080}
-    : orientation === '1:1'
-      ? {width: 1080, height: 1080}
-      : {width: 1080, height: 1920};
+  const dimensions = Number(project?.width) > 0 && Number(project?.height) > 0
+    ? { width: Number(project.width), height: Number(project.height) }
+    : orientation === '16:9'
+      ? {width: 1920, height: 1080}
+      : orientation === '1:1'
+        ? {width: 1080, height: 1080}
+        : {width: 1080, height: 1920};
   return {
     ...dimensions,
     fps: FPS,
