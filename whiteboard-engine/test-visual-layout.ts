@@ -16,8 +16,8 @@ draw: biology.roots scale:0.55 sync:atmosphere into soil
 text: Nitrogen enters usable forms sync:living things
 `.trim();
 
-function build() {
-  const spec = parseScript(script);
+function build(layout = 'diagram') {
+  const spec = parseScript(script.replace('scene diagram', 'scene ' + layout));
   const scene = spec.scenes[0];
   const words = scene.narration.split(/\\s+/).map((word, index) => ({
     word,
@@ -45,6 +45,19 @@ describe('Whiteboard visual layout protection', () => {
     );
     for (const element of scene.elements) {
       expect(element.start).toBeGreaterThanOrEqual(headerEnd + 0.11);
+    }
+  });
+
+
+  test('separates multiple diagrams in summary, list and equation layouts too', () => {
+    for (const layout of ['summary', 'list', 'equation']) {
+      const scene = build(layout);
+      const drawings = scene.elements.filter((element) => element.spec.type === 'illustration');
+      for (let left = 0; left < drawings.length; left++) {
+        for (let right = left + 1; right < drawings.length; right++) {
+          expect(overlaps(drawings[left].bbox!, drawings[right].bbox!)).toBe(false);
+        }
+      }
     }
   });
 
