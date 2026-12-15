@@ -122,6 +122,7 @@ export function buildPlannerPrompt(topic: string, subject: Subject, knowledgeCon
     '- Choose a visual strategy suited to the subject: labelled structure, process flow, cause-and-effect chain, before/after comparison, timeline, map, scale comparison, worked example, graph, equation or system diagram.',
     '- Build complex diagrams progressively. Introduce the whole, then reveal parts or stages as explained. Do not dump every label on screen at once.',
     '- Labels must identify the actual structure or component being discussed. Never label an approximate object as if it were exact.',
+    '- Treat the heading and subtitle as a protected top zone. Place body writing, callouts, diagram parts and arrow paths below that zone; never position a new visual over existing heading text.',
     '- Keep scenes readable. Avoid crowding the board with competing drawings, paragraphs, arrows and labels.',
     '- Headings should state the scene idea, not generic headings such as "The Big Idea" or "Let Us Learn".',
     '- Use written text for essential definitions, relationships, equations, comparisons and takeaways. Do not transcribe the entire narration onto the board.',
