@@ -10,6 +10,11 @@ on:
       - local-video-renderer/**
       - lib/whiteboard/**
       - lib/podcastTTS.js
+      - lib/storage/videoStorage.js
+      - lib/content-factory/media-attach.js
+      - app/api/admin/notebook-studio/generate-batch/route.js
+      - app/api/admin/content-assets/**/carousel-background/route.js
+      - tests/video-storage.test.mjs
       - whiteboard-engine/**
       - supabase/migrations/*whiteboard*
       - .github/workflows/whiteboard-worker.yml
@@ -19,6 +24,11 @@ on:
       - package.json
       - package-lock.json
       - local-video-renderer/**
+      - lib/storage/videoStorage.js
+      - lib/content-factory/media-attach.js
+      - app/api/admin/notebook-studio/generate-batch/route.js
+      - app/api/admin/content-assets/**/carousel-background/route.js
+      - tests/video-storage.test.mjs
       - whiteboard-engine/**
 
 jobs:
@@ -35,6 +45,14 @@ jobs:
       - name: Engine deps (same as Dockerfile)
         working-directory: whiteboard-engine
         run: bun install --frozen-lockfile --production
+      - name: Shared media storage tests
+        run: npm run test:video-storage
+      - name: Modified media route syntax checks
+        run: |
+          node --check lib/storage/videoStorage.js
+          node --check lib/content-factory/media-attach.js
+          node --check app/api/admin/notebook-studio/generate-batch/route.js
+          node --check 'app/api/admin/content-assets/[id]/carousel-background/route.js'
       - name: Whiteboard DSL unit tests
         run: bun test ./whiteboard-engine/test-normalize.ts ./whiteboard-engine/test-planner-prompt.ts ./lib/whiteboard/planner.test.js && npm run test:whiteboard-sync
       - name: Worker scenarios (fake Supabase, stub TTS, stub renderer)
