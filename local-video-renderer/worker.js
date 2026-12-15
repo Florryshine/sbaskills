@@ -25,6 +25,7 @@ import { renderMedia, selectComposition } from '@remotion/renderer';
 import { writeFile, mkdir, unlink, readFile } from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
 // ─── Catch any unhandled errors early ────────────────────────────────
 process.on('unhandledRejection', (err) => {
@@ -61,13 +62,9 @@ async function getBundleLocation() {
 }
 
 async function uploadVideo(buffer, fileName) {
-  const storagePath = `lesson-videos/${fileName}`;
-  const { error } = await supabase.storage
-    .from('lesson-videos')
-    .upload(storagePath, buffer, { contentType: 'video/mp4', upsert: true });
-  if (error) throw error;
-  const { data } = supabase.storage.from('lesson-videos').getPublicUrl(storagePath);
-  return data.publicUrl;
+  const storagePath = `legacy-video-engine/${fileName}`;
+  const stored = await uploadFinalVideo({ supabase, storagePath, buffer, contentType: 'video/mp4' });
+  return stored.videoUrl;
 }
 
 // NEW: attach the finished video to its content_assets row, if it has one.
