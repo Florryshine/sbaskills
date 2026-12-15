@@ -2,6 +2,8 @@ name: Zach 3D render worker
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [zach-3d-job]
   push:
     branches:
       - master
@@ -11,7 +13,7 @@ on:
       - 'lib/zach-3d/**'
       - 'vendor/claude-animation-skills/skills/zach-d-films/**'
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
 
 concurrency:
   group: zach-3d-render-queue

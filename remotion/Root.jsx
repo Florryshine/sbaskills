@@ -13,6 +13,7 @@ import {MotionGraphicsVideo} from './motion/MotionGraphicsVideo';
 import {ImageExplainerVideo} from './ImageExplainerVideo';
 import {StudioComposition} from './StudioComposition';
 import {CharacterEngineVideo, characterEngineDuration} from './character-engine/CharacterEngineVideo';
+import {CharacterEngine3DVideo} from './character-engine/CharacterEngine3DVideo';
 
 const FPS = 30;
 const calculateMetadata = ({props}) => {
@@ -125,17 +126,38 @@ const characterDefaults = {
 const calculateCharacterMetadata = ({props}) => {
   const project = props.project || null;
   const orientation = (project && project.orientation) || props.orientation || '16:9';
-  const dimensions = orientation === '16:9'
-    ? {width: 1920, height: 1080}
-    : orientation === '1:1'
-      ? {width: 1080, height: 1080}
-      : {width: 1080, height: 1920};
+  const dimensions = Number(project?.width) > 0 && Number(project?.height) > 0
+    ? {width: Number(project.width), height: Number(project.height)}
+    : orientation === '16:9'
+      ? {width: 1920, height: 1080}
+      : orientation === '1:1'
+        ? {width: 1080, height: 1080}
+        : {width: 1080, height: 1920};
   const fps = (project && project.fps) || FPS;
   const seconds = project ? characterEngineDuration(project) : 10;
   return {
     ...dimensions,
     fps,
     durationInFrames: Math.max(fps * 2, Math.ceil(seconds * fps) + Math.round(fps * 0.5)),
+  };
+};
+
+const calculateCharacter3DMetadata = ({props}) => {
+  const project = props.project || null;
+  const orientation = (project && project.orientation) || props.orientation || '16:9';
+  const dimensions = Number(project?.width) > 0 && Number(project?.height) > 0
+    ? {width: Number(project.width), height: Number(project.height)}
+    : orientation === '16:9'
+      ? {width: 1920, height: 1080}
+      : orientation === '1:1'
+        ? {width: 1080, height: 1080}
+        : {width: 1080, height: 1920};
+  const fps = (project && project.fps) || FPS;
+  const seconds = project ? characterEngineDuration(project) : 10;
+  return {
+    ...dimensions,
+    fps,
+    durationInFrames: Math.max(fps * 2, Math.ceil(seconds * fps)),
   };
 };
 
@@ -217,6 +239,16 @@ export const Root = () => (
       width={1920}
       height={1080}
       calculateMetadata={calculateCharacterMetadata}
+      defaultProps={characterDefaults}
+    />
+    <Composition
+      id="CharacterEngine3DVideo"
+      component={CharacterEngine3DVideo}
+      durationInFrames={300}
+      fps={FPS}
+      width={1920}
+      height={1080}
+      calculateMetadata={calculateCharacter3DMetadata}
       defaultProps={characterDefaults}
     />
   </>

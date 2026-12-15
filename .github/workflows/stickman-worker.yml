@@ -1,6 +1,9 @@
 name: Stickman queue worker
 
 on:
+  # Minute-level DB dispatch is primary; polling is a safety net if a webhook is missed.
+  schedule:
+    - cron: '*/5 * * * *'
   repository_dispatch:
     types: [stickman-job]
   workflow_dispatch:
