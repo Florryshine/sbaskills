@@ -19,7 +19,7 @@ text: Nitrogen enters usable forms sync:living things
 function build(layout = 'diagram') {
   const spec = parseScript(script.replace('scene diagram', 'scene ' + layout));
   const scene = spec.scenes[0];
-  const words = scene.narration.split(/\\s+/).map((word, index) => ({
+  const words = scene.narration.split(/\s+/).map((word, index) => ({
     word,
     start: index * 0.34,
     end: (index + 1) * 0.34,
