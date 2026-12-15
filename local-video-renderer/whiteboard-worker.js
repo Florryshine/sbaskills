@@ -13,7 +13,7 @@ import { hostname } from 'node:os';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+import { uploadFinalVideo, uploadStoredAsset, downloadStoredAsset } from '../lib/storage/videoStorage.js';
 import { extractChapterSource, buildChapterEvidenceInstructions } from '../lib/literature/chapter-content.js';
 
 // Load these after dotenv so podcastTTS captures the configured keys.
@@ -288,14 +288,9 @@ async function narrateAndBuildJob(job) {
     );
     const { buffer, mimeType } = normalizeAudio(raw, raw.mimeType);
     const extension = mimeType.includes('mpeg') ? 'mp3' : 'wav';
-    const storagePath = `${job.id}/scene-${String(i + 1).padStart(2, '0')}.${extension}`;
-    const { error: uploadError } = await supabase.storage.from(AUDIO_BUCKET).upload(storagePath, buffer, {
-      contentType: mimeType,
-      upsert: true,
-    });
-    if (uploadError) throw new Error(`Audio upload failed (${storagePath}): ${uploadError.message}`);
-    const { data } = supabase.storage.from(AUDIO_BUCKET).getPublicUrl(storagePath);
-    narrationResults.push({ buffer, mimeType, audioFile: storagePath, publicUrl: data?.publicUrl });
+    const storagePath = `audio/whiteboard/${job.id}/scene-${String(i + 1).padStart(2, '0')}.${extension}`;
+    const storedAudio = await uploadStoredAsset({ supabase, bucket: AUDIO_BUCKET, storagePath, buffer, contentType: mimeType });
+    narrationResults.push({ buffer, mimeType, audioFile: storagePath, publicUrl: storedAudio.url });
   }
 
   await setStage(job, 'timeline', 'Aligning narration to the drawing timeline');
@@ -369,8 +364,7 @@ async function renderJob(job, leaseJob = job) {
     if (!audioPath || typeof audioPath !== 'string') {
       throw new Error(`Narration file ${i + 1} has no valid storage path.`);
     }
-    const { data, error } = await supabase.storage.from(AUDIO_BUCKET).download(audioPath);
-    if (error) throw new Error(`Audio download failed (${audioPath}): ${error.message}`);
+    const audioBuffer = await downloadStoredAsset({ supabase, bucket: AUDIO_BUCKET, storagePath: audioPath });
     const sourceName = path.basename(audioPath);
     const extension = path.extname(sourceName).toLowerCase();
     if (!['.wav', '.mp3', '.m4a', '.ogg'].includes(extension)) {
@@ -378,7 +372,7 @@ async function renderJob(job, leaseJob = job) {
     }
     const localName = `scene-${String(i + 1).padStart(2, '0')}${extension}`;
     renderTimeline.scenes[i].audioFile = `narration/${localName}`;
-    await writeFile(path.join(workDir, 'narration', localName), Buffer.from(await data.arrayBuffer()));
+    await writeFile(path.join(workDir, 'narration', localName), audioBuffer);
   }
 
   // Remotion's handwriting renderer expects this workspace directory to exist.
