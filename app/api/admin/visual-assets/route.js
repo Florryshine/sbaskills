@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import DOMPurify from 'isomorphic-dompurify';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { uploadStoredAsset, removeStoredAsset } from '@/lib/storage/videoStorage.js';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -86,16 +87,14 @@ export async function POST(request) {
 
     const extension = mime === 'image/svg+xml' ? 'svg' : mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
     const slug = `${slugify(name)}-${hash.slice(0, 8)}`;
-    const storagePath = `library/${slug}.${extension}`;
-    const { error: uploadError } = await supabase.storage.from('visual-assets')
-      .upload(storagePath, buffer, { contentType: mime, upsert: false });
-    if (uploadError) return fail('Visual asset upload failed: ' + uploadError.message, 500);
-    const { data: publicData } = supabase.storage.from('visual-assets').getPublicUrl(storagePath);
-    const publicUrl = publicData?.publicUrl;
-    if (!publicUrl) {
-      await supabase.storage.from('visual-assets').remove([storagePath]);
-      return fail('Could not resolve the uploaded asset URL.', 500);
+    const storagePath = `images/visual-library/${slug}.${extension}`;
+    let stored;
+    try {
+      stored = await uploadStoredAsset({ supabase, bucket: 'visual-assets', storagePath, buffer, contentType: mime });
+    } catch (uploadError) {
+      return fail('Visual asset upload failed: ' + uploadError.message, 500);
     }
+    const publicUrl = stored.url;
 
     const keywords = String(form.get('keywords') || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 30);
     const payload = {
@@ -115,7 +114,7 @@ export async function POST(request) {
     };
     const { data: asset, error: insertError } = await supabase.from('visual_assets').insert(payload).select('*').single();
     if (insertError) {
-      await supabase.storage.from('visual-assets').remove([storagePath]);
+      await removeStoredAsset({ supabase, bucket: 'visual-assets', storagePath }).catch(() => {});
       return fail('Could not register visual asset: ' + insertError.message, 500);
     }
     return NextResponse.json({ asset, reused: false }, { status: 201 });
