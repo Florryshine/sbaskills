@@ -38,6 +38,13 @@ jobs:
       GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       TTS_ENDPOINT: ${{ secrets.TTS_ENDPOINT }}
+      VIDEO_STORAGE_PROVIDER: ${{ secrets.VIDEO_STORAGE_PROVIDER || 'supabase' }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+      R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
       WHITEBOARD_RUN_ONCE: '1'
       WHITEBOARD_WORKER_HEARTBEAT_MS: '30000'
     steps:
@@ -47,6 +54,11 @@ jobs:
           if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::error::Repo secrets NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set."
             exit 1
+          fi
+          if [ "$VIDEO_STORAGE_PROVIDER" = "r2" ]; then
+            for name in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_NAME R2_PUBLIC_BASE_URL; do
+              [[ -n "${!name:-}" ]] || { echo "::error::GitHub Actions secret $name is required when VIDEO_STORAGE_PROVIDER=r2"; exit 1; }
+            done
           fi
           cutoff=$(date -u -d '5 minutes ago' '+%Y-%m-%dT%H:%M:%SZ')
           body=$(curl -sS --fail-with-body --get \
