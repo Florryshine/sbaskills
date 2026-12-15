@@ -142,6 +142,25 @@ const calculateCharacterMetadata = ({props}) => {
   };
 };
 
+const calculateCharacter3DMetadata = ({props}) => {
+  const project = props.project || null;
+  const orientation = (project && project.orientation) || props.orientation || '16:9';
+  const dimensions = Number(project?.width) > 0 && Number(project?.height) > 0
+    ? {width: Number(project.width), height: Number(project.height)}
+    : orientation === '16:9'
+      ? {width: 1920, height: 1080}
+      : orientation === '1:1'
+        ? {width: 1080, height: 1080}
+        : {width: 1080, height: 1920};
+  const fps = (project && project.fps) || FPS;
+  const seconds = project ? characterEngineDuration(project) : 10;
+  return {
+    ...dimensions,
+    fps,
+    durationInFrames: Math.max(fps * 2, Math.ceil(seconds * fps)),
+  };
+};
+
 const calculateTegakiMetadata=({props})=>{const scenes=props.scenes||[];const totalSeconds=scenes.reduce((sum,scene)=>sum+(Number(scene.durationSeconds)||5),0);const ratio=props.aspectRatio||'9:16';const dimensions=ratio==='16:9'?{width:1920,height:1080}:ratio==='1:1'?{width:1080,height:1080}:{width:1080,height:1920};return {durationInFrames:Math.max(FPS*2,Math.round(totalSeconds*FPS)),fps:FPS,...dimensions};};
 
 const calculateImageExplainerMetadata = ({props}) => ({ width: props.aspect === '16:9' ? 1920 : 1080, height: props.aspect === '9:16' ? 1920 : 1080, fps: FPS, durationInFrames: Math.max(1, Number(props.durationInFrames) ||
@@ -229,7 +248,7 @@ export const Root = () => (
       fps={FPS}
       width={1920}
       height={1080}
-      calculateMetadata={calculateCharacterMetadata}
+      calculateMetadata={calculateCharacter3DMetadata}
       defaultProps={characterDefaults}
     />
   </>
