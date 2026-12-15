@@ -42,7 +42,7 @@ export const LEAD_IN = 0.2;
 export const TAIL_PAD = 0.7;
 const ELEMENT_GAP = 0.35;
 /** Seconds of drawing per unit of stroke length (at scale 1). */
-const DRAW_RATE = 0.0021;
+const DRAW_RATE = 0.001; // shorter per-stroke budget leaves room for several actions per scene
 
 /**
  * Script `scale:` values used to MULTIPLY the fitted zone size, which shrank
@@ -627,7 +627,7 @@ function layoutSceneElements(
         const zone = illustrationZoneFor(draws.indexOf(el), drawCount);
         const scale = Math.min(zone.maxW / illSpec.box.w, zone.maxH / illSpec.box.h) * effectiveUserScale(el.scale);
         const estLen = illSpec.estLength ?? illSpec.strokes.length * 220; // rough per-stroke length
-        return Math.max(1.3, Math.min(7.5, estLen * scale * DRAW_RATE));
+        return Math.max(1.1, Math.min(5.0, estLen * scale * DRAW_RATE));
       }
       case 'arrow':
         return 0.7;
