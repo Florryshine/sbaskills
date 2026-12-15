@@ -642,7 +642,7 @@ function layoutSceneElements(
               for (const wr of text.wordRects) {
                 const nw = words[idx + wi];
                 if (!nw) break;
-                wr.writeStart = F2(LEAD_IN + nw.start);
+                wr.writeStart = F2(Math.max(firstBodyStart, LEAD_IN + nw.start));
                 wr.writeDuration = F2(Math.max(0.16, (nw.end - nw.start) * 0.88));
                 wi++;
               }
