@@ -634,7 +634,7 @@ function layoutSceneElements(
   for (const el of elements) {
     const est = estimateDuration(el);
     const { time } = syncTimeOf(el.sync, Math.max(cursor, prevEnd));
-    let start = Math.max(time, LEAD_IN + 0.25, firstBodyStart);
+    let start = Math.max(time, cursor, LEAD_IN + 0.25, firstBodyStart);
     if (el.type === 'text' || el.type === 'bullet' || el.type === 'tick') {
       // keep the text column readable: serialize stacked body text
       start = Math.max(start, bodyPrevEnd + 0.15);
