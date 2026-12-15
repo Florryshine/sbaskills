@@ -1037,7 +1037,7 @@ function ensureContinuousVisualActivity(elements: ElementTimeline[], sceneDurati
       terms.forEach((term, termIndex) => {
         term.start = F2(element.start + termIndex * slot);
         term.duration = F2(Math.max(0.2, slot * 0.88));
-        if (term.strokes) scheduleStrokes(term.strokes, term.duration);
+        if (term.strokes) scheduleStrokes(term.strokes.strokes, term.duration);
       });
       element.drawDuration = F2(targetDuration);
     }
