@@ -5,6 +5,7 @@ import { parseJsonFromText } from '@/lib/robustJsonParse';
 import { renderNotebookImage, renderNotebookPages } from '@/lib/notebook-studio/render';
 import { resolveImageBlocks, findPicture } from '@/lib/notebook-studio/images';
 import { generateIllustration } from '@/lib/notebook-studio/illustrate.mjs';
+import { uploadStoredAsset, removeStoredAsset } from '@/lib/storage/videoStorage.js';
 
 export const maxDuration = 300;
 
@@ -289,22 +290,18 @@ async function renderAndSavePost({ supabase, batchId, asset, category, title, pa
     const urls = [];
     for (let i = 0; i < images.length; i++) {
       const storagePath = multi
-        ? `notebook-studio/${batchId}/${contentAssetId}-p${i + 1}.png`
-        : `notebook-studio/${batchId}/${contentAssetId}.png`;
-      const { error: uploadError } = await supabase.storage
-        .from('carousel-slides')
-        .upload(storagePath, images[i], { contentType: 'image/png', upsert: true });
-      if (uploadError) throw uploadError;
+        ? `images/notebook-studio/${batchId}/${contentAssetId}-p${i + 1}.png`
+        : `images/notebook-studio/${batchId}/${contentAssetId}.png`;
+      const stored = await uploadStoredAsset({ supabase, bucket: 'carousel-slides', storagePath, buffer: images[i], contentType: 'image/png' });
       uploaded.push(storagePath);
-      const { data: publicUrl } = supabase.storage.from('carousel-slides').getPublicUrl(storagePath);
-      urls.push(publicUrl.publicUrl);
+      urls.push(stored.url);
 
       const { error: mediaError } = await supabase.from('media_files').insert({
         content_asset_id: contentAssetId,
         media_type: 'image',
         role: multi ? 'carousel_slide' : 'primary',
         position: i,
-        url: publicUrl.publicUrl,
+        url: stored.url,
         storage_path: storagePath,
         width: 1200,
         height: 1600,
@@ -322,7 +319,9 @@ async function renderAndSavePost({ supabase, batchId, asset, category, title, pa
       await supabase.from('media_files').delete().eq('content_asset_id', contentAssetId);
       await supabase.from('content_assets').delete().eq('id', contentAssetId);
     }
-    if (uploaded.length) await supabase.storage.from('carousel-slides').remove(uploaded);
+    for (const storagePath of uploaded) {
+      await removeStoredAsset({ supabase, bucket: 'carousel-slides', storagePath }).catch((cleanupError) => console.error('Notebook image cleanup failed:', cleanupError.message));
+    }
     throw error;
   }
 }
