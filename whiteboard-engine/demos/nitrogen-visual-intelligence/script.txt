@@ -1,0 +1,56 @@
+@title The Journey of Nitrogen
+@subject biology
+
+scene title
+heading: Where Does a Plant Get Its Nitrogen?
+sub: Follow one essential element from air into life
+narration: Why can a plant not use most of the nitrogen floating above it? The atmosphere contains abundant nitrogen gas, but plants cannot take that gas straight into their tissues. Something must change it first.
+draw: general.teacher scale:0.65 sync:Why can a plant
+image: nitrogen N2 molecule structure scale:0.7 at:right sync:the nitrogen floating
+draw: biology.plant scale:0.55 sync:abundant nitrogen gas
+draw: biology.roots scale:0.5 sync:gas straight into
+text: Nitrogen gas must be changed first sync:it first
+
+scene concept
+heading: Nitrogen Gas Is Hard to Use
+narration: Nitrogen gas travels as pairs of atoms joined together in a very strong bond. This form is common in the air, but most plants cannot use it directly. The atoms must first enter usable compounds.
+draw: chemistry.bohr-nitrogen scale:0.55 sync:Nitrogen gas travels
+text: Two nitrogen atoms form N₂ sync:together in a
+image: nitrogen triple bond molecular model scale:0.65 at:right sync:is common in
+draw: general.person-thinking scale:0.5 sync:cannot use it
+text: Plants need usable nitrogen compounds sync:enter usable compounds
+
+scene diagram
+heading: Nitrogen Fixation Begins in Soil
+narration: Some soil bacteria live in small nodules on the roots of legume plants. They capture nitrogen gas and convert it into ammonia, which becomes ammonium in the soil. Lightning can also help fix nitrogen.
+draw: biology.roots scale:0.65 sync:Some soil bacteria
+draw: biology.plant scale:0.55 sync:the roots of
+image: legume root nodule bacteria sync:gas and convert
+text: Nitrogen fixation produces ammonia sync:ammonium in the
+draw: general.teacher scale:0.45 sync:fix nitrogen
+
+scene diagram
+heading: Bacteria Make Nitrogen Available
+narration: Other bacteria carry out nitrification in stages. They convert ammonium into nitrite, then other bacteria convert nitrite into nitrate. Plant roots can absorb nitrate and use its nitrogen to build essential molecules.
+draw: general.student-desk scale:0.5 sync:Other bacteria carry
+text: Ammonium becomes nitrite sync:convert ammonium into
+arrow: from:420,610 to:940,610 label:nitrification style:straight sync:nitrite into nitrate
+draw: biology.roots scale:0.55 sync:and use its
+
+scene concept
+heading: Nitrogen Moves Through Food
+narration: Plants use absorbed nitrogen to make amino acids, proteins and other important compounds. Animals obtain nitrogen by eating plants or other animals. When organisms produce waste or die, decomposers return nitrogen compounds to soil.
+draw: biology.plant scale:0.55 sync:Plants use absorbed
+text: Plants build amino acids and proteins sync:proteins and other
+draw: general.people-talking scale:0.5 sync:by eating plants
+image: nitrogen food chain illustration scale:0.65 at:right sync:produce waste or
+draw: biology.roots scale:0.5 sync:to soil
+
+scene summary
+heading: Nitrogen Returns to the Air
+narration: Finally, denitrifying bacteria can convert nitrate back into nitrogen gas, especially in oxygen-poor soil. The gas returns to the atmosphere, where the cycle can begin again. Nitrogen keeps moving between air, soil and life.
+draw: biology.roots scale:0.55 sync:Finally, denitrifying bacteria
+draw: chemistry.bohr-nitrogen scale:0.5 sync:nitrogen gas, especially
+text: Denitrification releases nitrogen gas sync:returns to the
+draw: general.teacher scale:0.45 sync:begin again. Nitrogen
+draw: biology.plant scale:0.5 sync:and life
