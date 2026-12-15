@@ -388,14 +388,21 @@ function layoutSceneElements(
       };
     }
     if (layout === 'diagram') {
-      // first draw is the main diagram (right-of-center), later draws sit smaller on the left
-      if (index === 0) {
-        return count === 1
-          ? { cx: 1020, cy: 640, maxW: 1240, maxH: 800 }
-          : { cx: 1180, cy: 640, maxW: 1060, maxH: 760 };
+      // Keep the left teaching column clear. Multiple diagrams use a right-side
+      // grid instead of spilling into the text column or the protected heading.
+      if (count === 1) return { cx: 1320, cy: Math.max(650, headingBottom + 300), maxW: 960, maxH: 720 };
+      if (count === 2) {
+        return { cx: index === 0 ? 930 : 1510, cy: Math.max(650, headingBottom + 300), maxW: 520, maxH: 560 };
       }
-      if (index === 1) return { cx: 350, cy: 570, maxW: 560, maxH: 500 };
-      return { cx: 350, cy: index === 2 ? 880 : 250, maxW: 470, maxH: 380 };
+      const row = Math.floor(index / 2);
+      const col = index % 2;
+      const top = Math.max(430, headingBottom + 150);
+      return {
+        cx: col === 0 ? 930 : 1510,
+        cy: row === 0 ? top : Math.min(870, top + 400),
+        maxW: 520,
+        maxH: 350,
+      };
     }
     if (layout === 'equation') {
       return { cx: 1560, cy: 830, maxW: 620, maxH: 500 };
@@ -494,6 +501,12 @@ function layoutSceneElements(
     laidOut.set('__sub', text);
   }
 
+  // Reserve the complete heading/subtitle footprint before placing any body
+  // writing. This prevents early synced elements from writing over the heading.
+  const subLayout = laidOut.get('__sub');
+  const subBottom = subLayout ? textBBox(subLayout).y + textBBox(subLayout).h : 0;
+  body.y = Math.max(body.y, headingBottom + 34, subBottom + 30);
+
   // Pre-layout text, bullets, ticks and callouts in their normal board zones.
   // This map is used only for highlight target lookup; the normal rendering
   // pass below still owns their actual timeline and pen-writing schedule.
@@ -543,7 +556,14 @@ function layoutSceneElements(
   // Element starts: computed in DOM order, respecting explicit syncs.
   // Pass 1 estimates each element's duration so sequential fallbacks keep
   // elements serialized instead of stacking at the same second.
-  let cursor = LEAD_IN + (scene.heading ? 1.9 : 0) + (scene.sub ? 1.0 : 0);
+  const headerEnd = Math.max(
+    ...['__heading', '__sub'].map((id) => {
+      const text = laidOut.get(id);
+      return text?.wordRects.reduce((end, word) => Math.max(end, word.writeStart + word.writeDuration), LEAD_IN) ?? LEAD_IN;
+    }),
+  );
+  const firstBodyStart = Math.max(LEAD_IN, headerEnd + 0.12);
+  let cursor = firstBodyStart;
   const startTimes = new Map<string, number>();
   const estimateDuration = (el: ElementSpec): number => {
     switch (el.type) {
@@ -576,7 +596,7 @@ function layoutSceneElements(
   for (const el of elements) {
     const est = estimateDuration(el);
     const { time } = syncTimeOf(el.sync, Math.max(cursor, prevEnd));
-    let start = Math.max(time, LEAD_IN + 0.25);
+    let start = Math.max(time, LEAD_IN + 0.25, firstBodyStart);
     if (el.type === 'text' || el.type === 'bullet' || el.type === 'tick') {
       // keep the text column readable: serialize stacked body text
       start = Math.max(start, bodyPrevEnd + 0.15);
