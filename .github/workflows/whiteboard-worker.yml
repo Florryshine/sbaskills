@@ -18,6 +18,7 @@ on:
       - app/api/asset-images/**/host/route.js
       - app/api/admin/bite-sized/images/route.js
       - app/api/admin/stickman-image-presenter/route.js
+      - app/api/admin/image-explainer/route.js
       - app/api/admin/content-assets/**/carousel-background/route.js
       - tests/video-storage.test.mjs
       - whiteboard-engine/**
@@ -62,6 +63,7 @@ jobs:
           node --check 'app/api/asset-images/[id]/host/route.js'
           node --check app/api/admin/bite-sized/images/route.js
           node --check app/api/admin/stickman-image-presenter/route.js
+          node --check app/api/admin/image-explainer/route.js
           node --check 'app/api/admin/content-assets/[id]/carousel-background/route.js'
       - name: Whiteboard DSL unit tests
         run: bun test ./whiteboard-engine/test-normalize.ts ./whiteboard-engine/test-planner-prompt.ts ./lib/whiteboard/planner.test.js && npm run test:whiteboard-sync
