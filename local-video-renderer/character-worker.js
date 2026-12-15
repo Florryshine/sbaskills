@@ -146,7 +146,7 @@ async function buildNarration(job, project, deps = {}) {
   const storedAudio = await uploadStoredAsset({ supabase: db, bucket: BUCKET, storagePath, buffer: fs.readFileSync(track), contentType: 'audio/mpeg' });
   const durationSeconds = probeSeconds(track);
   fs.rmSync(dir, { recursive: true, force: true });
-  return { audioSrc: data.publicUrl, storagePath, durationSeconds };
+  return { audioSrc: storedAudio.url, storagePath, durationSeconds };
 }
 
 async function renderJob(job) {
