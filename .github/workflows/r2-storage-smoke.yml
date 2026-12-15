@@ -1,0 +1,36 @@
+name: Cloudflare R2 storage smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-r2-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VIDEO_STORAGE_PROVIDER: ${{ secrets.VIDEO_STORAGE_PROVIDER }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+      R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate R2 secrets are available
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${VIDEO_STORAGE_PROVIDER}" = "r2" || { echo "::error::VIDEO_STORAGE_PROVIDER must be r2"; exit 1; }
+          for name in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_NAME R2_PUBLIC_BASE_URL; do
+            [[ -n "${!name:-}" ]] || { echo "::error::GitHub Actions secret ${name} is missing or empty"; exit 1; }
+          done
+          echo "All required R2 settings are present."
+      - name: Upload and verify a tiny test object
+        run: node scripts/smoke-r2-storage.mjs
