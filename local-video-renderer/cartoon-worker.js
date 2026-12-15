@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+import { uploadFinalVideo, uploadStoredAsset } from '../lib/storage/videoStorage.js';
 import { extractChapterSource } from '../lib/literature/chapter-content.js';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -270,16 +270,12 @@ async function narrateScenes(job, project, spec) {
     const mimeType = normalized.mimeType || getAudioMimeType(buffer);
     const ext = mimeType === 'audio/wav' ? 'wav' : getAudioExtension(buffer);
     const localFile = path.join(workDir, `${scene.id}.${ext}`);
-    const storagePath = `audio/${project.id}/${scene.id}.${ext}`;
+    const storagePath = `audio/cartoon/${project.id}/${scene.id}.${ext}`;
     await (await import('node:fs/promises')).writeFile(localFile, buffer);
     const durationSeconds = await probeDuration(localFile, scene.narration, buffer);
-    const { error: uploadError } = await supabase.storage.from(AUDIO_BUCKET)
-      .upload(storagePath, buffer, { contentType: mimeType, upsert: true });
-    if (uploadError) throw new Error(`Narration upload failed for ${scene.id}: ${uploadError.message}`);
-    const { data: publicData } = supabase.storage.from(AUDIO_BUCKET).getPublicUrl(storagePath);
-    if (!publicData?.publicUrl) throw new Error('Supabase did not return a public narration URL.');
+    const storedAudio = await uploadStoredAsset({ supabase, bucket: AUDIO_BUCKET, storagePath, buffer, contentType: mimeType });
     existing[scene.id] = {
-      sceneId: scene.id, audioUrl: publicData.publicUrl,
+      sceneId: scene.id, audioUrl: storedAudio.url,
       storagePath, durationSeconds: Number(durationSeconds.toFixed(3)),
       // Keep timing origin identical to CartoonVideo's LEAD silence before the audio starts.
       words: wordsFor(scene.narration, durationSeconds, 0),
@@ -301,12 +297,8 @@ function stableAudioSeed(value) {
   return hash >>> 0;
 }
 async function uploadCartoonAudio(buffer, storagePath, contentType) {
-  const { error } = await supabase.storage.from(AUDIO_BUCKET)
-    .upload(storagePath, buffer, { contentType, upsert: true });
-  if (error) throw new Error(`Cartoon audio upload failed (${storagePath}): ${error.message}`);
-  const { data } = supabase.storage.from(AUDIO_BUCKET).getPublicUrl(storagePath);
-  if (!data?.publicUrl) throw new Error('Supabase did not return a public Cartoon audio URL.');
-  return data.publicUrl;
+  const stored = await uploadStoredAsset({ supabase, bucket: AUDIO_BUCKET, storagePath: `audio/cartoon/${storagePath}`, buffer, contentType });
+  return stored.url;
 }
 async function encodeCartoonMusicMp3(wavBuffer, workDir, projectId) {
   const wavPath = path.join(workDir, `${projectId}-music.wav`);
