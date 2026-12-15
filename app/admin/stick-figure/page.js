@@ -1,9 +1,7 @@
-import StoryAnimationEngineWorkspace from '@/components/story-animation/EngineWorkspace';
-import GenerateVideo from '@/components/story-animation/GenerateVideo';
+import StickFigureStudio from '@/components/story-animation/StickFigureStudio';
 
 export default function StickFigureStudioPage() {
   return <>
-    <GenerateVideo engine="stick" fixed />
-    <StoryAnimationEngineWorkspace initialEngine="stick" />
+    <StickFigureStudio />
   </>;
 }
