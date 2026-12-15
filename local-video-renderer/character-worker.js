@@ -141,11 +141,9 @@ async function buildNarration(job, project, deps = {}) {
   fs.writeFileSync(list, parts.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n'));
   const track = path.join(dir, 'narration.mp3');
   execFileSync('ffmpeg', ['-y', '-f', 'concat', '-safe', '0', '-i', list, '-c:a', 'libmp3lame', '-b:a', '128k', track], { stdio: 'ignore' });
-  const storagePath = `character/${job.id}/narration.mp3`;
-  const { error } = await db.storage.from(BUCKET).upload(storagePath, fs.readFileSync(track), { contentType: 'audio/mpeg', upsert: true });
-  if (error) throw new Error(`Narration upload failed: ${error.message}`);
-  const { data } = db.storage.from(BUCKET).getPublicUrl(storagePath);
-  if (!data || !data.publicUrl) throw new Error('Could not resolve the narration URL.');
+  const storagePath = `audio/character/${job.id}/narration.mp3`;
+  const { uploadStoredAsset } = await import('../lib/storage/videoStorage.js');
+  const storedAudio = await uploadStoredAsset({ supabase: db, bucket: BUCKET, storagePath, buffer: fs.readFileSync(track), contentType: 'audio/mpeg' });
   const durationSeconds = probeSeconds(track);
   fs.rmSync(dir, { recursive: true, force: true });
   return { audioSrc: data.publicUrl, storagePath, durationSeconds };
