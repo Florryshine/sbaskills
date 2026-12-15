@@ -45,7 +45,7 @@ import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import sharp from 'sharp';
 import { MAX_STORAGE_VIDEO_BYTES } from './visual-learning-encoding.mjs';
-import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+import { uploadFinalVideo, uploadStoredAsset } from '../lib/storage/videoStorage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -346,16 +346,16 @@ async function renderVideo(job, spec, script, prepared, workDir) {
         console.warn(`[visual-learning-worker] skipping oversized preview asset ${rel} (${(uploadBuffer.length / 1024 / 1024).toFixed(1)} MiB); final rendered video is unaffected`);
         continue;
       }
-      const { error: upErr } = await supabase.storage.from(ASSETS_BUCKET)
-        .upload(`${assetBasePath}/${rel}`, uploadBuffer, { contentType, upsert: true });
-      if (upErr) {
+      try {
+        const storedAsset = await uploadStoredAsset({ supabase, bucket: ASSETS_BUCKET, storagePath: `visual-learning-preview/${job.id}/${rel}`, buffer: uploadBuffer, contentType });
+        if (!timeline.previewBaseUrl) timeline.previewBaseUrl = storedAsset.url.slice(0, storedAsset.url.length - rel.length - 1);
+      } catch (upErr) {
         allPreviewAssetsUploaded = false;
         console.warn(`[visual-learning-worker] preview asset upload failed for ${rel}: ${upErr.message}`);
       }
     }
-    if (allPreviewAssetsUploaded) {
-      const { data: baseData } = supabase.storage.from(ASSETS_BUCKET).getPublicUrl(assetBasePath);
-      if (baseData?.publicUrl) timeline.previewBaseUrl = baseData.publicUrl.replace(/\/$/, '');
+    if (allPreviewAssetsUploaded && timeline.previewBaseUrl) {
+      timeline.previewBaseUrl = timeline.previewBaseUrl.replace(/\/$/, '');
     } else {
       console.warn('[visual-learning-worker] preview is using its fallback asset source because one or more preview assets could not be uploaded');
     }
