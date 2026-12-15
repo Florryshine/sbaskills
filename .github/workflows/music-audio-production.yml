@@ -16,6 +16,13 @@ on:
       - 'app/api/admin/music-studio/beats/route.ts'
       - 'components/studio/AudioProductionPanel.tsx'
       - 'components/studio/MusicStudioClient.tsx'
+      - 'components/studio/MusicStudio2Client.tsx'
+      - 'components/studio/BeatLibrary.tsx'
+      - 'components/studio/AdvancedArrangementPanel.tsx'
+      - 'app/admin/music-studio-2/**'
+      - 'app/api/admin/music-studio/section-regenerate/**'
+      - 'tests/music-studio-2.test.mjs'
+      - 'docs/MUSIC-STUDIO-2.md'
       - '.github/workflows/music-audio-production.yml'
   pull_request:
     branches: [master]
@@ -79,6 +86,8 @@ jobs:
         run: npm ci
       - name: Type-check SBA Music Studio UI and API
         run: npx tsc --noEmit
+      - name: Test Music Studio 2 standalone contract
+        run: npm run test:music-studio-2
       - name: Validate audio production worker
         run: |
           node --check local-video-renderer/music-audio-production-worker.js

@@ -1,4 +1,4 @@
-// Usage: ENGINE=story|stick TOPIC="..." [DURATION=60 AUDIENCE="..." STYLE="..." ORIENTATION=9:16] node scripts/auto-story.mjs
+// Usage: ENGINE=story|stick|zach|motion TOPIC="..." [DURATION=60 AUDIENCE="..." STYLE="..." ORIENTATION=9:16] node scripts/auto-story.mjs
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { EdgeTTS } from 'edge-tts-universal';
@@ -73,14 +73,15 @@ Return JSON: {"title","voice":"female"|"male","theme":{"background","accent","te
   const chromiumOptions = { gl: 'swangle' };
   const composition = await selectComposition({ serveUrl, id, inputProps, chromiumOptions });
   await mkdir('out', { recursive: true });
-  const file = path.resolve(`out/${ENGINE === 'stick' ? 'stick-figure' : 'story'}.mp4`);
+  const outputName = { stick: 'stick-figure', zach: 'zach-3d', motion: 'motion-graphics' }[ENGINE] || 'story';
+  const file = path.resolve(`out/${outputName}.mp4`);
   await renderMedia({ chromiumOptions, serveUrl, composition, inputProps, codec: 'h264', outputLocation: file });
   await writeFile('out/project.json', JSON.stringify({ ...project, scenes: project.scenes.map(({ audio, ...s }) => s) }, null, 2));
 
   if (process.env.R2_BUCKET_NAME) {
     const { uploadFinalVideo } = await import('../lib/storage/videoStorage.js');
     const slug = TOPIC.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60);
-    const result = await uploadFinalVideo({ storagePath: `${ENGINE === 'stick' ? 'stick-figure' : 'story-motion'}/${Date.now()}-${slug}.mp4`, buffer: await readFile(file) });
+    const result = await uploadFinalVideo({ storagePath: `${({stick:'stick-figure',zach:'zach-3d',motion:'motion-graphics'}[ENGINE] || 'story-motion')}/${Date.now()}-${slug}.mp4`, buffer: await readFile(file) });
     console.log('Saved:', result.url || result.publicUrl || JSON.stringify(result));
   } else console.log('Storage not configured; video is at', file);
 }
