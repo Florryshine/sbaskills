@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/require-admin-api';
 
-const ENGINES = new Set(['story', 'stick']);
+const ENGINES = new Set(['story', 'stick', 'zach', 'motion']);
 const ORIENTATIONS = new Set(['9:16', '16:9', '1:1']);
 
 export async function POST(request) {
@@ -21,7 +21,7 @@ export async function POST(request) {
   const duration = Number(body.duration ?? 60);
   const orientation = String(body.orientation || '9:16');
 
-  if (!ENGINES.has(engine)) return NextResponse.json({ error: 'Invalid engine. Choose Story Motion 2D or Stick Figure 2D.' }, { status: 400 });
+  if (!ENGINES.has(engine)) return NextResponse.json({ error: 'Invalid engine. Choose Story Motion 2D, Stick Figure 2D, Zach 3D, or Motion Graphics.' }, { status: 400 });
   if (!topic) return NextResponse.json({ error: 'Topic is required.' }, { status: 400 });
   if (!Number.isFinite(duration) || duration < 30 || duration > 180) {
     return NextResponse.json({ error: 'Duration must be between 30 and 180 seconds.' }, { status: 400 });

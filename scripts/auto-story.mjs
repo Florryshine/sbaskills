@@ -1,11 +1,11 @@
-// Usage: ENGINE=story|stick TOPIC="..." [DURATION=60 AUDIENCE="..." STYLE="..." ORIENTATION=9:16] node scripts/auto-story.mjs
+// Usage: ENGINE=story|stick|zach|motion TOPIC="..." [DURATION=60 AUDIENCE="..." STYLE="..." ORIENTATION=9:16] node scripts/auto-story.mjs
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { EdgeTTS } from 'edge-tts-universal';
 import { normalizeStoryProject } from '../lib/story-animation/schema.mjs';
 
 const { ENGINE = 'story', TOPIC, DURATION = '60', AUDIENCE = 'secondary school students', STYLE = 'you decide', ORIENTATION = '9:16' } = process.env;
-if (!['story', 'stick'].includes(ENGINE)) throw new Error(`Unsupported ENGINE: ${ENGINE}`);
+if (!['story', 'stick', 'zach', 'motion'].includes(ENGINE)) throw new Error(`Unsupported ENGINE: ${ENGINE}`);
 const pick = (v) => String(v || '').split(',')[0].trim();
 
 async function ask(prompt) {
@@ -54,19 +54,34 @@ Return JSON: {"title","voice":"female"|"male","theme":{"background","accent","te
 
   const { bundle } = await import('@remotion/bundler');
   const { renderMedia, selectComposition } = await import('@remotion/renderer');
+  let id = { stick: 'SBAStickFigure', zach: 'SBAZach3D' }[ENGINE] || 'SBAStoryAnimation';
+  let inputProps = { project };
+  if (ENGINE === 'motion') {
+    const { buildCreativeDirection } = await import('../lib/motion/direction-engine.js');
+    const args = { scriptText: project.scenes.map((s) => s.narration).join(' '), topic: TOPIC, seed: Date.now() % 1e9, maxScenes: 40 };
+    const narration = {}, narrationDurations = {};
+    for (const s of buildCreativeDirection(args).scenes) {
+      const out = await new EdgeTTS(s.narration, voice).synthesize();
+      const audio = Buffer.from(await out.audio.arrayBuffer());
+      narration[s.id] = { url: `data:audio/mpeg;base64,${audio.toString('base64')}` };
+      narrationDurations[s.id] = audio.length / 6000 + 0.4;
+    }
+    id = 'MotionGraphicsVideo';
+    inputProps = { spec: buildCreativeDirection({ ...args, narrationDurations }), audio: { narration } };
+  }
   const serveUrl = await bundle({ entryPoint: path.resolve('remotion/index.js') });
-  const inputProps = { project };
-  const compositionId = ENGINE === 'stick' ? 'SBAStickFigure' : 'SBAStoryAnimation';
-  const composition = await selectComposition({ serveUrl, id: compositionId, inputProps });
+  const chromiumOptions = { gl: 'swangle' };
+  const composition = await selectComposition({ serveUrl, id, inputProps, chromiumOptions });
   await mkdir('out', { recursive: true });
-  const file = path.resolve(`out/${ENGINE === 'stick' ? 'stick-figure' : 'story'}.mp4`);
-  await renderMedia({ serveUrl, composition, inputProps, codec: 'h264', outputLocation: file });
+  const outputName = { stick: 'stick-figure', zach: 'zach-3d', motion: 'motion-graphics' }[ENGINE] || 'story';
+  const file = path.resolve(`out/${outputName}.mp4`);
+  await renderMedia({ chromiumOptions, serveUrl, composition, inputProps, codec: 'h264', outputLocation: file });
   await writeFile('out/project.json', JSON.stringify({ ...project, scenes: project.scenes.map(({ audio, ...s }) => s) }, null, 2));
 
   if (process.env.R2_BUCKET_NAME) {
     const { uploadFinalVideo } = await import('../lib/storage/videoStorage.js');
     const slug = TOPIC.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60);
-    const result = await uploadFinalVideo({ storagePath: `${ENGINE === 'stick' ? 'stick-figure' : 'story-motion'}/${Date.now()}-${slug}.mp4`, buffer: await readFile(file) });
+    const result = await uploadFinalVideo({ storagePath: `${({stick:'stick-figure',zach:'zach-3d',motion:'motion-graphics'}[ENGINE] || 'story-motion')}/${Date.now()}-${slug}.mp4`, buffer: await readFile(file) });
     console.log('Saved:', result.url || result.publicUrl || JSON.stringify(result));
   } else console.log('Storage not configured; video is at', file);
 }

@@ -6,7 +6,7 @@ on:
         description: Animation engine
         required: true
         type: choice
-        options: [story, stick]
+        options: [story, stick, zach, motion]
         default: story
       topic: { description: Topic, required: true, type: string }
       duration: { description: Seconds, default: '60', type: string }
