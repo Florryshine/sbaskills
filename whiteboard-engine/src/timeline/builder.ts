@@ -528,7 +528,13 @@ function layoutSceneElements(
       font: 'body',
       align,
       color: 'inkSoft',
-      writeStart: LEAD_IN + 0.9,
+      writeStart: Math.max(
+        LEAD_IN + 0.9,
+        laidOut.get('__heading')?.wordRects.reduce(
+          (end, word) => Math.max(end, word.writeStart + word.writeDuration),
+          LEAD_IN,
+        ) + 0.12 || LEAD_IN + 0.9,
+      ),
     });
     laidOut.set('__sub', text);
   }
@@ -951,6 +957,84 @@ function layoutSceneElements(
   return out;
 }
 
+/**
+ * Stretch each visual action to cover the interval before the next action.
+ * This turns the planner's dense sync points into actual pen-on-board time,
+ * rather than merely placing short drawings at regular timestamps.
+ */
+function extendTextWriting(text: LaidOutText | undefined, start: number, end: number): number {
+  if (!text?.wordRects.length || end <= start) return start;
+  const rects = text.wordRects;
+  const currentEnd = rects.reduce((latest, word) => Math.max(latest, word.writeStart + word.writeDuration), start);
+  if (currentEnd >= end - 0.04) return currentEnd;
+
+  const slot = (end - start) / rects.length;
+  rects.forEach((word, index) => {
+    word.writeStart = F2(start + index * slot);
+    word.writeDuration = F2(Math.max(0.16, slot * 0.88));
+  });
+  return rects.reduce((latest, word) => Math.max(latest, word.writeStart + word.writeDuration), start);
+}
+
+function ensureContinuousVisualActivity(elements: ElementTimeline[], sceneDuration: number): void {
+  const ordered = [...elements]
+    .filter((element) => Number.isFinite(element.start) && element.drawDuration > 0)
+    .sort((a, b) => a.start - b.start);
+
+  ordered.forEach((element, index) => {
+    const nextStart = ordered[index + 1]?.start;
+    const targetEnd = nextStart == null
+      ? Math.max(element.start + element.drawDuration, sceneDuration - TAIL_PAD)
+      : Math.max(element.start + element.drawDuration, nextStart - 0.06);
+    const targetDuration = targetEnd - element.start;
+    if (targetDuration <= element.drawDuration + 0.04) return;
+
+    // Text/callout/tick actions should keep writing until the next action.
+    if (element.text) {
+      const textStart = element.text.wordRects[0]?.writeStart ?? element.start;
+      const textEnd = extendTextWriting(element.text, textStart, targetEnd);
+      element.drawDuration = F2(Math.max(element.drawDuration, textEnd - element.start));
+      return;
+    }
+
+    // A traced or native illustration without a caption keeps the marker moving.
+    if (element.illustration && !element.caption) {
+      const sampled = element.illustration.sampled;
+      if (sampled.colorLayer) {
+        const washGap = 0.2;
+        const washDuration = sampled.colorLayer.duration;
+        const lineDuration = Math.max(1.3, targetDuration - washGap - washDuration);
+        scheduleStrokes(sampled.strokes, lineDuration, 0.02);
+        sampled.colorLayer.start = F2(lineDuration + washGap);
+        element.drawDuration = F2(lineDuration + washGap + washDuration);
+      } else {
+        scheduleStrokes(sampled.strokes, targetDuration, 0.05);
+        element.drawDuration = F2(targetDuration);
+      }
+      return;
+    }
+
+    // Captions continue the same teaching action after a diagram is drawn.
+    if (element.caption) {
+      const captionStart = element.caption.wordRects[0]?.writeStart ?? (element.start + element.drawDuration + 0.15);
+      extendTextWriting(element.caption, captionStart, targetEnd);
+      return;
+    }
+
+    // Equations are revealed term-by-term across the available action window.
+    if (element.equation?.terms.length) {
+      const terms = element.equation.terms;
+      const slot = targetDuration / terms.length;
+      terms.forEach((term, termIndex) => {
+        term.start = F2(element.start + termIndex * slot);
+        term.duration = F2(Math.max(0.2, slot * 0.88));
+        if (term.strokes) scheduleStrokes(term.strokes, term.duration);
+      });
+      element.drawDuration = F2(targetDuration);
+    }
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Main builder
 // ---------------------------------------------------------------------------
@@ -974,6 +1058,7 @@ export function buildTimeline(spec: VideoSpec, narration: BuildOptions['narratio
     duration = Math.max(duration, scene.minDuration ?? 5.5);
 
     const elements = layoutSceneElements(scene, nar.words, theme, duration, warnings);
+    ensureContinuousVisualActivity(elements, duration);
 
     // make sure the last element fits
     // Auto-captions finish writing ~1s after their illustration — count them,
