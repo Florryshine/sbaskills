@@ -394,14 +394,21 @@ function layoutSceneElements(
       if (count === 2) {
         return { cx: index === 0 ? 930 : 1510, cy: Math.max(650, headingBottom + 300), maxW: 520, maxH: 560 };
       }
-      const row = Math.floor(index / 2);
-      const col = index % 2;
+      const columns = count <= 4 ? 2 : 3;
+      const rows = Math.ceil(count / columns);
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      const left = 650;
+      const right = BOARD.w - BOARD.margin;
+      const columnWidth = (right - left) / columns;
       const top = Math.max(430, headingBottom + 150);
+      const bottom = 930;
+      const rowStep = rows > 1 ? (bottom - top) / (rows - 1) : 0;
       return {
-        cx: col === 0 ? 930 : 1510,
-        cy: row === 0 ? top : Math.min(870, top + 400),
-        maxW: 520,
-        maxH: 350,
+        cx: left + columnWidth * (col + 0.5),
+        cy: top + row * rowStep,
+        maxW: Math.min(520, columnWidth - 34),
+        maxH: rows > 1 ? Math.min(350, rowStep * 0.82) : 350,
       };
     }
     if (layout === 'equation') {
