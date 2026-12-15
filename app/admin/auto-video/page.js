@@ -1,5 +1,5 @@
-import GenerateVideo from '@/components/story-animation/GenerateVideo';
+import GenerateVideoPlus from '@/components/story-animation/GenerateVideoPlus';
 
 export default function AutoVideoPage() {
-  return <GenerateVideo />;
+  return <GenerateVideoPlus />;
 }
