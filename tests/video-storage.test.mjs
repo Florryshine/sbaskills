@@ -127,3 +127,56 @@ test('R2 upload failures never fall back to Supabase', async () => {
   );
   assert.equal(supabaseUploads, 0);
 });
+
+
+test('R2 stores image assets in the configured bucket and verifies their public URL', async () => {
+  const requests = [];
+  const env = {
+    VIDEO_STORAGE_PROVIDER: 'r2',
+    R2_ACCOUNT_ID: 'account123',
+    R2_ACCESS_KEY_ID: 'access123',
+    R2_SECRET_ACCESS_KEY: 'secret123',
+    R2_BUCKET_NAME: 'sbavideo',
+    R2_PUBLIC_BASE_URL: 'https://media.example.com',
+  };
+  const { uploadStoredAsset } = await import('../lib/storage/videoStorage.js');
+  const image = Buffer.from('png-image-fixture');
+  const fetchImpl = async (url, options = {}) => {
+    requests.push({ url, options });
+    if (options.method === 'PUT') return { ok: true, status: 200, text: async () => '' };
+    return { ok: true, status: 200, headers: { get: () => String(image.length) } };
+  };
+  const result = await uploadStoredAsset({
+    storagePath: 'images/carousel/post-1/slide-0.png',
+    buffer: image,
+    contentType: 'image/png',
+    env,
+    fetchImpl,
+  });
+  assert.equal(result.provider, 'r2');
+  assert.equal(result.url, 'https://media.example.com/images/carousel/post-1/slide-0.png');
+  assert.match(requests[0].url, /\/sbavideo\/images\/carousel\/post-1\/slide-0\.png$/);
+  assert.equal(requests[0].options.method, 'PUT');
+  assert.equal(requests[1].options.method, 'HEAD');
+});
+
+test('R2 image removal uses a signed DELETE against the same object path', async () => {
+  const requests = [];
+  const env = {
+    VIDEO_STORAGE_PROVIDER: 'r2',
+    R2_ACCOUNT_ID: 'account123',
+    R2_ACCESS_KEY_ID: 'access123',
+    R2_SECRET_ACCESS_KEY: 'secret123',
+    R2_BUCKET_NAME: 'sbavideo',
+    R2_PUBLIC_BASE_URL: 'https://media.example.com',
+  };
+  const { removeStoredAsset } = await import('../lib/storage/videoStorage.js');
+  await removeStoredAsset({
+    storagePath: 'images/notebook/post-2.png',
+    env,
+    fetchImpl: async (url, options) => { requests.push({ url, options }); return { ok: true, status: 204 }; },
+  });
+  assert.equal(requests[0].options.method, 'DELETE');
+  assert.match(requests[0].options.headers.authorization, /^AWS4-HMAC-SHA256/);
+  assert.match(requests[0].url, /\/sbavideo\/images\/notebook\/post-2\.png$/);
+});
