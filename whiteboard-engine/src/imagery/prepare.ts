@@ -111,7 +111,7 @@ export async function prepareImages(spec: VideoSpec): Promise<PrepareResult> {
           // Try a relevant native stroke illustration before dropping the action.
           const keywords = el.image.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 3);
           const nativeId = suggestIllustrations(spec.subject, keywords).find((id) =>
-            !/^legacy\\./i.test(id) && !!getIllustration(id),
+            !/^legacy\./i.test(id) && !!getIllustration(id),
           );
           const native = nativeId ? getIllustration(nativeId) : null;
           if (native) {
