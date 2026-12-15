@@ -25,6 +25,8 @@ jobs:
       - name: Install Stickman engine dependencies
         working-directory: stickman-engine
         run: bun install
+      - name: Test deterministic Image Presenter asset staging
+        run: bun test stickman-engine/test/image-presenter-staging.test.ts
       - name: Install Chromium system libraries
         run: |
           sudo apt-get update

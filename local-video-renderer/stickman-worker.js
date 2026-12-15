@@ -639,8 +639,22 @@ async function processImagePresenterJob(job, workDir) {
     if (error) throw new Error('Could not save Image Presenter narration: ' + error.message);
   }
   const narration = Object.fromEntries(entries.map(entry => [entry.key, { file: entry.file, dur: entry.dur }]));
-  await setStage(job, 'rendering', 'Compiling synchronized Image Presenter image, annotation and presenter tracks');
-  const compiled = adapter.compileImagePresenterTimeline(project, narration, {});
+  await setStage(job, 'rendering', 'Staging acquired Image Presenter images for the final video');
+  const staging = await import(path.join(ENGINE_DIR, 'src', 'image-presenter', 'staging.ts'));
+  const stagedAssets = await staging.stageImagePresenterAssets(project, {
+    publicDir: path.join(workDir, 'public'),
+    storage: supabase.storage,
+    supabaseUrl: SUPABASE_URL,
+  });
+  const stagedCount = Object.keys(stagedAssets).length;
+  const requiredCount = new Set(project.scenes.flatMap((scene) => {
+    if (scene.type === 'single-image' || scene.type === 'diagram-explanation') return [scene.image?.id].filter(Boolean);
+    if (scene.type === 'two-image-comparison') return [scene.left?.image?.id, scene.right?.image?.id].filter(Boolean);
+    if (scene.type === 'multi-image-sequence') return (scene.items || []).map((item) => item.image?.id).filter(Boolean);
+    return [];
+  })).size;
+  await setStage(job, 'rendering', `Compiling synchronized presenter tracks with ${stagedCount}/${requiredCount} images staged locally`);
+  const compiled = adapter.compileImagePresenterTimeline(project, narration, stagedAssets);
   const tracks = { imageEvents: compiled.imageEvents, annotationEvents: compiled.annotationEvents, presenterEvents: compiled.presenterEvents, sceneTimings: compiled.sceneTimings, warnings: compiled.warnings };
   const { error: timelineError } = await supabase.from('stickman_jobs').update({ timeline: compiled.timeline, image_presenter_tracks: tracks, duration_seconds: compiled.timeline.durationFrames / compiled.timeline.fps, warnings: compiled.warnings, updated_at: new Date().toISOString() }).eq('id', job.id).eq('claim_token', job.claim_token);
   if (timelineError) throw new Error('Could not persist Image Presenter timeline: ' + timelineError.message);

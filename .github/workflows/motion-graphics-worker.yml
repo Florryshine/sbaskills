@@ -5,6 +5,9 @@ name: Motion Graphics Worker
 # is drained with MOTION_RUN_ONCE=1 and the runner exits.
 
 on:
+  # motion_jobs has a DB sweeper; this schedule is a recovery path for missed dispatches.
+  schedule:
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       job_id:
@@ -38,11 +41,8 @@ jobs:
         with:
           bun-version: latest
 
-      - name: Install Chrome for Remotion
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y chromium-browser
-          echo "CHROME_PATH=$(which chromium-browser)" >> "$GITHUB_ENV"
+      - name: Install Remotion Chromium
+        run: npx remotion browser ensure
 
       - name: Install dependencies
         run: npm ci || npm install

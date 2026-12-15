@@ -47,7 +47,7 @@ jobs:
           body=$(curl -sS --fail-with-body --get \
             "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/upstream_template_jobs" \
             --data-urlencode "select=id" \
-            --data-urlencode "template_id=neq.zach-d-films" \
+            --data-urlencode "template_id=not.in.(zach-d-films,stick-figure)" \
             --data-urlencode "status=in.(queued,processing)" \
             --data-urlencode "limit=1" \
             -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
