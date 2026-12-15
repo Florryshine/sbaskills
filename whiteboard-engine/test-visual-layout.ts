@@ -49,6 +49,26 @@ describe('Whiteboard visual layout protection', () => {
   });
 
 
+  test('keeps pen activity continuous between visual beats and through the narration ending', () => {
+    const scene = build();
+    const ordered = [...scene.elements].sort((a, b) => a.start - b.start);
+    const activityEnd = (element: typeof ordered[number]) => Math.max(
+      element.start + element.drawDuration,
+      ...(element.text?.wordRects.map((word) => word.writeStart + word.writeDuration) ?? []),
+      ...(element.caption?.wordRects.map((word) => word.writeStart + word.writeDuration) ?? []),
+    );
+    const headerEnd = Math.max(
+      ...[scene.heading, scene.sub].filter(Boolean).map((text) =>
+        text!.wordRects.reduce((end, word) => Math.max(end, word.writeStart + word.writeDuration), 0),
+      ),
+    );
+    expect(ordered[0].start - headerEnd).toBeLessThanOrEqual(0.15);
+    for (let index = 0; index < ordered.length - 1; index++) {
+      expect(activityEnd(ordered[index])).toBeGreaterThanOrEqual(ordered[index + 1].start - 0.12);
+    }
+    expect(activityEnd(ordered[ordered.length - 1])).toBeGreaterThanOrEqual(scene.duration - 0.82);
+  });
+
   test('separates multiple diagrams in summary, list and equation layouts too', () => {
     for (const layout of ['summary', 'list', 'equation']) {
       const scene = build(layout);
