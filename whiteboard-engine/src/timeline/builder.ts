@@ -544,8 +544,8 @@ function layoutSceneElements(
   // pass below still owns their actual timeline and pen-writing schedule.
   let previewY = body.y;
   const calloutPositions: Record<string, { x: number; y: number }> = {
-    'top-left': { x: BOARD.margin, y: 214 },
-    'top-right': { x: BOARD.w - BOARD.margin - 620, y: 214 },
+    'top-left': { x: BOARD.margin, y: Math.max(330, headingBottom + 45) },
+    'top-right': { x: BOARD.w - BOARD.margin - 620, y: Math.max(330, headingBottom + 45) },
     'bottom-left': { x: BOARD.margin, y: BOARD.h - 180 },
     'bottom-right': { x: BOARD.w - BOARD.margin - 620, y: BOARD.h - 180 },
     left: { x: BOARD.margin, y: 520 },
