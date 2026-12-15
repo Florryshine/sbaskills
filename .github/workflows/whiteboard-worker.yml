@@ -64,6 +64,7 @@ jobs:
           node --check app/api/admin/bite-sized/images/route.js
           node --check app/api/admin/stickman-image-presenter/route.js
           node --check app/api/admin/image-explainer/route.js
+          node --check local-video-renderer/image-explainer-render-worker.js
           node --check 'app/api/admin/content-assets/[id]/carousel-background/route.js'
       - name: Whiteboard DSL unit tests
         run: bun test ./whiteboard-engine/test-normalize.ts ./whiteboard-engine/test-planner-prompt.ts ./lib/whiteboard/planner.test.js && npm run test:whiteboard-sync
