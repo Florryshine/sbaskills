@@ -38,7 +38,7 @@ jobs:
       GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       TTS_ENDPOINT: ${{ secrets.TTS_ENDPOINT }}
-      VIDEO_STORAGE_PROVIDER: ${{ secrets.VIDEO_STORAGE_PROVIDER || 'supabase' }}
+      VIDEO_STORAGE_PROVIDER: ${{ secrets.VIDEO_STORAGE_PROVIDER || 'r2' }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -105,4 +105,6 @@ jobs:
 
       - name: Render waiting jobs
         if: steps.check.outputs.has_jobs == 'true'
-        run: bun local-video-renderer/whiteboard-worker.js
+        run: |
+          echo "Whiteboard video storage provider: $VIDEO_STORAGE_PROVIDER"
+          bun local-video-renderer/whiteboard-worker.js
