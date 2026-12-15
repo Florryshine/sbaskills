@@ -16,6 +16,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { renderCarouselSlides } from '@/lib/carousel-engine/render-canvas';
 import { requireAdminApi } from '@/lib/require-admin-api';
+import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 
 const CAROUSEL_BUCKET = 'carousel-slides';
 // X has no PLATFORM_STYLES entry of its own in render-canvas.js, so
@@ -100,13 +101,13 @@ export async function POST(request, { params }) {
   const updatedRows = [];
   for (let i = 0; i < buffers.length; i++) {
     const storagePath = `${id}/slide-${i}.png`;
-    const { error: uploadError } = await supabase.storage
-      .from(CAROUSEL_BUCKET)
-      .upload(storagePath, buffers[i], { contentType: 'image/png', upsert: true });
-    if (uploadError) return NextResponse.json({ error: uploadError.message }, { status: 500 });
-
-    const { data: publicUrl } = supabase.storage.from(CAROUSEL_BUCKET).getPublicUrl(storagePath);
-    const versionedUrl = `${publicUrl.publicUrl}?v=${version}`;
+    let stored;
+    try {
+      stored = await uploadStoredAsset({ supabase, bucket: CAROUSEL_BUCKET, storagePath: `${id}/slide-${i}.png`, buffer: buffers[i], contentType: 'image/png' });
+    } catch (uploadError) {
+      return NextResponse.json({ error: uploadError.message }, { status: 500 });
+    }
+    const versionedUrl = `${stored.url}?v=${version}`;
 
     const { data: updated, error: updateError } = await supabase
       .from('media_files')
