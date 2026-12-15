@@ -21,12 +21,12 @@ function build(layout = 'diagram') {
   const scene = spec.scenes[0];
   const words = scene.narration.split(/\s+/).map((word, index) => ({
     word,
-    start: index * 0.34,
-    end: (index + 1) * 0.34,
+    start: index * 0.55,
+    end: (index + 1) * 0.55,
   }));
   return buildTimeline(spec, [{
     audioFile: 'nitrogen.wav',
-    duration: words.length * 0.34,
+    duration: words.length * 0.55,
     words,
   }]).timeline.scenes[0];
 }
