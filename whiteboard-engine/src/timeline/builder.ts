@@ -372,6 +372,28 @@ function layoutSceneElements(
   };
   const draws = elements.filter((e) => e.type === 'illustration');
   const drawCount = draws.length;
+  const gridZone = (
+    index: number,
+    count: number,
+    left: number,
+    right: number,
+    top: number,
+    bottom: number,
+    columns: number,
+    cellMaxHeight: number,
+  ) => {
+    const rows = Math.ceil(count / columns);
+    const col = index % columns;
+    const row = Math.floor(index / columns);
+    const cellWidth = (right - left) / columns;
+    const rowStep = rows > 1 ? (bottom - top) / (rows - 1) : 0;
+    return {
+      cx: left + cellWidth * (col + 0.5),
+      cy: top + row * rowStep,
+      maxW: cellWidth - 34,
+      maxH: rows > 1 ? Math.min(cellMaxHeight, rowStep * 0.82) : cellMaxHeight,
+    };
+  };
 
   // 3+ illustrations in concept layout flow as a full-width row at the bottom.
   const conceptRowMode = layout === 'concept' && drawCount >= 3;
@@ -412,13 +434,16 @@ function layoutSceneElements(
       };
     }
     if (layout === 'equation') {
-      return { cx: 1560, cy: 830, maxW: 620, maxH: 500 };
+      if (count === 1) return { cx: 1560, cy: 830, maxW: 620, maxH: 500 };
+      return gridZone(index, count, 1000, BOARD.w - BOARD.margin, 660, 930, 2, 280);
     }
     if (layout === 'summary') {
-      return { cx: 1550, cy: 770, maxW: 700, maxH: 600 };
+      if (count === 1) return { cx: 1550, cy: 770, maxW: 700, maxH: 600 };
+      return gridZone(index, count, 1050, BOARD.w - BOARD.margin, Math.max(520, headingBottom + 150), 930, count <= 2 ? 1 : 2, 300);
     }
     if (layout === 'list') {
-      return { cx: 1440, cy: 650, maxW: 760, maxH: 660 };
+      if (count === 1) return { cx: 1440, cy: 650, maxW: 760, maxH: 660 };
+      return gridZone(index, count, 900, BOARD.w - BOARD.margin, Math.max(450, headingBottom + 160), 930, count <= 2 ? 1 : 2, 340);
     }
     // concept
     if (count === 1) return { cx: 1410, cy: 630, maxW: 900, maxH: 780 };
