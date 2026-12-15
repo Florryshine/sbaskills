@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 import { randomUUID } from 'node:crypto';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
@@ -26,10 +27,9 @@ async function persistAudioSource(supabase, source, jobId, index, baseUrl) {
     const buffer = Buffer.from(match[2], 'base64');
     if (!buffer.length || buffer.length > 15 * 1024 * 1024) throw new Error('Scene ' + (index+1) + ' audio must be under 15 MB.');
     const extension = match[1].includes('mpeg') ? 'mp3' : match[1].includes('wav') ? 'wav' : match[1].includes('ogg') ? 'ogg' : 'm4a';
-    const storagePath = 'exports/' + jobId + '/scene-' + (index+1) + '.' + extension;
-    const { error } = await supabase.storage.from(BUCKET).upload(storagePath, buffer, { contentType: match[1], upsert: true });
-    if (error) throw new Error('Could not store scene audio: ' + error.message);
-    return supabase.storage.from(BUCKET).getPublicUrl(storagePath).data.publicUrl;
+    const storagePath = 'audio/tegaki/exports/' + jobId + '/scene-' + (index+1) + '.' + extension;
+    const stored = await uploadStoredAsset({ supabase, bucket: BUCKET, storagePath, buffer, contentType: match[1] });
+    return stored.url;
   }
   if (!trustedStorageUrl(source, baseUrl)) throw new Error('Scene ' + (index+1) + ' audio must be a trusted SBA Supabase storage URL.');
   return source;
