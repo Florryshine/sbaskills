@@ -412,9 +412,9 @@ function layoutSceneElements(
     if (layout === 'diagram') {
       // Keep the left teaching column clear. Multiple diagrams use a right-side
       // grid instead of spilling into the text column or the protected heading.
-      if (count === 1) return { cx: 1320, cy: Math.max(650, headingBottom + 300), maxW: 960, maxH: 720 };
+      if (count === 1) return { cx: 1320, cy: Math.max(650, headingBottom + 400), maxW: 960, maxH: 720 };
       if (count === 2) {
-        return { cx: index === 0 ? 930 : 1510, cy: Math.max(650, headingBottom + 300), maxW: 520, maxH: 560 };
+        return { cx: index === 0 ? 930 : 1510, cy: Math.max(650, headingBottom + 320), maxW: 520, maxH: 560 };
       }
       const columns = count <= 4 ? 2 : 3;
       const rows = Math.ceil(count / columns);
@@ -423,7 +423,7 @@ function layoutSceneElements(
       const left = 650;
       const right = BOARD.w - BOARD.margin;
       const columnWidth = (right - left) / columns;
-      const top = Math.max(430, headingBottom + 150);
+      const top = Math.max(430, headingBottom + 200);
       const bottom = 930;
       const rowStep = rows > 1 ? (bottom - top) / (rows - 1) : 0;
       return {
@@ -439,18 +439,18 @@ function layoutSceneElements(
     }
     if (layout === 'summary') {
       if (count === 1) return { cx: 1550, cy: 770, maxW: 700, maxH: 600 };
-      return gridZone(index, count, 1050, BOARD.w - BOARD.margin, Math.max(520, headingBottom + 150), 930, count <= 2 ? 1 : 2, 300);
+      return gridZone(index, count, 1050, BOARD.w - BOARD.margin, Math.max(520, headingBottom + 200), 930, count <= 2 ? 1 : 2, 300);
     }
     if (layout === 'list') {
       if (count === 1) return { cx: 1440, cy: 650, maxW: 760, maxH: 660 };
-      return gridZone(index, count, 900, BOARD.w - BOARD.margin, Math.max(450, headingBottom + 160), 930, count <= 2 ? 1 : 2, 340);
+      return gridZone(index, count, 900, BOARD.w - BOARD.margin, Math.max(450, headingBottom + 220), 930, count <= 2 ? 1 : 2, 340);
     }
     // concept
     if (count === 1) return { cx: 1410, cy: 630, maxW: 900, maxH: 780 };
     if (count === 2) {
       return index === 0
-        ? { cx: 1410, cy: 420, maxW: 780, maxH: 520 }
-        : { cx: 1410, cy: 860, maxW: 780, maxH: 520 };
+        ? { cx: 1410, cy: Math.max(450, headingBottom + 220), maxW: 780, maxH: 340 }
+        : { cx: 1410, cy: 850, maxW: 780, maxH: 340 };
     }
     if (conceptRowMode) {
       // Full-width row: every drawing gets an equal, generous share of the board.
