@@ -969,7 +969,7 @@ function extendTextWriting(text: LaidOutText | undefined, start: number, end: nu
   const slot = (end - start) / rects.length;
   rects.forEach((word, index) => {
     word.writeStart = F2(start + index * slot);
-    word.writeDuration = F2(Math.max(0.16, slot * 0.88));
+    word.writeDuration = F2(Math.max(0.16, slot * 0.99));
   });
   return rects.reduce((latest, word) => Math.max(latest, word.writeStart + word.writeDuration), start);
 }
