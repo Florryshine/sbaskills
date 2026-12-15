@@ -1,0 +1,62 @@
+import { describe, expect, test } from 'bun:test';
+import { parseScript } from './src/script/parser';
+import { buildTimeline } from './src/timeline/builder';
+
+const script = `
+@title Nitrogen: From Air to Life
+@subject biology
+scene diagram
+heading: Nitrogen: From Air to Life
+sub: Why the atmosphere is not enough
+narration: Why does nitrogen in the air not feed a plant directly? Follow the atom from the atmosphere into soil and living things.
+draw: general.teacher scale:0.65 sync:Why does nitrogen
+draw: chemistry.bohr-nitrogen scale:0.65 sync:not feed a plant
+draw: biology.plant scale:0.65 sync:Follow the atom
+draw: biology.roots scale:0.55 sync:atmosphere into soil
+text: Nitrogen enters usable forms sync:living things
+`.trim();
+
+function build() {
+  const spec = parseScript(script);
+  const scene = spec.scenes[0];
+  const words = scene.narration.split(/\\s+/).map((word, index) => ({
+    word,
+    start: index * 0.34,
+    end: (index + 1) * 0.34,
+  }));
+  return buildTimeline(spec, [{
+    audioFile: 'nitrogen.wav',
+    duration: words.length * 0.34,
+    words,
+  }]).timeline.scenes[0];
+}
+
+function overlaps(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+describe('Whiteboard visual layout protection', () => {
+  test('does not begin body writing or drawings before the heading and subtitle finish', () => {
+    const scene = build();
+    const headerEnd = Math.max(
+      ...[scene.heading, scene.sub].filter(Boolean).map((text) =>
+        text!.wordRects.reduce((end, word) => Math.max(end, word.writeStart + word.writeDuration), 0),
+      ),
+    );
+    for (const element of scene.elements) {
+      expect(element.start).toBeGreaterThanOrEqual(headerEnd + 0.11);
+    }
+  });
+
+  test('keeps multiple diagrams out of the left teaching-text column', () => {
+    const scene = build();
+    const bodyText = scene.elements.find((element) => element.spec.type === 'text');
+    expect(bodyText?.bbox).toBeDefined();
+    const drawings = scene.elements.filter((element) => element.spec.type === 'illustration');
+    expect(drawings.length).toBe(4);
+    for (const drawing of drawings) {
+      expect(drawing.bbox).toBeDefined();
+      expect(overlaps(bodyText!.bbox!, drawing.bbox!)).toBe(false);
+    }
+  });
+});
