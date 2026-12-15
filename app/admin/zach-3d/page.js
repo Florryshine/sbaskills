@@ -1,9 +1,5 @@
-import StoryAnimationEngineWorkspace from '@/components/story-animation/EngineWorkspace';
-import GenerateVideo from '@/components/story-animation/GenerateVideo';
+import Zach3DStudio from '@/components/zach-3d/Zach3DStudio';
 
 export default function Zach3DStudioPage() {
-  return <>
-    <GenerateVideo engine="zach" fixed />
-    <StoryAnimationEngineWorkspace initialEngine="zach" />
-  </>;
+  return <Zach3DStudio />;
 }
