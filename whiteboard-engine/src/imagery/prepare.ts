@@ -113,7 +113,7 @@ export async function prepareImages(spec: VideoSpec): Promise<PrepareResult> {
           const nativeId = suggestIllustrations(spec.subject, keywords).find((id) =>
             !/^legacy\./i.test(id) && !!getIllustration(id),
           );
-          const native = nativeId ? getIllustration(nativeId) : null;
+          const native = (nativeId ? getIllustration(nativeId) : null) ?? getIllustration('general.teacher');
           if (native) {
             notes.push(`Scene "${scene.id}": external image "${el.image}" could not be fetched — using native drawing ${native.id} instead.`);
             el.asset = native.id;
