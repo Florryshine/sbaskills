@@ -515,6 +515,10 @@ function layoutSceneElements(
       headingBottom = Math.max(headingBottom, r.y + headingSize * 1.15);
     }
   }
+  const headingWriteEnd = laidOut.get('__heading')?.wordRects.reduce(
+    (end, word) => Math.max(end, word.writeStart + word.writeDuration),
+    LEAD_IN,
+  ) ?? LEAD_IN;
   if (scene.sub) {
     const align = layout === 'title' || layout === 'diagram' ? 'center' : 'left';
     const sx = align === 'center' ? (BOARD.w - 1300) / 2 : BOARD.margin;
@@ -528,13 +532,7 @@ function layoutSceneElements(
       font: 'body',
       align,
       color: 'inkSoft',
-      writeStart: Math.max(
-        LEAD_IN + 0.9,
-        laidOut.get('__heading')?.wordRects.reduce(
-          (end, word) => Math.max(end, word.writeStart + word.writeDuration),
-          LEAD_IN,
-        ) + 0.12 || LEAD_IN + 0.9,
-      ),
+      writeStart: Math.max(LEAD_IN + 0.9, headingWriteEnd + 0.12),
     });
     laidOut.set('__sub', text);
   }
