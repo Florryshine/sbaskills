@@ -15,7 +15,7 @@ export default function GenerateVideo({ engine = 'story', fixed = false }) {
   }
   return <section className="mx-auto max-w-xl space-y-3 p-6">
     <h1 className="text-2xl font-black">Generate a video from a topic</h1>
-    {!fixed && <select {...bind('engine')}><option value="story">Story Motion 2D</option><option value="stick">Stick Figure 2D</option></select>}
+    {!fixed && <select {...bind('engine')}><option value="story">Story Motion 2D</option><option value="stick">Stick Figure 2D</option><option value="zach">Zach 3D (legacy workflow)</option><option value="motion">Motion Graphics</option></select>}
     <input {...bind('topic')} placeholder="Topic" />
     <input {...bind('duration')} type="number" min="30" max="180" />
     <input {...bind('audience')} placeholder="Audience (optional)" />
