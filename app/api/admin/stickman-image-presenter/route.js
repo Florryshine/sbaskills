@@ -5,6 +5,7 @@ import { join, basename } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { uploadStoredAsset, removeStoredAsset } from '@/lib/storage/videoStorage.js';
 import { generateWithFallback } from '@/lib/llmFallbackChain';
 import { parseJsonFromText } from '@/lib/robustJsonParse';
 import { planImagePresenter, acquireImagePresenterAssets, validateImagePresenterProject } from '../../../../stickman-engine/src/image-presenter';
@@ -139,18 +140,14 @@ export async function POST(req) {
       const assets = {};
       for (const [needId, asset] of Object.entries(acquired.assets)) {
         const bytes = await readFile(join(workDir, asset.localFile));
-        const storagePath = `stickman-image-presenter/${randomUUID()}/${basename(asset.localFile)}`;
-        const { error } = await admin.storage.from(BUCKET).upload(storagePath, bytes, {
-          contentType: 'image/jpeg', upsert: false,
-        });
-        if (error) throw new Error(`Image upload failed: ${error.message}`);
+        const storagePath = `images/stickman-image-presenter/${randomUUID()}/${basename(asset.localFile)}`;
+        const stored = await uploadStoredAsset({ supabase: admin, bucket: BUCKET, storagePath, buffer: bytes, contentType: 'image/jpeg' });
         uploaded.push(storagePath);
-        const { data } = admin.storage.from(BUCKET).getPublicUrl(storagePath);
-        assets[needId] = { ...asset, mediaUrl: data.publicUrl, localFile: storagePath, storageBucket: BUCKET };
+        assets[needId] = { ...asset, mediaUrl: stored.url, localFile: storagePath, storageBucket: BUCKET };
       }
       return NextResponse.json({ success: true, plan, assets, warnings: acquired.warnings });
     } catch (error) {
-      if (uploaded.length) await createAdminClient().storage.from(BUCKET).remove(uploaded).catch(() => {});
+      for (const storagePath of uploaded) await removeStoredAsset({ supabase: createAdminClient(), bucket: BUCKET, storagePath }).catch(() => {});
       throw error;
     } finally {
       await rm(workDir, { recursive: true, force: true });

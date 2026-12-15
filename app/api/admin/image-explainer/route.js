@@ -7,6 +7,7 @@ import { cleanImageRegion } from '@/lib/image-explainer/regions.mjs';
 import { researchImageExplainer, researchSceneAssets, buildSceneAssetQuery } from '@/lib/image-explainer/research.mjs';
 import { generateExplainerPlan } from '@/lib/image-explainer/script.mjs';
 import { GEMINI_MODELS } from '@/lib/aiModels';
+import { uploadStoredAsset, removeStoredAsset } from '@/lib/storage/videoStorage.js';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -145,15 +146,11 @@ export async function POST(req) {
     supabase = createAdminClient();
     jobId = randomUUID();
     const ext = MIME_FORMATS[file.type] === 'jpeg' ? 'jpg' : MIME_FORMATS[file.type];
-    storagePath = `${user.id}/${jobId}/source.${ext}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from('image-explainer-sources')
-      .upload(storagePath, buffer, { contentType: file.type, upsert: false });
-    if (uploadError) throw new Error(`Source upload failed: ${uploadError.message}. Apply the image-explainer migration first.`);
+    storagePath = `images/image-explainer/${user.id}/${jobId}/source.${ext}`;
+    const storedSource = await uploadStoredAsset({ supabase, bucket: 'image-explainer-sources', storagePath, buffer, contentType: file.type });
 
     const sourceImage = {
-      path: storagePath, name: safeText(file.name, 180) || `source.${ext}`,
+      path: storagePath, url: storedSource.url, name: safeText(file.name, 180) || `source.${ext}`,
       mimeType: file.type, width: metadata.width, height: metadata.height, size: file.size,
     };
     const { error: insertError } = await supabase.from('image_explainer_jobs').insert({
@@ -164,7 +161,7 @@ export async function POST(req) {
       source_images: [sourceImage],
     });
     if (insertError) {
-      await supabase.storage.from('image-explainer-sources').remove([storagePath]);
+      await removeStoredAsset({ supabase, bucket: 'image-explainer-sources', storagePath }).catch(() => {});
       storagePath = null;
       throw new Error(insertError.message);
     }
@@ -391,10 +388,17 @@ export async function PATCH(req) {
       if (!source?.path || !source?.mimeType || !source?.width || !source?.height) {
         return NextResponse.json({ error: 'The saved source image metadata is incomplete.' }, { status: 409 });
       }
-      const { data: downloaded, error: downloadError } = await supabase.storage
-        .from('image-explainer-sources').download(source.path);
-      if (downloadError || !downloaded) throw new Error(downloadError?.message || 'Could not retrieve the saved source image.');
-      const buffer = Buffer.from(await downloaded.arrayBuffer());
+      let buffer;
+      if (source.url) {
+        const response = await fetch(source.url);
+        if (!response.ok) throw new Error(`Could not retrieve the saved source image (HTTP ${response.status}).`);
+        buffer = Buffer.from(await response.arrayBuffer());
+      } else {
+        // Backward compatibility for source images uploaded before R2 was enabled.
+        const { data: downloaded, error: downloadError } = await supabase.storage.from('image-explainer-sources').download(source.path);
+        if (downloadError || !downloaded) throw new Error(downloadError?.message || 'Could not retrieve the saved source image.');
+        buffer = Buffer.from(await downloaded.arrayBuffer());
+      }
       const analysis = await analyse(buffer, source.mimeType, { width: source.width, height: source.height });
       const { data: retriedJob, error: retryError } = await supabase.from('image_explainer_jobs')
         .update({
@@ -468,9 +472,14 @@ export async function GET(req) {
     const sourcePath = job.source_images?.[0]?.path;
     let sourceUrl = null;
     if (sourcePath) {
-      const { data: signed, error: signedError } = await supabase.storage
-        .from('image-explainer-sources').createSignedUrl(sourcePath, 15 * 60);
-      if (!signedError) sourceUrl = signed?.signedUrl || null;
+      if (job.source_images?.[0]?.url) {
+        sourceUrl = job.source_images[0].url;
+      } else {
+        // Existing Supabase-hosted sources retain their signed-URL behavior.
+        const { data: signed, error: signedError } = await supabase.storage
+          .from('image-explainer-sources').createSignedUrl(sourcePath, 15 * 60);
+        if (!signedError) sourceUrl = signed?.signedUrl || null;
+      }
     }
     const narrationAudioUrls = {};
     for (const clip of job.narration_manifest?.clips || []) {

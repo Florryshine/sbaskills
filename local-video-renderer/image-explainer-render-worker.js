@@ -37,6 +37,21 @@ async function download(bucket,storagePath,destination){
  return bytes.length;
 }
 
+async function downloadPublicSource(url,destination,expectedMime){
+ const parsed=new URL(url);
+ if(parsed.protocol!=='https:') throw new Error('Source image URL must use HTTPS.');
+ const response=await fetch(parsed,{signal:AbortSignal.timeout(60000),redirect:'error'});
+ if(!response.ok) throw new Error(`Could not download public source image: HTTP ${response.status}`);
+ const type=(response.headers.get('content-type')||'').split(';')[0].toLowerCase();
+ if(!type.startsWith('image/')|| (expectedMime && type!==expectedMime)) throw new Error(`Unexpected source image type: ${type||'unknown'}`);
+ const limit=10*1024*1024,declared=Number(response.headers.get('content-length')||0);
+ if(declared>limit) throw new Error('Source image exceeds the 10 MB download limit.');
+ const bytes=Buffer.from(await response.arrayBuffer());
+ if(!bytes.length||bytes.length>limit) throw new Error('Source image is empty or exceeds the 10 MB download limit.');
+ await mkdir(path.dirname(destination),{recursive:true});await writeFile(destination,bytes);
+ return bytes.length;
+}
+
 const MEDIA_HOSTS=['images.pexels.com','videos.pexels.com','pixabay.com','cdn.pixabay.com','upload.wikimedia.org'];
 async function downloadApprovedMedia(asset,destination){
  if(!validateAssetForRender(asset)) throw new Error(`Asset ${asset?.id||'unknown'} is not approved or uses an untrusted host.`);

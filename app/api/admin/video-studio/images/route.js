@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { searchWikimediaMulti, searchPexelsMulti, searchPixabayMulti, downloadImageBuffer } from '@/lib/image-search';
 import { requireAdminApi } from '@/lib/require-admin-api';
+import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 
 export const runtime = 'nodejs';
 
@@ -69,13 +70,10 @@ export async function POST(request) {
       source = 'upload'; sourceUrl = null; photographer = 'Uploaded by user'; license = 'User-provided image';
     }
     if (buffer.length > 8 * 1024 * 1024) return NextResponse.json({ error: 'Image must be 8 MB or smaller.' }, { status: 413 });
-    const path = 'video-studio/uploads/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    const path = 'images/video-studio/uploads/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
     const supabase = createAdminClient();
-    const { error } = await supabase.storage.from('lesson-loops').upload(path, buffer, {
-      contentType: mime, upsert: false, cacheControl: '31536000',
-    });
-    if (error) throw new Error('Image hosting failed: ' + error.message);
-    const url = supabase.storage.from('lesson-loops').getPublicUrl(path).data.publicUrl;
+    const stored = await uploadStoredAsset({ supabase, bucket: 'lesson-loops', storagePath: path, buffer, contentType: mime });
+    const url = stored.url;
     return NextResponse.json({ image: { url, source, sourceUrl, photographer, license } });
   } catch (error) {
     return NextResponse.json({ error: error.message || 'Image upload failed.' }, { status: 500 });

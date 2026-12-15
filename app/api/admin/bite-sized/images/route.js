@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { createRouteHandlerClient } from '@/lib/supabase-server';
+import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 import {
   downloadImageBuffer,
   searchPexelsMulti,
@@ -88,15 +89,9 @@ export async function POST(request) {
   try {
     const buffer = await downloadImageBuffer(candidate.url);
     const extension = extensionFor(candidate.url);
-    const path = `lesson-screens/${screen.lesson_id}/${screen.id}.${extension}`;
+    const path = `images/lesson-screens/${screen.lesson_id}/${screen.id}.${extension}`;
     const admin = createAdminClient();
-    const { error: uploadError } = await admin.storage.from(BUCKET).upload(path, buffer, {
-      contentType: `image/${extension === 'jpg' ? 'jpeg' : extension}`,
-      upsert: true,
-    });
-    if (uploadError) throw uploadError;
-
-    const { data: urlData } = admin.storage.from(BUCKET).getPublicUrl(path);
+    const stored = await uploadStoredAsset({ supabase: admin, bucket: BUCKET, storagePath: path, buffer, contentType: `image/${extension === 'jpg' ? 'jpeg' : extension}` });
     const imageCredit = [candidate.source, candidate.photographer, candidate.sourceUrl]
       .filter(Boolean)
       .join(' · ');
@@ -104,7 +99,7 @@ export async function POST(request) {
     const { data: updated, error: updateError } = await supabase
       .from('lesson_screens')
       .update({
-        image_url: urlData.publicUrl,
+        image_url: stored.url,
         image_credit: imageCredit || null,
         image_alt: body.imageAlt || null,
       })
