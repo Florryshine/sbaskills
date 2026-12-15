@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { downloadImageBuffer } from '@/lib/image-search';
+import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 
 const BUCKET = 'asset-images';
 
@@ -28,21 +29,12 @@ export async function POST(request, { params }) {
 
     const buffer = await downloadImageBuffer(image.url);
     const ext = image.url.split('.').pop().split('?')[0].slice(0, 4) || 'jpg';
-    const path = `${image.knowledge_asset_id}/${image.source}-${id}.${ext}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from(BUCKET)
-      .upload(path, buffer, { contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}`, upsert: true });
-
-    if (uploadError) {
-      return NextResponse.json({ error: `Upload failed: ${uploadError.message}` }, { status: 500 });
-    }
-
-    const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(path);
+    const path = `images/knowledge-assets/${image.knowledge_asset_id}/${image.source}-${id}.${ext}`;
+    const stored = await uploadStoredAsset({ supabase, bucket: BUCKET, storagePath: path, buffer, contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}` });
 
     const { data: updated, error: updateError } = await supabase
       .from('asset_images')
-      .update({ url: urlData.publicUrl, storage_path: path, hosted: true })
+      .update({ url: stored.url, storage_path: path, hosted: true })
       .eq('id', id)
       .select()
       .single();
