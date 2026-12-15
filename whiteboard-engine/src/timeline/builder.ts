@@ -396,7 +396,8 @@ function layoutSceneElements(
   };
 
   // 3+ illustrations in concept layout flow as a full-width row at the bottom.
-  const conceptRowMode = layout === 'concept' && drawCount >= 3;
+  let conceptRowMode = layout === 'concept' && drawCount >= 3;
+  let conceptSideGridMode = false;
   if (conceptRowMode) body.width = 760;
 
   const illustrationZoneFor = (index: number, count: number) => {
@@ -446,6 +447,9 @@ function layoutSceneElements(
       return gridZone(index, count, 900, BOARD.w - BOARD.margin, Math.max(450, headingBottom + 220), 930, count <= 2 ? 1 : 2, 340);
     }
     // concept
+    if (conceptSideGridMode) {
+      return gridZone(index, count, 930, BOARD.w - BOARD.margin, Math.max(450, headingBottom + 220), 930, 2, 300);
+    }
     if (count === 1) return { cx: 1410, cy: 630, maxW: 900, maxH: 780 };
     if (count === 2) {
       return index === 0
@@ -587,6 +591,13 @@ function layoutSceneElements(
         writeStart: LEAD_IN,
       }));
     }
+  }
+
+  // If the text column is long, move concept diagrams to a right-side grid
+  // rather than placing a bottom row on top of the final written lines.
+  if (conceptRowMode && previewY > 640) {
+    conceptRowMode = false;
+    conceptSideGridMode = true;
   }
 
   // Element starts: computed in DOM order, respecting explicit syncs.
