@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'bun:test';
-import { buildFrame } from '../src/motion/poses';
+import { buildFrame, idlePose } from '../src/motion/poses';
 import { STYLES } from '../src/rig/character';
+import { makeWalk } from '../src/motion/walk';
+
+function makeWalkForTest(direction: 1 | -1) {
+  return makeWalk(STYLES.ben, {
+    from: -150 * direction,
+    to: 150 * direction,
+    speed: 120,
+    startFrame: 0,
+    frames: 90,
+    fps: 30,
+  }).frames;
+}
 
 describe('Stickman leg rig facing symmetry', () => {
   const makePose = (facing: 1 | -1) => buildFrame(STYLES.ben, {
@@ -23,6 +35,15 @@ describe('Stickman leg rig facing symmetry', () => {
     expect(left.hipR[0]).toBeCloseTo(-right.hipR[0], 6);
   });
 
+  it('mirrors idle foot targets when facing left', () => {
+    const right = idlePose(STYLES.ben, 0, 1);
+    const left = idlePose(STYLES.ben, 0, -1);
+    expect(left.legL).toEqual({ mode: 'ik', foot: [11, 0] });
+    expect(left.legR).toEqual({ mode: 'ik', foot: [-11, 0] });
+    expect(right.legL).toEqual({ mode: 'ik', foot: [-11, 0] });
+    expect(right.legR).toEqual({ mode: 'ik', foot: [11, 0] });
+  });
+
   it('mirrors each knee and ankle instead of crossing the legs on a turn', () => {
     const right = makePose(1);
     const left = makePose(-1);
@@ -40,6 +61,20 @@ describe('Stickman leg rig facing symmetry', () => {
       expect(distance(frame.knL, frame.ftL)).toBeCloseTo(STYLES.ben.shin, 4);
       expect(distance(frame.hipR, frame.knR)).toBeCloseTo(STYLES.ben.thigh, 4);
       expect(distance(frame.knR, frame.ftR)).toBeCloseTo(STYLES.ben.shin, 4);
+    }
+  });
+});
+
+describe('Stickman walking symmetry', () => {
+  it('produces mirrored leftward and rightward walks with the same anatomical legs', () => {
+    const right = makeWalkForTest(1);
+    const left = makeWalkForTest(-1);
+    expect(left).toHaveLength(right.length);
+    for (let i = 0; i < right.length; i++) {
+      for (const joint of ['pel', 'hipL', 'hipR', 'knL', 'knR', 'ftL', 'ftR'] as const) {
+        expect(left[i][joint][0]).toBeCloseTo(-right[i][joint][0], 4);
+        expect(left[i][joint][1]).toBeCloseTo(right[i][joint][1], 4);
+      }
     }
   });
 });
