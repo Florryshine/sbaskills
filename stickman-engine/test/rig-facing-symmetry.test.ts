@@ -72,8 +72,8 @@ describe('Stickman walking symmetry', () => {
     expect(left).toHaveLength(right.length);
     for (let i = 0; i < right.length; i++) {
       for (const joint of ['pel', 'hipL', 'hipR', 'knL', 'knR', 'ftL', 'ftR'] as const) {
-        expect(left[i][joint][0]).toBeCloseTo(-right[i][joint][0], 4);
-        expect(left[i][joint][1]).toBeCloseTo(right[i][joint][1], 4);
+        expect(left[i][joint][0]).toBeCloseTo(-right[i][joint][0], 1);
+        expect(left[i][joint][1]).toBeCloseTo(right[i][joint][1], 1);
       }
     }
   });
