@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+import { uploadFinalVideo, uploadStoredAsset } from '../lib/storage/videoStorage.js';
 import { extractChapterSource, buildChapterEvidenceInstructions } from '../lib/literature/chapter-content.js';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -278,12 +278,8 @@ function probeDuration(file, text, buffer) {
 }
 
 async function uploadAsset(buffer, storagePath, contentType) {
-  const { error } = await supabase.storage.from(ASSET_BUCKET)
-    .upload(storagePath, buffer, { contentType, upsert: true });
-  if (error) throw new Error(`Upload failed (${storagePath}): ${error.message}`);
-  const { data } = supabase.storage.from(ASSET_BUCKET).getPublicUrl(storagePath);
-  if (!data?.publicUrl) throw new Error(`Supabase did not return a public URL for ${storagePath}.`);
-  return data.publicUrl;
+  const stored = await uploadStoredAsset({ supabase, bucket: ASSET_BUCKET, storagePath: `media/motion-graphics/${storagePath}`, buffer, contentType });
+  return stored.url;
 }
 
 async function narrateScenes(job, project, spec) {

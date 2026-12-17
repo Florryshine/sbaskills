@@ -34,7 +34,7 @@ import { hostname } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+import { uploadFinalVideo, uploadStoredAsset, downloadStoredAsset } from '../lib/storage/videoStorage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -328,11 +328,8 @@ async function narrateScript(job, script, workDir) {
       const ext = mimeType === 'audio/wav' ? 'wav' : 'mp3';
       const key = `${si}:${li}`;
       const fileName = `${si}-${li}.${ext}`;
-      const storagePath = `${job.id}/${fileName}`;
-      const { error: upErr } = await supabase.storage.from(AUDIO_BUCKET)
-        .upload(storagePath, buffer, { contentType: mimeType, upsert: true });
-      if (upErr) throw new Error(`Audio upload failed (${storagePath}): ${upErr.message}`);
-      const { data } = supabase.storage.from(AUDIO_BUCKET).getPublicUrl(storagePath);
+      const storagePath = `audio/stickman/${job.id}/${fileName}`;
+      const storedAudio = await uploadStoredAsset({ supabase, bucket: AUDIO_BUCKET, storagePath, buffer, contentType: mimeType });
 
       // Local copy under the job's own public dir: staticFile('narration/…')
       // resolves per-job, so concurrent jobs can never overwrite each other.
@@ -347,7 +344,7 @@ async function narrateScript(job, script, workDir) {
         key,
         file: `narration/${fileName}`,       // public-relative (compiler + preview)
         storagePath,                          // Storage path (resume re-download)
-        publicUrl: data?.publicUrl || null,
+        publicUrl: storedAudio.url,
         dur: Math.round(dur * 100) / 100,
       });
     }
@@ -364,9 +361,7 @@ async function restoreNarration(job, script, workDir) {
     // New entries carry both paths; fall back to e.file for rows written by
     // the very first (broken) worker version.
     const storagePath = e.storagePath || e.file;
-    const { data, error } = await supabase.storage.from(AUDIO_BUCKET).download(storagePath);
-    if (error) throw new Error(`Audio download failed (${storagePath}): ${error.message}`);
-    const buffer = Buffer.from(await data.arrayBuffer());
+    const buffer = await downloadStoredAsset({ supabase, bucket: AUDIO_BUCKET, storagePath });
     const localPath = path.join(publicDir, 'narration', path.basename(e.file));
     await writeFile(localPath, buffer);
     const wavDur = wavDurationSeconds(buffer);

@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { syllabify } from '../lib/studio/theory.ts';
+import { uploadStoredAsset, downloadStoredAsset } from '../lib/storage/videoStorage.js';
 const require = createRequire(import.meta.url);
 const { parseDetectedBpm, parseTimeEvents, summarizeBeatGrid, analyseAudioFile, verifyTimelineAgainstAudio } = require('../lib/music-intelligence/analysis.cjs');
 
@@ -212,9 +213,9 @@ async function muxVideo(dir, summary) {
 }
 async function uploadFile(localPath, storagePath, contentType) {
   const bytes = await readFile(localPath);
-  const { error } = await supabase.storage.from(BUCKET).upload(storagePath, bytes, { contentType, upsert: true, cacheControl: '31536000' });
-  if (error) throw new Error(`Storage upload failed (${storagePath}): ${error.message}`);
-  return { url: supabase.storage.from(BUCKET).getPublicUrl(storagePath).data.publicUrl, size: bytes.byteLength, path: storagePath };
+  const objectPath = `audio/music-studio/${storagePath}`;
+  const stored = await uploadStoredAsset({ supabase, bucket: BUCKET, storagePath: objectPath, buffer: bytes, contentType });
+  return { url: stored.url, size: bytes.byteLength, path: objectPath };
 }
 async function attachMedia(job, audio, video, summary) {
   if (!job.content_asset_id) return [];
@@ -234,9 +235,7 @@ async function attachMedia(job, audio, video, summary) {
 }
 async function downloadGeneratedAudio(job, destination) {
   if (!job.generated_audio_storage_path) return false;
-  const { data, error } = await supabase.storage.from(BUCKET).download(job.generated_audio_storage_path);
-  if (error || !data) throw new Error(`Could not download ACE-Step audio: ${error?.message || 'empty storage response'}`);
-  const bytes = Buffer.from(await data.arrayBuffer());
+  const bytes = await downloadStoredAsset({ supabase, bucket: BUCKET, storagePath: job.generated_audio_storage_path });
   if (bytes.length < 1024 || bytes.toString('ascii', 0, 4) !== 'RIFF') {
     throw new Error('Stored ACE-Step audio is not a valid WAV file.');
   }

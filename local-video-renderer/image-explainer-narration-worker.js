@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { synthesizeSceneNarration, VOICE_PRESETS } from '../visual-learning-engine/src/narration/providers';
 import { buildNarrationManifest } from '../lib/image-explainer/narration-manifest.mjs';
+import { uploadStoredAsset } from '../lib/storage/videoStorage.js';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -81,11 +82,8 @@ async function processJob(job) {
         const bytes = await readFile(result.file);
         if (bytes.length < 512) throw new Error(`Scene ${index + 1} audio is empty or corrupt.`);
         const ext = result.ext === 'wav' ? 'wav' : 'mp3';
-        const path = `${job.created_by || 'admin'}/${job.id}/scene-${String(index + 1).padStart(3, '0')}.${ext}`;
-        const { error: uploadError } = await supabase.storage.from('image-explainer-audio').upload(path, bytes, {
-          contentType: ext === 'wav' ? 'audio/wav' : 'audio/mpeg', upsert: true,
-        });
-        if (uploadError) throw new Error(`Audio upload failed for scene ${index + 1}: ${uploadError.message}`);
+        const path = `audio/image-explainer/${job.created_by || 'admin'}/${job.id}/scene-${String(index + 1).padStart(3, '0')}.${ext}`;
+        await uploadStoredAsset({ supabase, bucket: 'image-explainer-audio', storagePath: path, buffer: bytes, contentType: ext === 'wav' ? 'audio/wav' : 'audio/mpeg' });
 
         clips[index] = {
           path, ext, duration: result.duration, provider: result.provider,

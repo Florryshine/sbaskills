@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
-import { createAdminClient } from '@/lib/supabase-admin';
+import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { getKnowledgeAsset, getOrCreateNarration } from '@/lib/ka-package/video-adapters';
 import { synthesizeLine, estimateDurationSeconds, getAudioMimeType } from '@/lib/podcastTTS';
@@ -48,11 +48,9 @@ export async function POST(request) {
       }
       if (!audioBuffer?.length) throw new Error('Narration audio was empty for scene ' + (index + 1) + '.');
       const extension = mimeType === 'audio/wav' || mimeType === 'audio/x-wav' ? 'wav' : mimeType === 'audio/ogg' ? 'ogg' : mimeType === 'audio/mp4' ? 'm4a' : 'mp3';
-      const storagePath = 'narration/' + (knowledgeAssetId || 'manual') + '/' + randomUUID() + '.' + extension;
-      const supabase = createAdminClient();
-      const { error: uploadError } = await supabase.storage.from('tegaki-assets').upload(storagePath, audioBuffer, { contentType: mimeType, upsert: false });
-      if (uploadError) throw new Error('Could not store narration audio: ' + uploadError.message);
-      audioSrc = supabase.storage.from('tegaki-assets').getPublicUrl(storagePath).data.publicUrl;
+      const storagePath = 'audio/tegaki/narration/' + (knowledgeAssetId || 'manual') + '/' + randomUUID() + '.' + extension;
+      const stored = await uploadStoredAsset({ storagePath, buffer: audioBuffer, contentType: mimeType });
+      audioSrc = stored.url;
 
       const estimatedSpeechSeconds = Math.max(2, estimateDurationSeconds(narration));
       audio.push({

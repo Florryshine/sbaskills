@@ -13,7 +13,7 @@ chmod +x "$FAKE/bun"
 REALBUN=$(command -v bun)
 fail=0
 check() { # scenario jq-ish python expr
-  out=$(PATH="$FAKE:$PATH" timeout 120 "$REALBUN" --preload ./local-video-renderer/tests/stubs-plugin.mjs local-video-renderer/tests/scenario.mjs "$1" 2>&1 | grep '^RESULT ' | sed 's/^RESULT //')
+  out=$(VIDEO_STORAGE_PROVIDER=supabase PATH="$FAKE:$PATH" timeout 120 "$REALBUN" --preload ./local-video-renderer/tests/stubs-plugin.mjs local-video-renderer/tests/scenario.mjs "$1" 2>&1 | grep '^RESULT ' | sed 's/^RESULT //')
   if python3 -c "import json,sys; r=json.loads(sys.argv[1]); sys.exit(0 if ($2) else 1)" "$out"; then echo "PASS $1"; else echo "FAIL $1: $out"; fail=1; fi
 }
 check happy        "r['status']=='ready' and r['content_assets']==1 and r['media_files']==1 and r['asset_links_knowledge'] and r['stages']==['narrating','timeline','rendering','uploading','completed']"

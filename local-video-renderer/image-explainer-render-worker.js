@@ -12,7 +12,7 @@ import {hostname} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {validateExplainerTimeline} from '../lib/image-explainer/timeline.mjs';
 import {validateAssetForRender} from '../lib/image-explainer/assets.mjs';
-import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
+import { uploadFinalVideo, downloadStoredAsset } from '../lib/storage/videoStorage.js';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL||process.env.SUPABASE_URL;
@@ -29,9 +29,7 @@ async function update(job,patch){
  if(!data) throw new Error('Render lease was lost.');
 }
 async function download(bucket,storagePath,destination){
- const {data,error}=await supabase.storage.from(bucket).download(storagePath);
- if(error||!data) throw new Error(`Could not download ${bucket}/${storagePath}: ${error?.message||'empty file'}`);
- const bytes=Buffer.from(await data.arrayBuffer());
+ const bytes=await downloadStoredAsset({supabase,bucket,storagePath});
  if(!bytes.length) throw new Error(`Downloaded asset is empty: ${storagePath}`);
  await mkdir(path.dirname(destination),{recursive:true}); await writeFile(destination,bytes);
  return bytes.length;

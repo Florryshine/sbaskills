@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { generateWithFallback } from '@/lib/llmFallbackChain';
 import {

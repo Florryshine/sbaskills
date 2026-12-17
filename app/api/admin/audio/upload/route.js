@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase-server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { requireAdminApi } from '@/lib/require-admin-api';
+import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 
 export async function POST(request) {
   const __adminGuard = await requireAdminApi();
@@ -33,26 +34,11 @@ export async function POST(request) {
     const audioFileName = `audio-${Date.now()}.${audioExt}`;
     const audioPath = `audio-files/${audioFileName}`;
 
-    const { error: audioUploadError } = await supabase.storage
-      .from('audio-files') // bucket name from your screenshot
-      .upload(audioPath, audioBuffer, {
-        contentType: audioFile.type,
-        cacheControl: '3600',
-      });
-
-    if (audioUploadError) {
-      console.error('Audio upload error:', audioUploadError);
-      return NextResponse.json(
-        { error: 'Failed to upload audio file: ' + audioUploadError.message },
-        { status: 500 }
-      );
-    }
-
-    const { data: audioUrlData } = supabase.storage
-      .from('audio-files')
-      .getPublicUrl(audioPath);
-
-    const audioUrl = audioUrlData.publicUrl;
+    const storedAudio = await uploadStoredAsset({
+      supabase, bucket: 'audio-files', storagePath: `audio/audio-files/${audioFileName}`,
+      buffer: audioBuffer, contentType: audioFile.type || 'application/octet-stream',
+    });
+    const audioUrl = storedAudio.url;
 
     // ── Upload cover image (if provided) ──
     let coverImageUrl = null;
@@ -60,21 +46,14 @@ export async function POST(request) {
       const imgBuffer = Buffer.from(await coverImage.arrayBuffer());
       const imgExt = coverImage.name.split('.').pop();
       const imgFileName = `cover-${Date.now()}.${imgExt}`;
-      const imgPath = `audio-images/${imgFileName}`;
-
-      const { error: imgUploadError } = await supabase.storage
-        .from('audio-images')
-        .upload(imgPath, imgBuffer, {
-          contentType: coverImage.type,
-          cacheControl: '3600',
+      const imgPath = `images/audio/${imgFileName}`;
+      try {
+        const storedCover = await uploadStoredAsset({
+          supabase, bucket: 'audio-images', storagePath: imgPath,
+          buffer: imgBuffer, contentType: coverImage.type || 'application/octet-stream',
         });
-
-      if (!imgUploadError) {
-        const { data: imgUrlData } = supabase.storage
-          .from('audio-images')
-          .getPublicUrl(imgPath);
-        coverImageUrl = imgUrlData.publicUrl;
-      } else {
+        coverImageUrl = storedCover.url;
+      } catch (imgUploadError) {
         console.warn('Cover image upload failed:', imgUploadError);
       }
     }

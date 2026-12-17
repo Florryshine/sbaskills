@@ -9,21 +9,19 @@ const fakeSupabase = (err) => ({ storage: { from: () => ({
   getPublicUrl: (p) => ({ data: { publicUrl: `https://sb.example/${p}` } }),
 }) } });
 
-test('default provider is supabase and result keeps the same URL shape', async () => {
-  assert.equal(resolveProvider({}), 'supabase');
-  const r = await uploadFinalVideo({ supabase: fakeSupabase(), storagePath: 'x/1/a.mp4', buffer: buf, env: {}, fetchImpl: okHead });
-  assert.equal(r.videoUrl, 'https://sb.example/x/1/a.mp4');
-  assert.equal(r.provider, 'supabase');
+test('default provider is R2 and refuses to write media to Supabase when R2 is not configured', async () => {
+  assert.equal(resolveProvider({}), 'r2');
+  await assert.rejects(uploadFinalVideo({ supabase: fakeSupabase(), storagePath: 'x/1/a.mp4', buffer: buf, env: {}, fetchImpl: okHead }), /R2 is not configured/);
 });
 
 test('failed supabase upload throws instead of returning a URL', async () => {
-  await assert.rejects(uploadFinalVideo({ supabase: fakeSupabase('boom'), storagePath: 'a.mp4', buffer: buf, env: {}, fetchImpl: okHead }), /boom/);
+  await assert.rejects(uploadFinalVideo({ supabase: fakeSupabase('boom'), storagePath: 'a.mp4', buffer: buf, env: { VIDEO_STORAGE_PROVIDER: 'supabase' }, fetchImpl: okHead }), /boom/);
 });
 
 test('empty buffer and unreachable URL are rejected', async () => {
   await assert.rejects(uploadFinalVideo({ supabase: fakeSupabase(), storagePath: 'a.mp4', buffer: Buffer.alloc(0), env: {} }), /empty/);
   const head404 = async () => ({ ok: false, status: 404, headers: { get: () => null } });
-  await assert.rejects(uploadFinalVideo({ supabase: fakeSupabase(), storagePath: 'a.mp4', buffer: buf, env: {}, fetchImpl: head404 }), /not retrievable/);
+  await assert.rejects(uploadFinalVideo({ supabase: fakeSupabase(), storagePath: 'a.mp4', buffer: buf, env: { VIDEO_STORAGE_PROVIDER: 'supabase' }, fetchImpl: head404 }), /not retrievable/);
 });
 
 test('cloudinary upload uses a stable public_id with overwrite and signs the request', async () => {

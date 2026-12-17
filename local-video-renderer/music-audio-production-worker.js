@@ -158,9 +158,8 @@ async function registerWorker(currentJobId = null) {
 
 async function downloadTrack(track, destination) {
   assertSafeTrack(track);
-  const { data, error } = await supabase.storage.from(track.bucket).download(track.storage_path);
-  if (error || !data) throw new Error(`Could not download ${track.role || 'source track'}: ${error?.message || 'empty storage response'}`);
-  const bytes = Buffer.from(await data.arrayBuffer());
+  const { downloadStoredAsset } = await import('../lib/storage/videoStorage.js');
+  const bytes = await downloadStoredAsset({ supabase, bucket: track.bucket, storagePath: track.storage_path });
   if (bytes.length < 256) throw new Error(`Source track ${track.role || ''} is empty or invalid.`);
   await writeFile(destination, bytes);
 }
@@ -176,12 +175,10 @@ async function probeDuration(file) {
 
 async function uploadFile(localPath, storagePath, contentType) {
   const bytes = await readFile(localPath);
-  const { error } = await supabase.storage.from(OUTPUT_BUCKET).upload(storagePath, bytes, {
-    contentType, upsert: true, cacheControl: '31536000',
-  });
-  if (error) throw new Error(`Upload failed for ${storagePath}: ${error.message}`);
-  const { data } = supabase.storage.from(OUTPUT_BUCKET).getPublicUrl(storagePath);
-  return { url: data.publicUrl, storage_path: storagePath, size: bytes.byteLength, mime_type: contentType };
+  const { uploadStoredAsset } = await import('../lib/storage/videoStorage.js');
+  const objectPath = `music-audio-production/${storagePath}`;
+  const stored = await uploadStoredAsset({ supabase, bucket: OUTPUT_BUCKET, storagePath: objectPath, buffer: bytes, contentType });
+  return { url: stored.url, storage_path: objectPath, size: bytes.byteLength, mime_type: contentType };
 }
 
 async function attachMedia(job, exports, duration) {

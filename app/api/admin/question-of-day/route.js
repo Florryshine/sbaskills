@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 import sharp from 'sharp';
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
 import path from 'path';
@@ -197,10 +198,9 @@ export async function POST(request) {
     if (templateError || !template) return NextResponse.json({ error: 'Upload the classroom template once before rendering.' }, { status: 400 });
 
     const imageBuffer = await renderQuestion(Buffer.from(await template.arrayBuffer()), question);
-    const imagePath = 'generated/' + Date.now() + '-' + crypto.randomUUID() + '.jpg';
-    const { error: uploadError } = await supabase.storage.from(BUCKET).upload(imagePath, imageBuffer, { contentType: 'image/jpeg' });
-    if (uploadError) throw uploadError;
-    const imageUrl = supabase.storage.from(BUCKET).getPublicUrl(imagePath).data.publicUrl;
+    const imagePath = 'images/question-of-day/generated/' + Date.now() + '-' + crypto.randomUUID() + '.jpg';
+    const storedImage = await uploadStoredAsset({ supabase, bucket: BUCKET, storagePath: imagePath, buffer: imageBuffer, contentType: 'image/jpeg' });
+    const imageUrl = storedImage.url;
     const caption = 'Can you solve today’s ' + question.subject + ' question? Drop your answer in the comments.\\n\\nFollow Shiney Brain Academy for daily JAMB practice.\\n\\n#ShineyBrainAcademy #JAMB #UTME #JAMB2027 #QuestionOfTheDay';
     const metadata = {
       subject: question.subject, topic: question.topic, difficulty: question.difficulty,

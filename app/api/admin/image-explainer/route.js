@@ -7,7 +7,7 @@ import { cleanImageRegion } from '@/lib/image-explainer/regions.mjs';
 import { researchImageExplainer, researchSceneAssets, buildSceneAssetQuery } from '@/lib/image-explainer/research.mjs';
 import { generateExplainerPlan } from '@/lib/image-explainer/script.mjs';
 import { GEMINI_MODELS } from '@/lib/aiModels';
-import { uploadStoredAsset, removeStoredAsset } from '@/lib/storage/videoStorage.js';
+import { uploadStoredAsset, removeStoredAsset, getStoredAssetUrl } from '@/lib/storage/videoStorage.js';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -484,9 +484,13 @@ export async function GET(req) {
     const narrationAudioUrls = {};
     for (const clip of job.narration_manifest?.clips || []) {
       if (!clip.storage_path) continue;
-      const { data: signedAudio } = await supabase.storage.from('image-explainer-audio')
-        .createSignedUrl(clip.storage_path, 15 * 60);
-      if (signedAudio?.signedUrl) narrationAudioUrls[clip.scene_index] = signedAudio.signedUrl;
+      if (clip.storage_path.startsWith('audio/image-explainer/')) {
+        narrationAudioUrls[clip.scene_index] = getStoredAssetUrl({ storagePath: clip.storage_path });
+      } else {
+        const { data: signedAudio } = await supabase.storage.from('image-explainer-audio')
+          .createSignedUrl(clip.storage_path, 15 * 60);
+        if (signedAudio?.signedUrl) narrationAudioUrls[clip.scene_index] = signedAudio.signedUrl;
+      }
     }
     return NextResponse.json({ job, sourceUrl, narrationAudioUrls });
   }
