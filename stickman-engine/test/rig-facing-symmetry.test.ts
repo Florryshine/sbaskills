@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { buildFrame, idlePose } from '../src/motion/poses';
 import { STYLES } from '../src/rig/character';
 import { makeWalk } from '../src/motion/walk';
+import { makeIdle } from '../src/motion/idle';
 
 function makeWalkForTest(direction: 1 | -1) {
   return makeWalk(STYLES.ben, {
@@ -61,6 +62,19 @@ describe('Stickman leg rig facing symmetry', () => {
       expect(distance(frame.knL, frame.ftL)).toBeCloseTo(STYLES.ben.shin, 4);
       expect(distance(frame.hipR, frame.knR)).toBeCloseTo(STYLES.ben.thigh, 4);
       expect(distance(frame.knR, frame.ftR)).toBeCloseTo(STYLES.ben.shin, 4);
+    }
+  });
+});
+
+describe('Stickman idle symmetry', () => {
+  it('mirrors the complete idle stream when facing left', () => {
+    const right = makeIdle(STYLES.ben, { x: 0, facing: 1, startFrame: 0, frames: 24, fps: 30 });
+    const left = makeIdle(STYLES.ben, { x: 0, facing: -1, startFrame: 0, frames: 24, fps: 30 });
+    for (let i = 0; i < right.length; i++) {
+      for (const joint of ['pel', 'neck', 'head', 'hipL', 'hipR', 'knL', 'knR', 'ftL', 'ftR'] as const) {
+        expect(Math.abs(left[i][joint][0] + right[i][joint][0])).toBeLessThan(0.001);
+        expect(Math.abs(left[i][joint][1] - right[i][joint][1])).toBeLessThan(0.001);
+      }
     }
   });
 });
