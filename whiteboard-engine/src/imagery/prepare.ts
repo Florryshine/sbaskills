@@ -13,7 +13,7 @@
 //     repeats so scenes never show the same stock photo twice.
 
 import type { VideoSpec, IllustrationSpec } from '../types';
-import { registerIllustration } from '../illustrations/registry';
+import { getIllustration, registerIllustration, suggestIllustrations } from '../illustrations/registry';
 import { findLegacyAsset } from '../illustrations/legacy-catalog';
 import { getLegacyIllustration } from '../illustrations/legacy';
 import { imageId, loadImage } from './source';
@@ -95,15 +95,33 @@ export async function prepareImages(spec: VideoSpec): Promise<PrepareResult> {
         } catch (extErr) {
           // 3. fallback: a matching local legacy drawing beats a dropped scene
           const legacy = findLegacyAsset(el.image);
-          if (!legacy) throw extErr;
-          notes.push(`Scene "${scene.id}": external image "${el.image}" failed — using local legacy.${legacy.id}`);
-          const local = await getLegacyIllustration(`legacy.${legacy.id}`, colorize);
-          if (!local) throw extErr;
-          registerIllustration(local);
-          el.asset = local.id;
-          hasUsableImage = true;
-          kept.push(el);
-          continue;
+          if (legacy) {
+            notes.push(`Scene "${scene.id}": external image "${el.image}" failed — using local legacy.${legacy.id}`);
+            const local = await getLegacyIllustration(`legacy.${legacy.id}`, colorize);
+            if (local) {
+              registerIllustration(local);
+              el.asset = local.id;
+              hasUsableImage = true;
+              kept.push(el);
+              continue;
+            }
+          }
+
+          // A failed online lookup should not silently erase the planned visual.
+          // Try a relevant native stroke illustration before dropping the action.
+          const keywords = el.image.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 3);
+          const nativeId = suggestIllustrations(spec.subject, keywords).find((id) =>
+            !/^legacy\./i.test(id) && !!getIllustration(id),
+          );
+          const native = (nativeId ? getIllustration(nativeId) : null) ?? getIllustration('general.teacher');
+          if (native) {
+            notes.push(`Scene "${scene.id}": external image "${el.image}" could not be fetched — using native drawing ${native.id} instead.`);
+            el.asset = native.id;
+            hasUsableImage = true;
+            kept.push(el);
+            continue;
+          }
+          throw extErr;
         }
       } catch (err) {
         warnings.push(`Scene "${scene.id}": image "${el.image}" skipped — ${(err as Error).message}`);

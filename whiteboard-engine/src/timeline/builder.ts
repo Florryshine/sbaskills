@@ -42,7 +42,7 @@ export const LEAD_IN = 0.2;
 export const TAIL_PAD = 0.7;
 const ELEMENT_GAP = 0.35;
 /** Seconds of drawing per unit of stroke length (at scale 1). */
-const DRAW_RATE = 0.0021;
+const DRAW_RATE = 0.001; // shorter per-stroke budget leaves room for several actions per scene
 
 /**
  * Script `scale:` values used to MULTIPLY the fitted zone size, which shrank
@@ -372,9 +372,32 @@ function layoutSceneElements(
   };
   const draws = elements.filter((e) => e.type === 'illustration');
   const drawCount = draws.length;
+  const gridZone = (
+    index: number,
+    count: number,
+    left: number,
+    right: number,
+    top: number,
+    bottom: number,
+    columns: number,
+    cellMaxHeight: number,
+  ) => {
+    const rows = Math.ceil(count / columns);
+    const col = index % columns;
+    const row = Math.floor(index / columns);
+    const cellWidth = (right - left) / columns;
+    const rowStep = rows > 1 ? (bottom - top) / (rows - 1) : 0;
+    return {
+      cx: left + cellWidth * (col + 0.5),
+      cy: top + row * rowStep,
+      maxW: cellWidth - 34,
+      maxH: rows > 1 ? Math.min(cellMaxHeight, rowStep * 0.82) : cellMaxHeight,
+    };
+  };
 
   // 3+ illustrations in concept layout flow as a full-width row at the bottom.
-  const conceptRowMode = layout === 'concept' && drawCount >= 3;
+  let conceptRowMode = layout === 'concept' && drawCount >= 3;
+  let conceptSideGridMode = false;
   if (conceptRowMode) body.width = 760;
 
   const illustrationZoneFor = (index: number, count: number) => {
@@ -388,30 +411,50 @@ function layoutSceneElements(
       };
     }
     if (layout === 'diagram') {
-      // first draw is the main diagram (right-of-center), later draws sit smaller on the left
-      if (index === 0) {
-        return count === 1
-          ? { cx: 1020, cy: 640, maxW: 1240, maxH: 800 }
-          : { cx: 1180, cy: 640, maxW: 1060, maxH: 760 };
+      // Keep the left teaching column clear. Multiple diagrams use a right-side
+      // grid instead of spilling into the text column or the protected heading.
+      if (count === 1) return { cx: 1320, cy: Math.max(650, headingBottom + 400), maxW: 960, maxH: 720 };
+      if (count === 2) {
+        return { cx: index === 0 ? 930 : 1510, cy: Math.max(650, headingBottom + 320), maxW: 520, maxH: 560 };
       }
-      if (index === 1) return { cx: 350, cy: 570, maxW: 560, maxH: 500 };
-      return { cx: 350, cy: index === 2 ? 880 : 250, maxW: 470, maxH: 380 };
+      const columns = count <= 4 ? 2 : 3;
+      const rows = Math.ceil(count / columns);
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      const left = 650;
+      const right = BOARD.w - BOARD.margin;
+      const columnWidth = (right - left) / columns;
+      const top = Math.max(430, headingBottom + 200);
+      const bottom = 930;
+      const rowStep = rows > 1 ? (bottom - top) / (rows - 1) : 0;
+      return {
+        cx: left + columnWidth * (col + 0.5),
+        cy: top + row * rowStep,
+        maxW: Math.min(520, columnWidth - 34),
+        maxH: rows > 1 ? Math.min(350, rowStep * 0.82) : 350,
+      };
     }
     if (layout === 'equation') {
-      return { cx: 1560, cy: 830, maxW: 620, maxH: 500 };
+      if (count === 1) return { cx: 1560, cy: 830, maxW: 620, maxH: 500 };
+      return gridZone(index, count, 1000, BOARD.w - BOARD.margin, 660, 930, 2, 280);
     }
     if (layout === 'summary') {
-      return { cx: 1550, cy: 770, maxW: 700, maxH: 600 };
+      if (count === 1) return { cx: 1550, cy: 770, maxW: 700, maxH: 600 };
+      return gridZone(index, count, 1050, BOARD.w - BOARD.margin, Math.max(520, headingBottom + 200), 930, count <= 2 ? 1 : 2, 300);
     }
     if (layout === 'list') {
-      return { cx: 1440, cy: 650, maxW: 760, maxH: 660 };
+      if (count === 1) return { cx: 1440, cy: 650, maxW: 760, maxH: 660 };
+      return gridZone(index, count, 900, BOARD.w - BOARD.margin, Math.max(450, headingBottom + 220), 930, count <= 2 ? 1 : 2, 340);
     }
     // concept
+    if (conceptSideGridMode) {
+      return gridZone(index, count, 930, BOARD.w - BOARD.margin, Math.max(450, headingBottom + 220), 930, 2, 300);
+    }
     if (count === 1) return { cx: 1410, cy: 630, maxW: 900, maxH: 780 };
     if (count === 2) {
       return index === 0
-        ? { cx: 1410, cy: 420, maxW: 780, maxH: 520 }
-        : { cx: 1410, cy: 860, maxW: 780, maxH: 520 };
+        ? { cx: 1410, cy: Math.max(450, headingBottom + 220), maxW: 780, maxH: 340 }
+        : { cx: 1410, cy: 850, maxW: 780, maxH: 340 };
     }
     if (conceptRowMode) {
       // Full-width row: every drawing gets an equal, generous share of the board.
@@ -476,6 +519,10 @@ function layoutSceneElements(
       headingBottom = Math.max(headingBottom, r.y + headingSize * 1.15);
     }
   }
+  const headingWriteEnd = laidOut.get('__heading')?.wordRects.reduce(
+    (end, word) => Math.max(end, word.writeStart + word.writeDuration),
+    LEAD_IN,
+  ) ?? LEAD_IN;
   if (scene.sub) {
     const align = layout === 'title' || layout === 'diagram' ? 'center' : 'left';
     const sx = align === 'center' ? (BOARD.w - 1300) / 2 : BOARD.margin;
@@ -489,18 +536,24 @@ function layoutSceneElements(
       font: 'body',
       align,
       color: 'inkSoft',
-      writeStart: LEAD_IN + 0.9,
+      writeStart: Math.max(LEAD_IN + 0.9, headingWriteEnd + 0.12),
     });
     laidOut.set('__sub', text);
   }
+
+  // Reserve the complete heading/subtitle footprint before placing any body
+  // writing. This prevents early synced elements from writing over the heading.
+  const subLayout = laidOut.get('__sub');
+  const subBottom = subLayout ? textBBox(subLayout).y + textBBox(subLayout).h : 0;
+  body.y = Math.max(body.y, headingBottom + 34, subBottom + 30);
 
   // Pre-layout text, bullets, ticks and callouts in their normal board zones.
   // This map is used only for highlight target lookup; the normal rendering
   // pass below still owns their actual timeline and pen-writing schedule.
   let previewY = body.y;
   const calloutPositions: Record<string, { x: number; y: number }> = {
-    'top-left': { x: BOARD.margin, y: 214 },
-    'top-right': { x: BOARD.w - BOARD.margin - 620, y: 214 },
+    'top-left': { x: BOARD.margin, y: Math.max(330, headingBottom + 45) },
+    'top-right': { x: BOARD.w - BOARD.margin - 620, y: Math.max(330, headingBottom + 45) },
     'bottom-left': { x: BOARD.margin, y: BOARD.h - 180 },
     'bottom-right': { x: BOARD.w - BOARD.margin - 620, y: BOARD.h - 180 },
     left: { x: BOARD.margin, y: 520 },
@@ -540,10 +593,24 @@ function layoutSceneElements(
     }
   }
 
+  // If the text column is long, move concept diagrams to a right-side grid
+  // rather than placing a bottom row on top of the final written lines.
+  if (conceptRowMode && previewY > 640) {
+    conceptRowMode = false;
+    conceptSideGridMode = true;
+  }
+
   // Element starts: computed in DOM order, respecting explicit syncs.
   // Pass 1 estimates each element's duration so sequential fallbacks keep
   // elements serialized instead of stacking at the same second.
-  let cursor = LEAD_IN + (scene.heading ? 1.9 : 0) + (scene.sub ? 1.0 : 0);
+  const headerEnd = Math.max(
+    ...['__heading', '__sub'].map((id) => {
+      const text = laidOut.get(id);
+      return text?.wordRects.reduce((end, word) => Math.max(end, word.writeStart + word.writeDuration), LEAD_IN) ?? LEAD_IN;
+    }),
+  );
+  const firstBodyStart = Math.max(LEAD_IN, headerEnd + 0.12);
+  let cursor = firstBodyStart;
   const startTimes = new Map<string, number>();
   const estimateDuration = (el: ElementSpec): number => {
     switch (el.type) {
@@ -560,7 +627,7 @@ function layoutSceneElements(
         const zone = illustrationZoneFor(draws.indexOf(el), drawCount);
         const scale = Math.min(zone.maxW / illSpec.box.w, zone.maxH / illSpec.box.h) * effectiveUserScale(el.scale);
         const estLen = illSpec.estLength ?? illSpec.strokes.length * 220; // rough per-stroke length
-        return Math.max(1.3, Math.min(7.5, estLen * scale * DRAW_RATE));
+        return Math.max(1.1, Math.min(5.0, estLen * scale * DRAW_RATE));
       }
       case 'arrow':
         return 0.7;
@@ -576,7 +643,7 @@ function layoutSceneElements(
   for (const el of elements) {
     const est = estimateDuration(el);
     const { time } = syncTimeOf(el.sync, Math.max(cursor, prevEnd));
-    let start = Math.max(time, LEAD_IN + 0.25);
+    let start = Math.max(time, cursor, LEAD_IN + 0.25, firstBodyStart);
     if (el.type === 'text' || el.type === 'bullet' || el.type === 'tick') {
       // keep the text column readable: serialize stacked body text
       start = Math.max(start, bodyPrevEnd + 0.15);
@@ -622,7 +689,7 @@ function layoutSceneElements(
               for (const wr of text.wordRects) {
                 const nw = words[idx + wi];
                 if (!nw) break;
-                wr.writeStart = F2(LEAD_IN + nw.start);
+                wr.writeStart = F2(Math.max(firstBodyStart, LEAD_IN + nw.start));
                 wr.writeDuration = F2(Math.max(0.16, (nw.end - nw.start) * 0.88));
                 wi++;
               }
@@ -899,6 +966,84 @@ function layoutSceneElements(
   return out;
 }
 
+/**
+ * Stretch each visual action to cover the interval before the next action.
+ * This turns the planner's dense sync points into actual pen-on-board time,
+ * rather than merely placing short drawings at regular timestamps.
+ */
+function extendTextWriting(text: LaidOutText | undefined, start: number, end: number): number {
+  if (!text?.wordRects.length || end <= start) return start;
+  const rects = text.wordRects;
+  const currentEnd = rects.reduce((latest, word) => Math.max(latest, word.writeStart + word.writeDuration), start);
+  if (currentEnd >= end - 0.04) return currentEnd;
+
+  const slot = (end - start) / rects.length;
+  rects.forEach((word, index) => {
+    word.writeStart = F2(start + index * slot);
+    word.writeDuration = F2(Math.max(0.16, slot * 0.99));
+  });
+  return rects.reduce((latest, word) => Math.max(latest, word.writeStart + word.writeDuration), start);
+}
+
+function ensureContinuousVisualActivity(elements: ElementTimeline[], sceneDuration: number): void {
+  const ordered = [...elements]
+    .filter((element) => Number.isFinite(element.start) && element.drawDuration > 0)
+    .sort((a, b) => a.start - b.start);
+
+  ordered.forEach((element, index) => {
+    const nextStart = ordered[index + 1]?.start;
+    const targetEnd = nextStart == null
+      ? Math.max(element.start + element.drawDuration, sceneDuration - TAIL_PAD)
+      : Math.max(element.start + element.drawDuration, nextStart - 0.06);
+    const targetDuration = targetEnd - element.start;
+    if (targetDuration <= element.drawDuration + 0.04) return;
+
+    // Text/callout/tick actions should keep writing until the next action.
+    if (element.text) {
+      const textStart = element.text.wordRects[0]?.writeStart ?? element.start;
+      const textEnd = extendTextWriting(element.text, textStart, targetEnd);
+      element.drawDuration = F2(Math.max(element.drawDuration, textEnd - element.start));
+      return;
+    }
+
+    // A traced or native illustration without a caption keeps the marker moving.
+    if (element.illustration && !element.caption) {
+      const sampled = element.illustration.sampled;
+      if (sampled.colorLayer) {
+        const washGap = 0.2;
+        const washDuration = sampled.colorLayer.duration;
+        const lineDuration = Math.max(1.3, targetDuration - washGap - washDuration);
+        scheduleStrokes(sampled.strokes, lineDuration, 0.02);
+        sampled.colorLayer.start = F2(lineDuration + washGap);
+        element.drawDuration = F2(lineDuration + washGap + washDuration);
+      } else {
+        scheduleStrokes(sampled.strokes, targetDuration, 0.05);
+        element.drawDuration = F2(targetDuration);
+      }
+      return;
+    }
+
+    // Captions continue the same teaching action after a diagram is drawn.
+    if (element.caption) {
+      const captionStart = element.caption.wordRects[0]?.writeStart ?? (element.start + element.drawDuration + 0.15);
+      extendTextWriting(element.caption, captionStart, targetEnd);
+      return;
+    }
+
+    // Equations are revealed term-by-term across the available action window.
+    if (element.equation?.terms.length) {
+      const terms = element.equation.terms;
+      const slot = targetDuration / terms.length;
+      terms.forEach((term, termIndex) => {
+        term.start = F2(element.start + termIndex * slot);
+        term.duration = F2(Math.max(0.2, slot * 0.88));
+        if (term.strokes) scheduleStrokes(term.strokes.strokes, term.duration);
+      });
+      element.drawDuration = F2(targetDuration);
+    }
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Main builder
 // ---------------------------------------------------------------------------
@@ -922,6 +1067,7 @@ export function buildTimeline(spec: VideoSpec, narration: BuildOptions['narratio
     duration = Math.max(duration, scene.minDuration ?? 5.5);
 
     const elements = layoutSceneElements(scene, nar.words, theme, duration, warnings);
+    ensureContinuousVisualActivity(elements, duration);
 
     // make sure the last element fits
     // Auto-captions finish writing ~1s after their illustration — count them,

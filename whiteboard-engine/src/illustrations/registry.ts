@@ -28,6 +28,7 @@ register(HUMANS_ASSETS);
 BY_ID.set('chemistry.bohr-2-8-8', bohrAtom([2, 8, 8], 'chemistry.bohr-2-8-8', 404));
 BY_ID.set('chemistry.bohr-2-8', bohrAtom([2, 8], 'chemistry.bohr-2-8', 405));
 BY_ID.set('chemistry.bohr-2-8-6', bohrAtom([2, 8, 6], 'chemistry.bohr-2-8-6', 406));
+BY_ID.set('chemistry.bohr-nitrogen', bohrAtom([2, 5], 'chemistry.bohr-nitrogen', 407));
 
 const ALIASES: Record<string, string> = {
   'biology.co2': 'biology.co2-cloud',

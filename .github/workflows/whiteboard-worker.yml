@@ -67,6 +67,6 @@ jobs:
           node --check local-video-renderer/image-explainer-render-worker.js
           node --check 'app/api/admin/content-assets/[id]/carousel-background/route.js'
       - name: Whiteboard DSL unit tests
-        run: bun test ./whiteboard-engine/test-normalize.ts ./whiteboard-engine/test-planner-prompt.ts ./lib/whiteboard/planner.test.js && npm run test:whiteboard-sync
+        run: bun test ./whiteboard-engine/test-normalize.ts ./whiteboard-engine/test-planner-prompt.ts ./whiteboard-engine/test-visual-layout.ts ./lib/whiteboard/planner.test.js && npm run test:whiteboard-sync
       - name: Worker scenarios (fake Supabase, stub TTS, stub renderer)
         run: ./local-video-renderer/tests/run-all.sh
