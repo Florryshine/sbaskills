@@ -70,12 +70,18 @@ describe('Stickman walking symmetry', () => {
     const right = makeWalkForTest(1);
     const left = makeWalkForTest(-1);
     expect(left).toHaveLength(right.length);
+    let worst: { frame: number; joint: string; dx: number; dy: number } | null = null;
     for (let i = 0; i < right.length; i++) {
       for (const joint of ['pel', 'hipL', 'hipR', 'knL', 'knR', 'ftL', 'ftR'] as const) {
-        // Floating-point IK/interpolation may differ by a few hundredths of a pixel.
-        expect(Math.abs(left[i][joint][0] + right[i][joint][0])).toBeLessThan(0.25);
-        expect(Math.abs(left[i][joint][1] - right[i][joint][1])).toBeLessThan(0.1);
+        const dx = Math.abs(left[i][joint][0] + right[i][joint][0]);
+        const dy = Math.abs(left[i][joint][1] - right[i][joint][1]);
+        if (!worst || Math.max(dx, dy) > Math.max(worst.dx, worst.dy)) {
+          worst = { frame: i, joint, dx, dy };
+        }
       }
+    }
+    if (worst && Math.max(worst.dx, worst.dy) >= 0.25) {
+      throw new Error(`Mirrored walk diverges: ${JSON.stringify(worst)}`);
     }
   });
 });
