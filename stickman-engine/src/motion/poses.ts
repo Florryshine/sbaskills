@@ -78,8 +78,14 @@ export function buildFrame(s: CharStyle, p: PoseParams): SkeletonFrame {
 
   const armL = solveArm(s, shL, p.armL, f);
   const armR = solveArm(s, shR, p.armR, f);
-  const legL = solveLeg(s, [pel[0] - 6, pel[1]], p.legL, f);
-  const legR = solveLeg(s, [pel[0] + 6, pel[1]], p.legR, f);
+  // Hip anchors are anatomical left/right, so their screen-space order must
+  // mirror with facing. Keeping them fixed at x +/- 6 made the leg chains
+  // cross when the character turned around, even though the foot targets
+  // and knee bend direction were mirrored correctly.
+  const hipL: V2 = [pel[0] - 6 * f, pel[1]];
+  const hipR: V2 = [pel[0] + 6 * f, pel[1]];
+  const legL = solveLeg(s, hipL, p.legL, f);
+  const legR = solveLeg(s, hipR, p.legR, f);
   return {
     pel: [pel[0], pel[1]],
     neck: [neck[0], neck[1]],
@@ -87,7 +93,7 @@ export function buildFrame(s: CharStyle, p: PoseParams): SkeletonFrame {
     shL: [shL[0], shL[1]], shR: [shR[0], shR[1]],
     elL: [armL.el[0], armL.el[1]], elR: [armR.el[0], armR.el[1]],
     haL: [armL.ha[0], armL.ha[1]], haR: [armR.ha[0], armR.ha[1]],
-    hipL: [pel[0] - 6, pel[1]], hipR: [pel[0] + 6, pel[1]],
+    hipL: [hipL[0], hipL[1]], hipR: [hipR[0], hipR[1]],
     knL: [legL.kn[0], legL.kn[1]], knR: [legR.kn[0], legR.kn[1]],
     ftL: [legL.ft[0], legL.ft[1]], ftR: [legR.ft[0], legR.ft[1]],
   };
@@ -101,8 +107,9 @@ export function idlePose(s: CharStyle, x: number, facing: 1 | -1, breath = 0): P
     x, y, lean: 1.5, headTilt: 0, facing,
     armL: { mode: 'fk', sh: -9 + breath * 0.8, el: 7 },
     armR: { mode: 'fk', sh: 9 - breath * 0.8, el: 7 },
-    legL: { mode: 'ik', foot: [x - 11, 0] },
-    legR: { mode: 'ik', foot: [x + 11, 0] },
+    // Keep anatomical left/right foot targets mirrored when facing changes.
+    legL: { mode: 'ik', foot: [x - 11 * facing, 0] },
+    legR: { mode: 'ik', foot: [x + 11 * facing, 0] },
   };
 }
 
