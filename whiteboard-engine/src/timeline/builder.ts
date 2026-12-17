@@ -1142,7 +1142,15 @@ export function buildTimeline(spec: VideoSpec, narration: BuildOptions['narratio
         font: 'body',
         align,
         color: 'inkSoft',
-        writeStart: LEAD_IN + 0.9,
+        // Keep the rendered subtitle timing identical to the timing used by
+        // layoutSceneElements when reserving the header before body actions.
+        // A fixed 0.9s offset made the visible subtitle finish earlier than the
+        // scheduler believed, producing a blank gap before the first drawing.
+        const headingWriteEnd = built.heading?.wordRects.reduce(
+          (end, word) => Math.max(end, word.writeStart + word.writeDuration),
+          LEAD_IN,
+        ) ?? LEAD_IN;
+        writeStart: Math.max(LEAD_IN + 0.9, headingWriteEnd + 0.12),
       });
     }
 
