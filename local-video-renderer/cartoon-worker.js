@@ -145,7 +145,7 @@ async function loadProject(job) {
 }
 async function loadKnowledgeAsset(id, topic, subject) {
   let query = supabase.from('knowledge_assets')
-    .select('id,keyword,subject,summary,sub_topics,key_concepts,definitions,facts,raw_content');
+    .select('id,keyword,subject,summary,sub_topics,key_concepts,definitions,facts,raw_content,chapter_text,chapter_reference,source,topic_type');
   if (id) query = query.eq('id', id);
   else query = query.eq('keyword', topic).eq('subject', subject).limit(1);
   const { data, error } = await query.maybeSingle();
