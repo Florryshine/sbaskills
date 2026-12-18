@@ -48,7 +48,13 @@ globalThis.fetch = async (input, init = {}) => {
   const method = String(init.method || input?.method || 'GET').toUpperCase();
   if (url?.startsWith('https://fake.supabase.co/') && method === 'HEAD') {
     globalThis.__fakeSupabaseHeadCalls = (globalThis.__fakeSupabaseHeadCalls || 0) + 1;
-    return new Response(null, { status: 200, headers: { 'content-length': '4096' } });
+    const publicPrefix = '/storage/v1/object/public/';
+    const pathname = new URL(url).pathname;
+    if (!pathname.startsWith(publicPrefix)) return new Response(null, { status: 404 });
+    const objectKey = decodeURIComponent(pathname.slice(publicPrefix.length));
+    const stored = storage.get(objectKey);
+    if (!stored) return new Response(null, { status: 404 });
+    return new Response(null, { status: 200, headers: { 'content-length': String(stored.length) } });
   }
   return realFetch(input, init);
 };
