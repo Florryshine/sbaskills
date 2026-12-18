@@ -52,3 +52,9 @@ test('Zach worker enables the optimized software-rendering profile and allows th
   assert.match(engine, /samples: fastRender \? 0 : 4/);
   assert.match(engine, /!fastRender && dof\.aperture > 0/);
 });
+
+
+test('Whiteboard scheduled preflight sees new queued jobs as well as stale in-progress jobs', async () => {
+  const workflow = await read('../.github/workflows/whiteboard-render.yml');
+  assert.match(workflow, /status=in\.\(queued,narrating,rendering\)/);
+});
