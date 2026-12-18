@@ -51,6 +51,10 @@ test('Zach worker enables the optimized software-rendering profile and allows th
   assert.match(engine, /fastRender \? THREE\.PCFShadowMap/);
   assert.match(engine, /samples: fastRender \? 0 : 4/);
   assert.match(engine, /!fastRender && dof\.aperture > 0/);
+  assert.match(engine, /renderer\.shadowMap\.enabled = !fastRender/);
+  assert.match(engine, /if \(fastRender\) renderer\.render\(shot\.scene, cam\)/);
+  assert.match(renderer, /type: fastRender \? 'jpeg' : 'png'/);
+  assert.match(renderer, /const imageCodec = fastRender \? 'mjpeg' : 'png'/);
 });
 
 
