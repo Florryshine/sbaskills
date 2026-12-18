@@ -24,7 +24,7 @@ on:
     - cron: '*/5 * * * *'
 
 concurrency:
-  group: zach-3d-render-queue
+  group: ${{ github.event_name == 'pull_request' && format('zach-3d-tests-{0}', github.ref) || 'zach-3d-render-queue' }}
   cancel-in-progress: false
 
 permissions:
