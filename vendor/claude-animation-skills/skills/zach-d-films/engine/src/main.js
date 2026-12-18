@@ -38,7 +38,7 @@ captionElement.style.fontSize = (H * 0.03594) + 'px';
 captionElement.style.maxWidth = (W * 0.84) + 'px';
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = generatedPlan?.visualStyle === 'bright' ? 1.12 : generatedPlan?.visualStyle === 'dramatic' ? 0.95 : 1.0;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !fastRender;
 renderer.shadowMap.type = fastRender ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 document.getElementById('stage').prepend(renderer.domElement);
 
@@ -93,7 +93,7 @@ export function makeStage({ shadowSize = 3, sunDir = [-3, 6, 4], sun = 2.3 } = {
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   const hemi = new THREE.HemisphereLight(0xcfe4ff, 0x7f93ad, 0.75); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xfff3e6, sun);
-  key.position.set(...sunDir); key.castShadow = true;
+  key.position.set(...sunDir); key.castShadow = !fastRender;
   key.shadow.mapSize.set(fastRender ? 512 : 1536, fastRender ? 512 : 1536);
   const c = key.shadow.camera; c.left = c.bottom = -shadowSize; c.right = c.top = shadowSize; c.near = 0.5; c.far = 30;
   key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
@@ -159,7 +159,8 @@ window.renderAt = (t) => {
   bloom.strength = (r.bloom ?? 0.35) * 0.6;
   renderer.toneMappingExposure = r.exposure ?? 1.0;
   grade.uniforms.uTime.value = t;
-  composer.render();
+  if (fastRender) renderer.render(shot.scene, cam);
+  else composer.render();
   // captions + fades
   const c = CAPTIONS.filter(c => t >= c[0]).pop();
   capEl.textContent = c && (c[2] == null || t < c[2]) ? c[1] : '';
