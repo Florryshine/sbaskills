@@ -49,7 +49,7 @@ const fastRender = process.env.ZACH_3D_FAST_RENDER === '1';
 await page.goto(`http://127.0.0.1:${port}/index.html?render=1${hasGeneratedPlan ? '&generated=1' : ''}${fastRender ? '&fast=1' : ''}`);
 await page.waitForFunction(() => window.renderAt && window.ready);
 await page.evaluate(() => window.ready);
-const shot = () => page.screenshot({ clip: { x: 0, y: 0, width: renderWidth, height: renderHeight }, type: 'png' });
+const shot = () => page.screenshot({ clip: { x: 0, y: 0, width: renderWidth, height: renderHeight }, type: fastRender ? 'jpeg' : 'png', ...(fastRender ? { quality: 88 } : {}) });
 
 const [mode, a, b, c, d, e] = process.argv.slice(2);
 if (mode === 'stills') {
@@ -64,7 +64,8 @@ if (mode === 'stills') {
   const fps = Number(b || 30), dur = await page.evaluate(() => window.DURATION);
   const from = Number(c || 0), to = Math.min(Number(d || dur), dur);
   const n0 = Math.round(from * fps), n1 = Math.floor(to * fps);
-  const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', a], { stdio: ['pipe', 'inherit', 'inherit'] });
+  const imageCodec = fastRender ? 'mjpeg' : 'png';
+  const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', imageCodec, '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', a], { stdio: ['pipe', 'inherit', 'inherit'] });
   const T0 = Date.now();
   let lastScene = -1;
   const totalScenes = await page.evaluate(() => window.SCENE_COUNT || 1);
