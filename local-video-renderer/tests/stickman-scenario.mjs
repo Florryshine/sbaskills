@@ -35,6 +35,10 @@ db.social_channels_v2.push(
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://fake.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'fake';
 
+// These worker scenarios use an in-memory Supabase Storage fake, not live R2.
+// Keep production workflows pinned to R2; isolate this test harness explicitly.
+process.env.VIDEO_STORAGE_PROVIDER = 'supabase';
+
 // uploadFinalVideo verifies its public URL with a HEAD request. The in-memory
 // Supabase fake intentionally has no network endpoint, so answer that storage
 // verification locally with the exact size written by the fake renderer.
