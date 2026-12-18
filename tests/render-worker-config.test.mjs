@@ -16,6 +16,10 @@ const workerWorkflows = [
   '../.github/workflows/upstream-template-worker.yml',
   '../.github/workflows/stick-figure-worker.yml',
   '../.github/workflows/music-worker.yml',
+  '../.github/workflows/image-explainer-render-worker.yml',
+  '../.github/workflows/image-explainer-narration-worker.yml',
+  '../.github/workflows/template-studio-upstream-render.yml',
+  '../.github/workflows/auto-story-video.yml',
 ];
 
 test('all queue render workers receive the shared R2 configuration exactly once', async () => {
