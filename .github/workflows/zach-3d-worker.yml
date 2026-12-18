@@ -1,6 +1,14 @@
 name: Zach 3D render worker
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/zach-3d-worker.yml'
+      - 'local-video-renderer/zach-3d-worker.js'
+      - 'vendor/claude-animation-skills/skills/zach-d-films/**'
+      - 'tests/zach-3d-*.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
   workflow_dispatch:
   repository_dispatch:
     types: [zach-3d-job]
@@ -23,7 +31,28 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install SBA and Zach renderer dependencies
+        run: |
+          npm ci
+          bash vendor/claude-animation-skills/kit/setup.sh
+      - name: Validate Zach worker and render pipeline
+        run: |
+          node --check local-video-renderer/zach-3d-worker.js
+          node --check vendor/claude-animation-skills/skills/zach-d-films/engine/render.mjs
+          node --test tests/zach-3d-*.test.mjs
+
   render-one-job:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
