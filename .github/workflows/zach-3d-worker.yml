@@ -25,7 +25,7 @@ permissions:
 jobs:
   render-one-job:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -45,7 +45,8 @@ jobs:
       R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME || 'sbavideo' }}
       R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || 'https://media.shineybrainacademy.com.ng' }}
       ZACH_3D_RUN_ONCE: '1'
-      ZACH_3D_RENDER_TIMEOUT_MS: '1800000'
+      ZACH_3D_RENDER_TIMEOUT_MS: '2400000'
+      ZACH_3D_FAST_RENDER: '1'
       GL: swiftshader
       ANIM_BROWSER: bundled
     steps:
