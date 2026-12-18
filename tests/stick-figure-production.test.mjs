@@ -39,3 +39,24 @@ test('scene plan rejects runtime that does not match narration',()=>{
  const plan=makePlan();plan.scenes.forEach((scene,i)=>{scene.start=i*.5;scene.end=(i+1)*.5;});
  assert.throws(()=>validateStickFigureScenePlan(plan,request,script),/runtime|contiguous/i);
 });
+
+
+test('scene-plan clamps model-authored character, prop and camera coordinates to the canvas',()=>{
+ const plan=makePlan();
+ plan.scenes[0].characters[0].x=1400;
+ plan.scenes[0].characters[0].y=2100;
+ plan.scenes[0].characters[0].scale=1200;
+ plan.scenes[0].props=[{type:'book',x:-50,y:2400,scale:9,label:'Book'}];
+ plan.scenes[0].camera={x:1400,y:-20,zoom:2,drift:120};
+ const valid=validateStickFigureScenePlan(plan,request,script);
+ assert.equal(valid.scenes[0].characters[0].x,1000);
+ assert.equal(valid.scenes[0].characters[0].y,1880);
+ assert.equal(valid.scenes[0].characters[0].scale,900);
+ assert.equal(valid.scenes[0].props[0].x,0);
+ assert.equal(valid.scenes[0].props[0].y,1920);
+ assert.equal(valid.scenes[0].props[0].scale,4);
+ assert.equal(valid.scenes[0].camera.x,1080);
+ assert.equal(valid.scenes[0].camera.y,0);
+ assert.equal(valid.scenes[0].camera.zoom,1.5);
+ assert.equal(valid.scenes[0].camera.drift,80);
+});

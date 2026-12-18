@@ -42,8 +42,8 @@ jobs:
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME || 'sbavideo' }}
+      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || 'https://media.shineybrainacademy.com.ng' }}
       R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
       WHITEBOARD_RUN_ONCE: '1'
       WHITEBOARD_WORKER_HEARTBEAT_MS: '30000'
@@ -64,7 +64,7 @@ jobs:
           body=$(curl -sS --fail-with-body --get \
             "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/whiteboard_jobs" \
             --data-urlencode "select=id" \
-            --data-urlencode "status=in.(narrating,rendering)" \
+            --data-urlencode "status=in.(queued,narrating,rendering)" \
             --data-urlencode "or=(stage.eq.queued,heartbeat_at.is.null,heartbeat_at.lt.$cutoff)" \
             --data-urlencode "limit=1" \
             -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \

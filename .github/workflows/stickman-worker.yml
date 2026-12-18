@@ -1,6 +1,17 @@
 name: Stickman queue worker
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/stickman-worker.yml'
+      - '.github/workflows/stickman-render.yml'
+      - 'local-video-renderer/stickman-worker.js'
+      - 'stickman-engine/**'
+      - 'lib/stickman/**'
+      - 'lib/storage/videoStorage.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'local-video-renderer/tests/stickman-*'
   # Minute-level DB dispatch is primary; polling is a safety net if a webhook is missed.
   schedule:
     - cron: '*/5 * * * *'
@@ -12,17 +23,51 @@ permissions:
   contents: read
 
 concurrency:
-  group: stickman-render-queue
+  group: ${{ github.event_name == 'pull_request' && format('stickman-tests-{0}', github.ref) || 'stickman-render-queue' }}
   cancel-in-progress: false
 
 jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+      - name: Install system render dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install application dependencies
+        run: npm ci --omit=dev
+      - name: Install Stickman engine dependencies
+        working-directory: stickman-engine
+        run: bun install --frozen-lockfile --production
+      - name: Verify Remotion browser and worker syntax
+        run: |
+          ./node_modules/.bin/remotion --version
+          ./node_modules/.bin/remotion browser ensure
+          node --check local-video-renderer/stickman-worker.js
+      - name: Run Stickman worker recovery and persistence scenarios
+        run: bash local-video-renderer/tests/run-stickman.sh
+
   render:
+    if: github.event_name != 'pull_request'
     name: Claim and render queued Stickman jobs
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      VIDEO_STORAGE_PROVIDER: r2
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME || 'sbavideo' }}
+      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || 'https://media.shineybrainacademy.com.ng' }}
+      R2_S3_ENDPOINT: ${{ secrets.R2_S3_ENDPOINT }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
       GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}

@@ -1,6 +1,14 @@
 name: Zach 3D render worker
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/zach-3d-worker.yml'
+      - 'local-video-renderer/zach-3d-worker.js'
+      - 'vendor/claude-animation-skills/skills/zach-d-films/**'
+      - 'tests/zach-3d-*.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
   workflow_dispatch:
   repository_dispatch:
     types: [zach-3d-job]
@@ -16,16 +24,37 @@ on:
     - cron: '*/5 * * * *'
 
 concurrency:
-  group: zach-3d-render-queue
+  group: ${{ github.event_name == 'pull_request' && format('zach-3d-tests-{0}', github.ref) || 'zach-3d-render-queue' }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  render-one-job:
+  test:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install SBA and Zach renderer dependencies
+        run: |
+          npm ci
+          bash vendor/claude-animation-skills/kit/setup.sh
+      - name: Validate Zach worker and render pipeline
+        run: |
+          node --check local-video-renderer/zach-3d-worker.js
+          node --check vendor/claude-animation-skills/skills/zach-d-films/engine/render.mjs
+          node --test tests/zach-3d-*.test.mjs
+
+  render-one-job:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -43,9 +72,10 @@ jobs:
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME || 'sbavideo' }}
-      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || 'https://media.shineybrainacademy.com.ng' }}
       ZACH_3D_RUN_ONCE: '1'
-      ZACH_3D_RENDER_TIMEOUT_MS: '1800000'
+      ZACH_3D_RENDER_TIMEOUT_MS: '2400000'
+      ZACH_3D_FAST_RENDER: '1'
       GL: swiftshader
       ANIM_BROWSER: bundled
     steps:

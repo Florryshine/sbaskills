@@ -25,6 +25,7 @@ check script_retry "r['status']=='ready' and r['has_script'] and 'scripting' in 
 check script_fail  "r['status']=='failed' and ('AI script generation failed' in r['error'] or 'deterministic architect' in r['error'] or r['script_provider']=='architect')"
 check script_garbage "r['status']=='ready' and r['script_provider']=='architect'"
 check tts_fail     "r['status']=='failed' and 'narration' in r['error'].lower()"
+check tts_flaky    "r['status']=='ready' and r['narration_clips']==8"
 check render_fail  "r['status']=='failed' and r['error'].startswith('Render failed') and r['has_timeline'] and r['content_assets']==0"
 check upload_fail  "r['status']=='failed' and 'Video upload failed' in r['error'] and r['content_assets']==0"
 check crash_resume "r['status']=='ready' and r['attempts']==2 and r['content_assets']==1"

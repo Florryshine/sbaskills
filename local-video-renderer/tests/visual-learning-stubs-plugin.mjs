@@ -146,6 +146,7 @@ function stubNarration(req) {
   globalThis.__ttsCalls = (globalThis.__ttsCalls || 0) + 1;
   const mode = process.env.TTS_MODE || 'ok';
   if (mode === 'fail') return null;
+  if (mode === 'flaky' && globalThis.__ttsCalls === 1) return null;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-stub-'));
   const file = path.join(dir, 'clip.wav');
   fs.writeFileSync(file, makeWav(2));

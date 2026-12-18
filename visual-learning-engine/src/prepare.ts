@@ -61,6 +61,24 @@ function shotCountFor(narration: string, sceneType: string, maxSeconds: number):
   return Math.max(1, Math.min(20, Math.ceil(est / Math.max(1, maxSeconds))));
 }
 
+/** Retry the complete provider chain on transient all-provider failures. */
+export async function synthesizeSceneNarrationWithRetry(
+  request: Parameters<typeof synthesizeSceneNarration>[0],
+  options: Parameters<typeof synthesizeSceneNarration>[1],
+  attempts = 3,
+): Promise<Awaited<ReturnType<typeof synthesizeSceneNarration>>> {
+  const maxAttempts = Math.max(1, Math.min(3, Math.floor(attempts) || 1));
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const result = await synthesizeSceneNarration(request, options);
+    if (result) return result;
+    if (attempt < maxAttempts) {
+      const delayMs = 500 * attempt;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  return null;
+}
+
 /** Narration for every scene (resumable per scene). */
 export async function prepareNarration(
   script: EpisodeScript,
@@ -120,7 +138,7 @@ export async function prepareNarration(
     }
 
     opts.onProgress?.('narrating', `scene ${i + 1}/${script.scenes.length}`);
-    const result = await synthesizeSceneNarration(
+    const result = await synthesizeSceneNarrationWithRetry(
       { text: scene.narration, preset, preferred: opts.narrationProvider },
       { proxyEndpoint: opts.proxyEndpoint, allowSilent: opts.allowSilent === true },
     );

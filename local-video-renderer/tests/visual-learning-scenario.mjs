@@ -41,6 +41,7 @@ if (name.startsWith('script_')) {
   process.env.SCRIPT_MODE = { script_ok: 'ok', script_retry: 'garbage_then_ok', script_fail: 'fail', script_garbage: 'garbage' }[name];
 }
 if (name === 'tts_fail') process.env.TTS_MODE = 'fail';
+if (name === 'tts_flaky') process.env.TTS_MODE = 'flaky';
 if (name === 'render_fail') process.env.RENDER_MODE = 'fail';
 if (name === 'upload_fail') faults.uploadBucket = 'lesson-videos';
 if (name === 'rpc_missing') faults.rpcError = 'Could not find the function public.claim_visual_learning_job(p_worker_id) in the schema cache';

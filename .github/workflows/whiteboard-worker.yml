@@ -23,6 +23,8 @@ on:
       - tests/video-storage.test.mjs
       - whiteboard-engine/**
       - supabase/migrations/*whiteboard*
+      - .github/workflows/**
+      - tests/render-worker-config.test.mjs
       - .github/workflows/whiteboard-worker.yml
   push:
     branches: [master]
@@ -53,6 +55,8 @@ jobs:
         run: bun install --frozen-lockfile --production
       - name: Shared media storage tests
         run: npm run test:video-storage
+      - name: Renderer worker configuration regression tests
+        run: node --test tests/render-worker-config.test.mjs
       - name: Modified media route syntax checks
         run: |
           node --check lib/storage/videoStorage.js
