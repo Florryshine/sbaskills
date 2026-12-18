@@ -1,6 +1,17 @@
 name: Stickman queue worker
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/stickman-worker.yml'
+      - '.github/workflows/stickman-render.yml'
+      - 'local-video-renderer/stickman-worker.js'
+      - 'stickman-engine/**'
+      - 'lib/stickman/**'
+      - 'lib/storage/videoStorage.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'local-video-renderer/tests/stickman-*'
   # Minute-level DB dispatch is primary; polling is a safety net if a webhook is missed.
   schedule:
     - cron: '*/5 * * * *'
@@ -16,7 +27,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+      - name: Install system render dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install application dependencies
+        run: npm ci --omit=dev
+      - name: Install Stickman engine dependencies
+        working-directory: stickman-engine
+        run: bun install --frozen-lockfile --production
+      - name: Verify Remotion browser and worker syntax
+        run: |
+          ./node_modules/.bin/remotion --version
+          ./node_modules/.bin/remotion browser ensure
+          node --check local-video-renderer/stickman-worker.js
+
   render:
+    if: github.event_name != 'pull_request'
     name: Claim and render queued Stickman jobs
     runs-on: ubuntu-latest
     timeout-minutes: 50
