@@ -39,7 +39,7 @@ on:
     types: [visual-learning-render]
 
 concurrency:
-  group: visual-learning-worker
+  group: ${{ github.event_name == 'pull_request' && format('visual-learning-tests-{0}', github.ref) || 'visual-learning-worker' }}
   cancel-in-progress: false
 
 jobs:
