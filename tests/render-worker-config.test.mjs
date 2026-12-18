@@ -62,3 +62,15 @@ test('Whiteboard scheduled preflight sees new queued jobs as well as stale in-pr
   const workflow = await read('../.github/workflows/whiteboard-render.yml');
   assert.match(workflow, /status=in\.\(queued,narrating,rendering\)/);
 });
+
+
+test('Cartoon worker reads the dedicated literature source columns now present in Supabase', async () => {
+  const worker = await read('../local-video-renderer/cartoon-worker.js');
+  assert.match(worker, /chapter_text,chapter_reference,source,topic_type/);
+  assert.match(worker, /extractChapterSource\(ka\)/);
+});
+
+test('Music Studio passes Remotion browser close options to avoid null options destructuring', async () => {
+  const worker = await read('../local-video-renderer/music-worker.js');
+  assert.match(worker, /browser\.close\(\{\s*silent:\s*true\s*\}\)/);
+});
