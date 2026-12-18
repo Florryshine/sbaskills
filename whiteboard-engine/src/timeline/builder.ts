@@ -1129,6 +1129,13 @@ export function buildTimeline(spec: VideoSpec, narration: BuildOptions['narratio
     }
     if (scene.sub) {
       const align = scene.layout === 'title' || scene.layout === 'diagram' ? 'center' : 'left';
+      // Match the subtitle start used by layoutSceneElements. A fixed 0.9s
+      // offset made the visible subtitle finish earlier than the scheduler
+      // believed, leaving a blank gap before the first body action.
+      const headingWriteEnd = built.heading?.wordRects.reduce(
+        (end, word) => Math.max(end, word.writeStart + word.writeDuration),
+        LEAD_IN,
+      ) ?? LEAD_IN;
       built.sub = layoutText(scene.sub, {
         x: align === 'center' ? (BOARD.w - 1300) / 2 : BOARD.margin,
         y:
@@ -1142,7 +1149,7 @@ export function buildTimeline(spec: VideoSpec, narration: BuildOptions['narratio
         font: 'body',
         align,
         color: 'inkSoft',
-        writeStart: LEAD_IN + 0.9,
+        writeStart: Math.max(LEAD_IN + 0.9, headingWriteEnd + 0.12),
       });
     }
 
