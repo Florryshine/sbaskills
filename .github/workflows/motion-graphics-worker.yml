@@ -25,7 +25,7 @@ on:
     types: [motion-graphics-render]
 
 concurrency:
-  group: motion-graphics-worker
+  group: ${{ github.event_name == 'pull_request' && format('motion-graphics-tests-{0}', github.ref) || 'motion-graphics-worker' }}
   cancel-in-progress: false
 
 jobs:
