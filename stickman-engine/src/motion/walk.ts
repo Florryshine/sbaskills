@@ -116,7 +116,7 @@ export function makeWalk(s: CharStyle, o: WalkOpts): { frames: SkeletonFrame[]; 
         const swEnd = finalPlant ? steps : nextPlantPhase;
         const sw = clamp((stepPhase - liftPhase) / Math.max(0.01, swEnd - liftPhase), 0, 1);
         const ex = easeInOut(sw);
-        const targetX = finalPlant ? o.to + (f === 0 ? -11 : 11) : nextPlantX;
+        const targetX = finalPlant ? o.to + (f === 0 ? -11 : 11) * facing : nextPlantX;
         feet[f] = [lerp(plantX, targetX, ex), -Math.sin(Math.PI * sw) * stepH];
       }
     }
