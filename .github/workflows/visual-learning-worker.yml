@@ -5,6 +5,16 @@ name: Visual Learning Worker
 # and exits. It can also be started manually or by repository_dispatch.
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/visual-learning-worker.yml'
+      - 'local-video-renderer/visual-learning-worker.js'
+      - 'local-video-renderer/tests/visual-learning-*'
+      - 'visual-learning-engine/**'
+      - 'lib/visual-learning/**'
+      - 'lib/storage/videoStorage.js'
+      - 'package.json'
+      - 'package-lock.json'
   push:
     paths:
       - '.github/workflows/visual-learning-worker.yml'
@@ -33,7 +43,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+      - name: Install system audio dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install application dependencies
+        run: npm ci --omit=dev
+      - name: Install Visual Learning engine dependencies
+        working-directory: visual-learning-engine
+        run: bun install --frozen-lockfile --production
+      - name: Run Visual Learning worker recovery scenarios
+        run: bash local-video-renderer/tests/run-visual-learning.sh
+
   render:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
