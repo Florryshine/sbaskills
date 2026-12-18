@@ -64,7 +64,7 @@ jobs:
           body=$(curl -sS --fail-with-body --get \
             "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/whiteboard_jobs" \
             --data-urlencode "select=id" \
-            --data-urlencode "status=in.(narrating,rendering)" \
+            --data-urlencode "status=in.(queued,narrating,rendering)" \
             --data-urlencode "or=(stage.eq.queued,heartbeat_at.is.null,heartbeat_at.lt.$cutoff)" \
             --data-urlencode "limit=1" \
             -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
