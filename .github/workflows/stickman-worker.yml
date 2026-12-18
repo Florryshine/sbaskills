@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: stickman-render-queue
+  group: ${{ github.event_name == 'pull_request' && format('stickman-tests-{0}', github.ref) || 'stickman-render-queue' }}
   cancel-in-progress: false
 
 jobs:
