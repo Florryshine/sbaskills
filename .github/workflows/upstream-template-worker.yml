@@ -32,8 +32,8 @@ jobs:
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME || 'sbavideo' }}
+      R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || 'https://media.shineybrainacademy.com.ng' }}
       UPSTREAM_TEMPLATE_RUN_ONCE: '1'
       UPSTREAM_TEMPLATE_RENDER_TIMEOUT_MS: '1800000'
       PYTHONUNBUFFERED: '1'
