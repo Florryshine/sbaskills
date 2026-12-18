@@ -50,6 +50,8 @@ jobs:
           ./node_modules/.bin/remotion --version
           ./node_modules/.bin/remotion browser ensure
           node --check local-video-renderer/stickman-worker.js
+      - name: Run Stickman worker recovery and persistence scenarios
+        run: bash local-video-renderer/tests/run-stickman.sh
 
   render:
     if: github.event_name != 'pull_request'
