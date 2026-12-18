@@ -47,7 +47,7 @@ jobs:
         run: bun install --frozen-lockfile --production
       - name: Verify Remotion browser and worker syntax
         run: |
-          ./node_modules/.bin/remotion --version
+          node -p "require('remotion/package.json').version"
           ./node_modules/.bin/remotion browser ensure
           node --check local-video-renderer/stickman-worker.js
       - name: Run Stickman worker recovery and persistence scenarios
