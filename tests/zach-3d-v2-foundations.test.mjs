@@ -94,5 +94,8 @@ test('golden Dinner Surprise and Spear-at-the-Universe fixtures classify and res
  assert.equal(classifyZachTopic(dinner.transcript,dinner.inputMode),dinner.productionType);
  assert.equal(classifyZachTopic(spear.transcript,spear.inputMode),spear.productionType);
  for(const name of [...dinner.requiredAssets,...spear.requiredAssets]) assert.equal(resolveZachV2Asset(name).status,'resolved',name);
- for(const name of [...dinner.requiredEnvironments,...spear.requiredEnvironments]) assert.equal(resolveZachEnvironment(name).substituted,false,name);
+ for(const name of [...dinner.requiredEnvironments,...spear.requiredEnvironments]) {
+  const resolved=resolveZachEnvironment(name); assert.equal(resolved.substituted,false,name);
+  assert.ok(resolved.kit.licence); assert.ok(resolved.kit.source);
+ }
 });
