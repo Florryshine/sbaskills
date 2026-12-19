@@ -110,7 +110,7 @@ function buildProp(key, recipe = null) {
     g.add(box(0.62, 0.12, 0.62, wood, [0, 0.55, 0]));
     g.add(box(0.62, 0.72, 0.12, wood, [0, 0.95, -0.25]));
     for (const x of [-0.24, 0.24]) for (const z of [-0.24, 0.24]) g.add(box(0.08, 0.55, 0.08, wood, [x, 0.28, z]));
-  } else if (/(box|crate|package)/.test(name)) {
+  } else if (v2 ? /^(box|crate|package)$/.test(name) : /(box|crate|package)/.test(name)) {
     g.add(box(0.72, 0.72, 0.72, mat(0xb58a55), [0, 0.38, 0]));
     g.add(box(0.08, 0.74, 0.74, mat(0x79512f), [0, 0.38, 0.37]));
   } else if (/(ball|sphere)/.test(name)) {
@@ -133,7 +133,7 @@ function buildProp(key, recipe = null) {
   } else if (/(door)/.test(name)) {
     g.add(box(0.9, 2.0, 0.12, wood, [0, 1, 0]));
     addCylinder(g, 0.035, 0.035, 0.04, steel, [0.32, 1, 0.08], [Math.PI / 2, 0, 0]);
-  } else if (/(airplane|aircraft|jet|plane)/.test(name)) {
+  } else if (v2 ? /^(airplane|aircraft|jet|plane)$/.test(name) : /(airplane|aircraft|jet|plane)/.test(name)) {
     addCylinder(g, 0.18, 0.18, 2.5, mat(0xe4e9ef, 0.38, 0.35), [0, 0.75, 0], [0, 0, Math.PI / 2]);
     g.add(box(0.14, 0.08, 1.9, mat(0xb7c6d6, 0.4, 0.35), [0, 0.72, 0]));
     g.add(box(0.1, 0.06, 0.72, mat(0xb7c6d6), [-0.95, 0.83, 0]));
