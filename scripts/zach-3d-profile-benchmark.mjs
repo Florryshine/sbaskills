@@ -36,12 +36,12 @@ try{
  const project=path.join(WORK,'engine');
  await cp(ENGINE,project,{recursive:true});
  await symlink(KIT_MODULES,path.join(project,'node_modules'),process.platform==='win32'?'junction':'dir');
- await writeFile(path.join(project,'generated-plan.json'),JSON.stringify(plan));
  const results=[];
  for(const variant of ['v1-fast','v1-standard','v2-fast','v2-standard']){
   const v2=variant.startsWith('v2-');
   const profile=variant.endsWith('fast')?'fast':'standard';
   const plan=v2?productionPlan:legacyPlan;
+  await writeFile(path.join(project,'generated-plan.json'),JSON.stringify(plan));
   const out=path.join(ARTIFACTS,variant); await mkdir(out,{recursive:true});
   const env={...process.env,GL:process.env.GL||'swiftshader',ANIM_BROWSER:'bundled',ZACH_3D_ENGINE_V2:v2?'1':'0',ZACH_3D_FAST_RENDER:profile==='fast'?'1':'0',ZACH_3D_STANDARD_RENDER:profile==='standard'?'1':'0'};
   const stillDir=path.join(project,'benchmark-stills-'+variant);
