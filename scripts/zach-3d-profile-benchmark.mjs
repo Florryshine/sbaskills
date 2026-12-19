@@ -23,16 +23,28 @@ async function run(command,args,cwd,env=process.env){
 try{
  await mkdir(ARTIFACTS,{recursive:true});
  const raw=JSON.parse(await readFile(FIXTURE,'utf8'));
- const plan=validateZachScenePlan({...raw,resolution:'1080p',fps:30});
+ const legacyPlan=validateZachScenePlan({...raw,resolution:'1080p',fps:30});
+ const productionPlanInput=structuredClone(raw);
+ productionPlanInput.version=2; productionPlanInput.productionType='science-space';
+ productionPlanInput.resolution='1080p'; productionPlanInput.fps=30;
+ for(const asset of productionPlanInput.assets){
+  if(asset.type==='environment') asset.asset='space';
+  else if(asset.asset==='car-sedan') asset.asset='spaceship';
+  else if(asset.asset==='barbell') asset.asset='spear';
+ }
+ const productionPlan=validateZachScenePlan(productionPlanInput);
  const project=path.join(WORK,'engine');
  await cp(ENGINE,project,{recursive:true});
  await symlink(KIT_MODULES,path.join(project,'node_modules'),process.platform==='win32'?'junction':'dir');
  await writeFile(path.join(project,'generated-plan.json'),JSON.stringify(plan));
  const results=[];
- for(const profile of ['fast','standard']){
-  const out=path.join(ARTIFACTS,profile); await mkdir(out,{recursive:true});
-  const env={...process.env,GL:process.env.GL||'swiftshader',ANIM_BROWSER:'bundled',ZACH_3D_ENGINE_V2:'0',ZACH_3D_FAST_RENDER:profile==='fast'?'1':'0',ZACH_3D_STANDARD_RENDER:profile==='standard'?'1':'0'};
-  const stillDir=path.join(project,'benchmark-stills-'+profile);
+ for(const variant of ['v1-fast','v1-standard','v2-fast','v2-standard']){
+  const v2=variant.startsWith('v2-');
+  const profile=variant.endsWith('fast')?'fast':'standard';
+  const plan=v2?productionPlan:legacyPlan;
+  const out=path.join(ARTIFACTS,variant); await mkdir(out,{recursive:true});
+  const env={...process.env,GL:process.env.GL||'swiftshader',ANIM_BROWSER:'bundled',ZACH_3D_ENGINE_V2:v2?'1':'0',ZACH_3D_FAST_RENDER:profile==='fast'?'1':'0',ZACH_3D_STANDARD_RENDER:profile==='standard'?'1':'0'};
+  const stillDir=path.join(project,'benchmark-stills-'+variant);
   await run(process.execPath,['render.mjs','stills','1,3,5',stillDir],project,env);
   const start=Date.now();
   await run(process.execPath,['render.mjs','video',path.join(out,'six-second-benchmark.mp4'),'30'],project,env);
@@ -48,9 +60,9 @@ try{
    const source=path.join(stillDir,file), target=path.join(out,file);
    await cp(source,target); assert.ok((await stat(target)).size>1024);
   }
-  results.push({profile,resolution:'1080p',width:1080,height:1920,fps:30,durationSeconds:plan.durationSeconds,frames:frameCount,totalRenderMs:elapsedMs,msPerFrame:Number((elapsedMs/frameCount).toFixed(2)),stills});
+  results.push({variant,engine:v2?'v2':'v1',profile,resolution:'1080p',width:1080,height:1920,fps:30,durationSeconds:plan.durationSeconds,frames:frameCount,totalRenderMs:elapsedMs,msPerFrame:Number((elapsedMs/frameCount).toFixed(2)),stills});
   console.log('[zach-3d-profile] '+profile+' '+elapsedMs+'ms total '+(elapsedMs/frameCount).toFixed(2)+'ms/frame');
  }
- await writeFile(path.join(ARTIFACTS,'benchmark-results.json'),JSON.stringify({createdAt:new Date().toISOString(),engine:'legacy-v1-baseline',profiles:results},null,2));
- console.log('[zach-3d-profile] PASS: fast and standard 1080x1920 profiles rendered; stills and timing report saved.');
+ await writeFile(path.join(ARTIFACTS,'benchmark-results.json'),JSON.stringify({createdAt:new Date().toISOString(),engine:'v1-and-v2',profiles:results},null,2));
+ console.log('[zach-3d-profile] PASS: v1/v2 fast/standard 1080x1920 profiles rendered; stills and timing report saved.');
 }finally{await rm(WORK,{recursive:true,force:true});}
