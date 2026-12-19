@@ -130,3 +130,21 @@ test('validates per-character voice IDs and scene speaker references', () => {
   invalid.characters[0].voiceId = 'celebrity-voice-api';
   assert.throws(() => validateZachScenePlan(invalid), /voiceId/i);
 });
+
+test('v2 scene plan supports multiple character dialogue lines in one continuous scene',()=>{
+ const plan=validPlan();
+ plan.version=2; plan.productionType='story';
+ plan.scenes[0].narration='Are you okay? I am fine.';
+ plan.scenes[0].dialogue=[
+  {characterId:'alex',text:'Are you okay?',emotion:'curious'},
+  {characterId:'maya',text:'I am fine.',emotion:'calm'},
+ ];
+ plan.scenes[0].actions=[
+  {characterId:'alex',type:'talk',start:1,end:2},
+  {characterId:'maya',type:'talk',start:2,end:3},
+ ];
+ assert.equal(validateZachScenePlan(plan).scenes[0].dialogue.length,2);
+ const invalid=structuredClone(plan);
+ invalid.scenes[0].dialogue[1].characterId='ghost';
+ assert.throws(()=>validateZachScenePlan(invalid),/non-participating character/);
+});
