@@ -104,6 +104,12 @@ async function assertLease(job) {
 }
 
 async function processJob(job) {
+  const v2Requested = job.request?.productionMode === true;
+  const v2Enabled = v2Requested && process.env.ZACH_3D_ENGINE_V2 === '1';
+  process.env.ZACH_3D_ENGINE_V2 = v2Enabled ? '1' : '0';
+  const standard = v2Enabled && job.request?.renderProfile === 'standard';
+  process.env.ZACH_3D_STANDARD_RENDER = standard ? '1' : '0';
+  process.env.ZACH_3D_FAST_RENDER = standard ? '0' : configuredFastRender;
   let workDir = null;
   let lostLease = false;
   const heartbeat = setInterval(() => {
