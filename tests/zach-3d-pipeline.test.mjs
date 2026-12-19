@@ -84,3 +84,21 @@ test('unwraps a scenePlan wrapper returned by structured generation', () => {
   assert.equal(normalized.title, plan().title);
   assert.equal(normalized.scenes.length, 1);
 });
+
+test('repairs a v2 scene plan at most three times then safely falls back to v1',async()=>{
+ const calls=[];
+ const result=await generateZachPackage({
+  request:validateZachGenerationRequest({topic:'How the human body responds to extreme strength',durationSeconds:60,productionMode:true}),
+  generateStructured:async stage=>{
+   calls.push(stage);
+   if(stage==='script') return script();
+   if(stage==='scene-plan'||stage==='scene-plan-repair') return {...plan(),version:2,productionType:'abstract'};
+   if(stage==='scene-plan-v1-fallback') return plan();
+   throw new Error('Unexpected generation stage '+stage);
+  },
+ });
+ assert.deepEqual(calls,['script','scene-plan','scene-plan-repair','scene-plan-repair','scene-plan-v1-fallback']);
+ assert.equal(result.scenePlan.version,1);
+ assert.equal(result.request.productionMode,false);
+ assert.match(result.fallbackReason,/fell back/);
+});
