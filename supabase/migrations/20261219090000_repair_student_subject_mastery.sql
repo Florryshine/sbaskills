@@ -440,3 +440,7 @@ begin
   end if;
 end;
 $$;
+
+
+-- Make the new RPCs and table columns visible to PostgREST immediately.
+notify pgrst, 'reload schema';
