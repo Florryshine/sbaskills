@@ -71,6 +71,7 @@ function buildProp(key, recipe = null) {
   const g = group();
   if (recipe && (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1')) {
     const safeRecipe=validateZachPrimitiveRecipe(recipe);
+    g.userData.zachAsset={id:name,licence:safeRecipe.licence,source:safeRecipe.source};
     for (const part of safeRecipe.parts) {
       const material=mat(Number.isInteger(part.color) ? part.color : 0x8ca6bd,0.55,0.1);
       let mesh;
