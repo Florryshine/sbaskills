@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { classifyZachTopic, resolveZachV2Asset, resolveZachEnvironment, validateZachPrimitiveRecipe, ZACH_ASSET_REGISTRY } from '../lib/zach-3d/v2-foundations.mjs';
+import { validateZachScript } from '../lib/zach-3d/pipeline.mjs';
+import { VOICES } from '../lib/podcastTTS.js';
 
 test('classifies varied topics into all supported production types',()=>{
  const cases=[
@@ -54,4 +56,17 @@ test('browser-bundled registry stays byte-identical to the server validator regi
   readFile(new URL('../vendor/claude-animation-skills/skills/zach-d-films/engine/src/v2-foundations.mjs',import.meta.url),'utf8'),
  ]);
  assert.equal(browser,server);
+});
+
+test('v2 story writer enforces all five dramatic beats and dialogue voice diversity',()=>{
+ const script={title:'Dinner Surprise',hook:'A ring changes everything.',narration:'He hides the ring. She arrives. The truth comes out.',factualNotes:[],beats:[
+  {id:'b1',role:'want',narration:'He wants to propose.',visualIntent:'He opens a velvet ring box.'},
+  {id:'b2',role:'obstacle',narration:'He loses his nerve.',visualIntent:'He hides the box.'},
+  {id:'b3',role:'escalation',narration:'The evening grows tense.',visualIntent:'He grips his pocket.'},
+  {id:'b4',role:'reversal',narration:'The box is empty.',visualIntent:'She opens the box.'},
+  {id:'b5',role:'final-image',narration:'She returns the ring.',visualIntent:'She places the ring inside.'},
+ ]};
+ assert.doesNotThrow(()=>validateZachScript(script,60,150,'story'));
+ assert.throws(()=>validateZachScript({...script,beats:script.beats.slice(1)},60,150,'story'),/missing roles/);
+ assert.deepEqual(Object.keys(VOICES).sort(),['host_a','host_b','host_c','host_d','host_e','host_f']);
 });
