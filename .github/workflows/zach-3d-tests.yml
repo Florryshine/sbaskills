@@ -17,6 +17,7 @@ on:
       - 'tests/zach-3d-*.mjs'
       - 'tests/fixtures/zach-3d-generated-plan.json'
       - 'scripts/zach-3d-render-smoke.mjs'
+      - 'scripts/zach-3d-profile-benchmark.mjs'
       - 'package.json'
       - 'package-lock.json'
 
@@ -70,3 +71,13 @@ jobs:
         run: bash vendor/claude-animation-skills/kit/setup.sh
       - name: Render generated two-character scenes and verify MP4
         run: node scripts/zach-3d-render-smoke.mjs
+      - name: Benchmark fast and standard 1080p profiles and save stills
+        run: node scripts/zach-3d-profile-benchmark.mjs
+      - name: Upload render profiles, sample stills and ms-per-frame report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zach-3d-profile-benchmark
+          path: artifacts/zach-3d-profile-benchmark/
+          if-no-files-found: warn
+          retention-days: 14
