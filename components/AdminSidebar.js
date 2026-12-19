@@ -10,6 +10,7 @@ const sections = [
     label: 'PEOPLE',
     items: [
       { href: '/admin/students', label: 'Students' },
+      { href: '/admin/student-interventions', label: 'Student Follow-up Queue' },
       { href: '/admin/tutor-activity', label: 'Tutors / Teachers' },
       { href: '/admin/roles', label: 'Roles & Permissions' },
     ],
