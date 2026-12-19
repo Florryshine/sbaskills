@@ -125,7 +125,7 @@ async function processJob(job) {
     if (lostLease) throw new Error('Worker lease was lost.');
     let generated;
     if (job.approved_at && job.script && job.scene_plan) {
-      const script = validateZachScript(job.script, job.request.durationSeconds, job.request.speechRateWpm);
+      const script = validateZachScript(job.script, job.request.durationSeconds, job.request.speechRateWpm, job.request.productionMode ? job.request.productionType : null);
       const scenePlan = validateZachScenePlan(job.scene_plan);
       if (Boolean(job.request?.productionMode) !== (scenePlan.version === 2)) throw new Error('Approved scene-plan version does not match the requested Zach production mode.');
       const normalize = value => String(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -144,11 +144,18 @@ async function processJob(job) {
           await updateOwnedJob(job, stageData);
         },
       });
+      if (generated.request.productionMode !== job.request.productionMode) {
+        job.request = generated.request;
+        process.env.ZACH_3D_ENGINE_V2 = '0';
+        process.env.ZACH_3D_STANDARD_RENDER = '0';
+        process.env.ZACH_3D_FAST_RENDER = configuredFastRender;
+      }
       await updateOwnedJob(job, {
+        request: generated.request,
         script: generated.script, scene_plan: generated.scenePlan,
         total_scenes: generated.scenePlan.scenes.length,
         status: 'awaiting_review', stage: 'awaiting_review', progress: 20,
-        stage_message: 'Script and scene plan are ready. Review and approve before rendering.', error_message: null,
+        stage_message: generated.fallbackReason ? generated.fallbackReason + ' Review the v1 script and scene plan before rendering.' : 'Script and scene plan are ready. Review and approve before rendering.', error_message: null,
         claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null,
       });
       console.log('[zach-3d-worker] awaiting admin review ' + job.id);
