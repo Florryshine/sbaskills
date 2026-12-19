@@ -225,6 +225,7 @@ async function processJob(job) {
     let alignedPlan = alignZachPlanToAudio(generated.scenePlan, measuredAudioDuration, sceneAudioDurations);
     alignedPlan = validateZachScenePlan(alignedPlan);
     if (Boolean(job.request?.productionMode) !== (alignedPlan.version === 2)) throw new Error('Generated scene-plan version does not match the requested Zach production mode.');
+    if (job.request?.productionMode && alignedPlan.productionType !== job.request.productionType) throw new Error('Generated scene-plan productionType does not match the classified topic.');
     const seed = Number.parseInt(job.id.replace(/-/g, '').slice(0, 8), 16) >>> 0;
     const audioBed = buildZachAudioBed(alignedPlan, measuredAudioDuration, seed);
     const musicPath = path.join(workDir, 'music-bed.wav');
