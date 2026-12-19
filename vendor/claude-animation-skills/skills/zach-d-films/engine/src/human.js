@@ -72,7 +72,7 @@ function sph(r, mat, pos = [0, 0, 0], scl = [1, 1, 1], seg = 32) {
 function shadowAll(o) { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); }
 
 // ---------- head ----------
-function buildHead(M, { helmet = false, hood = false, hairStyle = 'short' } = {}) {
+function buildHead(M, { helmet = false, hood = false, hairStyle = 'short', faceShape = 'oval' } = {}) {
   const head = new THREE.Group();
   const jaw = new THREE.Group(); jaw.position.set(0, 0.06, 0.0); head.add(jaw);
   const parts = {};
@@ -92,8 +92,10 @@ function buildHead(M, { helmet = false, hood = false, hairStyle = 'short' } = {}
     shadowAll(head);
     return { head, jaw, setMouth() {}, setExpression() {} };
   }
-  const skull = sph(0.1, M.skin, [0, 0.095, 0], [0.88, 1.1, 1.0], 48); head.add(skull);
-  const cheeks = sph(0.08, M.skin, [0, 0.06, 0.022], [1.05, 0.85, 1.0], 40); head.add(cheeks);
+  const faceProfiles = { oval:[0.88,1.1,1.0], round:[1.08,1.02,1.04], angular:[0.92,1.05,0.92], broad:[1.15,1.0,1.05], long:[0.9,1.2,0.92] };
+  const faceScale = faceProfiles[faceShape] || faceProfiles.oval;
+  const skull = sph(0.1, M.skin, [0, 0.095, 0], faceScale, 48); head.add(skull);
+  const cheeks = sph(0.08, M.skin, [0, 0.06, 0.022], [faceScale[0]*1.19, faceScale[1]*0.77, faceScale[2]], 40); head.add(cheeks);
   const chin = sph(0.05, M.skin, [0, -0.04, 0.06], [1.0, 0.9, 0.85], 32); jaw.add(chin);
   const jawM = sph(0.07, M.skin, [0, -0.02, 0.02], [1.08, 0.75, 1.0], 32); jaw.add(jawM);
   // nose
@@ -256,7 +258,7 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   const neck = new THREE.Group(); neck.position.y = 0.36; chest.add(neck);
   const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.12, 24), knight ? M.steelDark : M.skin);
   neckM.position.y = 0.04; neck.add(neckM);
-  const H = buildHead(M, { helmet: knight, hood: outfit === 'archer', hairStyle: opts.hairStyle });
+  const H = buildHead(M, { helmet: knight, hood: outfit === 'archer', hairStyle: opts.hairStyle, faceShape: opts.faceShape });
   H.head.position.y = 0.085; neck.add(H.head);
   j.neck = neck; j.head = H.head;
 
