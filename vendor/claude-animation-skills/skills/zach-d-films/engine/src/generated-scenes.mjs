@@ -4,7 +4,7 @@ import { materials } from './materials.js';
 import { sparks, glowSprite, rippleOverlay } from './props.js';
 import { evaluateZachCharacterState } from './action-runtime.mjs';
 import { ikArm } from './anim.js';
-import { resolveZachV2Asset, resolveZachEnvironment, ZACH_LIGHTING_PRESETS } from './v2-foundations.mjs';
+import { resolveZachV2Asset, resolveZachEnvironment, ZACH_LIGHTING_PRESETS, validateZachPrimitiveRecipe } from './v2-foundations.mjs';
 
 const COLORS = {
   floor: 0x9ba9b8, wall: 0xd9e0e8, road: 0x303943, line: 0xf3d35c,
@@ -66,9 +66,24 @@ function resolveEnvironment(key) {
   return { requested, resolved: known.test(name) ? requested : 'outdoor', substituted: !known.test(name) };
 }
 
-function buildProp(key) {
+function buildProp(key, recipe = null) {
   const name = String(key || '').toLowerCase();
   const g = group();
+  if (recipe && (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1')) {
+    const safeRecipe=validateZachPrimitiveRecipe(recipe);
+    for (const part of safeRecipe.parts) {
+      const material=mat(Number.isInteger(part.color) ? part.color : 0x8ca6bd,0.55,0.1);
+      let mesh;
+      if(part.shape==='box') mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),material);
+      else if(part.shape==='cylinder') mesh=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,1,24),material);
+      else if(part.shape==='sphere') mesh=new THREE.Mesh(new THREE.SphereGeometry(0.5,24,16),material);
+      else if(part.shape==='curve') { const points=(part.points||[[0,0,0],[0,1,0],[1,1,0]]).map(point=>new THREE.Vector3(...point)); mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),32,0.025,8,false),material); }
+      else if(part.shape==='particles') { const points=part.points||[[0,0,0]]; const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(points.flat(),3)); mesh=new THREE.Points(geo,new THREE.PointsMaterial({color:0xb7d9ff,size:0.035})); }
+      else { const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=128; const ctx=canvas.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.font='bold 38px sans-serif'; ctx.fillText(String(part.text||'LABEL').slice(0,30),12,76); const texture=new THREE.CanvasTexture(canvas); mesh=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.38),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide})); }
+      mesh.position.set(...part.position); mesh.scale.set(...part.scale); mesh.castShadow=true; mesh.receiveShadow=true; g.add(mesh);
+    }
+    return g;
+  }
   const M = materials();
   const steel = M.steel, wood = M.wood, dark = mat(COLORS.rubber), glass = mat(COLORS.glass, 0.18, 0.1);
   if (/(car|sedan|vehicle)/.test(name)) {
@@ -308,7 +323,7 @@ export function buildGeneratedZachScenes(plan, width, height) {
     const propRoots = new Map();
     definition.props.forEach((id, index) => {
       const asset = assetsById.get(id);
-      const prop = buildProp(asset?.asset || id);
+      const prop = buildProp(asset?.asset || id, asset?.recipe || null);
       const pos = Array.isArray(asset?.position) ? asset.position : [(index - (definition.props.length - 1) / 2) * 1.8, 0, -0.7];
       prop.position.set(pos[0], pos[1], pos[2]);
       scene.add(prop);
