@@ -1,0 +1,19 @@
+{
+  "fixtureId": "spear-universe",
+  "title": "Throwing A Spear At The Edge Of The Universe",
+  "productionType": "science-space",
+  "inputMode": "topic",
+  "transcript": "Throw a spear at the edge of the universe. If it passes through, it did not hit a boundary; it moved into more space, so the universe is bigger. If it bounces off, something is on the other side, and something is not nothing. Either way the edge cannot be the end. But this assumes an edge exists; space itself could bend and warp around itself, so no matter how far you travel you may never find an end.",
+  "requiredAssets": [
+    "spear",
+    "planet-earth",
+    "spaceship",
+    "black-hole",
+    "galaxy"
+  ],
+  "requiredEnvironments": [
+    "space",
+    "cosmos",
+    "nebula"
+  ]
+}
