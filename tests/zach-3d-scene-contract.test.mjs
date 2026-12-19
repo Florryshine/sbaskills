@@ -151,3 +151,12 @@ test('v2 scene plan supports multiple character dialogue lines in one continuous
  invalid.scenes[0].dialogue[1].characterId='ghost';
  assert.throws(()=>validateZachScenePlan(invalid),/non-participating character/);
 });
+
+test('v1 plans reject v2-only cast features to preserve legacy contract',()=>{
+ const dress=validPlan(); dress.characters[0].appearance.outfit='dress';
+ assert.throws(()=>validateZachScenePlan(dress),/unsupported outfit preset for scene-plan v1/);
+ const face=validPlan(); face.characters[0].appearance.faceShape='round';
+ assert.throws(()=>validateZachScenePlan(face),/unsupported faceShape for scene-plan v1/);
+ const voice=validPlan(); voice.characters[0].voiceId='host_f';
+ assert.throws(()=>validateZachScenePlan(voice),/voiceId is unsupported for scene-plan v1/);
+});
