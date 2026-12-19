@@ -29,6 +29,7 @@ const pollMs = Math.max(3000, Number(process.env.ZACH_3D_POLL_MS || 12000));
 const heartbeatMs = Math.max(10000, Number(process.env.ZACH_3D_HEARTBEAT_MS || 30000));
 const renderTimeoutMs = Math.max(60000, Number(process.env.ZACH_3D_RENDER_TIMEOUT_MS || 900000));
 const runOnce = process.env.ZACH_3D_RUN_ONCE === '1';
+const configuredFastRender = process.env.ZACH_3D_FAST_RENDER || '1';
 let stopping = false;
 
 function run(command, args, cwd, timeoutMs = renderTimeoutMs) {
