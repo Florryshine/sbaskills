@@ -1,0 +1,20 @@
+{
+  "fixtureId": "dinner-surprise",
+  "title": "The Dinner Surprise",
+  "productionType": "story",
+  "inputMode": "story",
+  "transcript": "A man opens a velvet ring box in a restaurant, heart pounding; a waiter asks if he is okay; she arrives in a blue dress; he shoves the box into his pocket; she talks about her day while his hand stays on the box; by dessert he is sweating; he sets the box between them; her smile fades, her eyes well with tears; he opens it: it is empty. He says \"This isn't working. I need it back.\" She stares, hands shaking, slips off the ring and places it in the box.",
+  "requiredAssets": [
+    "ring-box",
+    "ring",
+    "restaurant-table",
+    "dining-chair",
+    "wine-glass",
+    "dinner-plate",
+    "candle",
+    "serving-tray"
+  ],
+  "requiredEnvironments": [
+    "restaurant"
+  ]
+}

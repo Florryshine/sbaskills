@@ -76,6 +76,8 @@ jobs:
       ZACH_3D_RUN_ONCE: '1'
       ZACH_3D_RENDER_TIMEOUT_MS: '2400000'
       ZACH_3D_FAST_RENDER: '1'
+      ZACH_3D_ENGINE_V2: ${{ vars.ZACH_3D_ENGINE_V2 || '0' }}
+      ZACH_3D_STANDARD_RENDER: '0'
       GL: swiftshader
       ANIM_BROWSER: bundled
     steps:

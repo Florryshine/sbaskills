@@ -43,6 +43,8 @@ export async function POST(request) {
       voiceId: body.voiceId,
       visualStyle: body.visualStyle,
       inputMode: body.inputMode,
+      productionMode: body.productionMode,
+      renderProfile: body.renderProfile,
     });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });

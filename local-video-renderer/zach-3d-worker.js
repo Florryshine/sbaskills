@@ -11,9 +11,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { generateZachPackage, validateZachScript } from '../lib/zach-3d/pipeline.mjs';
 import { alignZachPlanToAudio } from '../lib/zach-3d/audio-sync.mjs';
+import { getZachSceneAudioFilenames } from '../lib/zach-3d/audio-paths.mjs';
 import { validateZachScenePlan } from '../lib/zach-3d/scene-contract.mjs';
 import { buildZachAudioBed } from '../lib/zach-3d/audio-mix.mjs';
-import { getZachSceneAudioFilenames } from '../lib/zach-3d/audio-paths.mjs';
 import { synthesizeLine, getAudioExtension } from '../lib/podcastTTS.js';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
@@ -29,6 +29,8 @@ const pollMs = Math.max(3000, Number(process.env.ZACH_3D_POLL_MS || 12000));
 const heartbeatMs = Math.max(10000, Number(process.env.ZACH_3D_HEARTBEAT_MS || 30000));
 const renderTimeoutMs = Math.max(60000, Number(process.env.ZACH_3D_RENDER_TIMEOUT_MS || 900000));
 const runOnce = process.env.ZACH_3D_RUN_ONCE === '1';
+const configuredFastRender = process.env.ZACH_3D_FAST_RENDER || '1';
+const configuredV2Engine = process.env.ZACH_3D_ENGINE_V2 === '1';
 let stopping = false;
 
 function run(command, args, cwd, timeoutMs = renderTimeoutMs) {
@@ -103,6 +105,12 @@ async function assertLease(job) {
 }
 
 async function processJob(job) {
+  const v2Requested = job.request?.productionMode === true;
+  const v2Enabled = v2Requested && configuredV2Engine;
+  process.env.ZACH_3D_ENGINE_V2 = v2Enabled ? '1' : '0';
+  const standard = v2Enabled && job.request?.renderProfile === 'standard';
+  process.env.ZACH_3D_STANDARD_RENDER = standard ? '1' : '0';
+  process.env.ZACH_3D_FAST_RENDER = standard ? '0' : configuredFastRender;
   let workDir = null;
   let lostLease = false;
   const heartbeat = setInterval(() => {
@@ -114,11 +122,14 @@ async function processJob(job) {
   heartbeat.unref?.();
 
   try {
+    if (v2Requested && !v2Enabled) throw new Error('Zach 3D v2 was requested but ZACH_3D_ENGINE_V2 is disabled on this worker. Enable the repository Actions variable before retrying.');
     if (lostLease) throw new Error('Worker lease was lost.');
     let generated;
     if (job.approved_at && job.script && job.scene_plan) {
-      const script = validateZachScript(job.script, job.request.durationSeconds, job.request.speechRateWpm);
+      const script = validateZachScript(job.script, job.request.durationSeconds, job.request.speechRateWpm, job.request.productionMode ? job.request.productionType : null);
       const scenePlan = validateZachScenePlan(job.scene_plan);
+      if (Boolean(job.request?.productionMode) !== (scenePlan.version === 2)) throw new Error('Approved scene-plan version does not match the requested Zach production mode.');
+      if (job.request?.productionMode && scenePlan.productionType !== job.request.productionType) throw new Error('Approved scene-plan productionType does not match the classified topic.');
       const normalize = value => String(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
       if (script.title !== scenePlan.title || normalize(scenePlan.scenes.map(scene => scene.narration).join(' ')) !== normalize(script.narration)) throw new Error('Approved scene narration no longer matches the approved script.');
       if (scenePlan.aspectRatio !== job.request.aspectRatio || scenePlan.resolution !== job.request.resolution || scenePlan.fps !== job.request.fps || scenePlan.visualStyle !== job.request.visualStyle) throw new Error('Approved scene output settings do not match the generation request.');
@@ -135,11 +146,18 @@ async function processJob(job) {
           await updateOwnedJob(job, stageData);
         },
       });
+      if (generated.request.productionMode !== job.request.productionMode) {
+        job.request = generated.request;
+        process.env.ZACH_3D_ENGINE_V2 = '0';
+        process.env.ZACH_3D_STANDARD_RENDER = '0';
+        process.env.ZACH_3D_FAST_RENDER = configuredFastRender;
+      }
       await updateOwnedJob(job, {
+        request: generated.request,
         script: generated.script, scene_plan: generated.scenePlan,
         total_scenes: generated.scenePlan.scenes.length,
         status: 'awaiting_review', stage: 'awaiting_review', progress: 20,
-        stage_message: 'Script and scene plan are ready. Review and approve before rendering.', error_message: null,
+        stage_message: generated.fallbackReason ? generated.fallbackReason + ' Review the v1 script and scene plan before rendering.' : 'Script and scene plan are ready. Review and approve before rendering.', error_message: null,
         claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null,
       });
       console.log('[zach-3d-worker] awaiting admin review ' + job.id);
@@ -155,20 +173,46 @@ async function processJob(job) {
     for (let index = 0; index < generated.scenePlan.scenes.length; index++) {
       const scene = generated.scenePlan.scenes[index];
       const speakerId = scene.speakerId || scene.actions.find(action => action.type === 'talk')?.characterId || scene.characters[0];
-      const character = generated.scenePlan.characters.find(item => item.id === speakerId);
-      const voiceId = character?.voiceId || job.request.voiceId || 'host_b';
-      const speaker = voiceId === 'host_a' ? 'host_a' : 'host_b';
-      const audioBuffer = await synthesizeLine(scene.narration, speaker, 'dramatic', speechSpeed);
-      const { sourceFileName, wavFileName } = getZachSceneAudioFilenames(index, getAudioExtension(audioBuffer));
-      const sourcePath = path.join(workDir, sourceFileName);
-      const wavPath = path.join(workDir, wavFileName);
-      await writeFile(sourcePath, audioBuffer);
-      await run('ffmpeg', ['-y', '-v', 'error', '-i', sourcePath, '-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le', wavPath], workDir, 60000);
-      const sceneProbe = probe(wavPath);
-      const sceneDuration = Number(sceneProbe.format?.duration || sceneProbe.streams?.[0]?.duration || 0);
-      if (!sceneDuration || sceneDuration > 480) throw new Error('TTS returned an invalid duration for scene ' + scene.id + '.');
-      sceneAudioPaths.push(wavPath);
-      sceneAudioDurations.push(sceneDuration);
+      if (!Array.isArray(scene.dialogue) || scene.dialogue.length === 0) {
+        // Preserve the original v1 single-speaker audio path byte-for-byte.
+        const character = generated.scenePlan.characters.find(item => item.id === speakerId);
+        const voiceId = character?.voiceId || job.request.voiceId || 'host_b';
+        const speaker = /^host_[a-f]$/.test(voiceId) ? voiceId : 'host_b';
+        const audioBuffer = await synthesizeLine(scene.narration, speaker, 'dramatic', speechSpeed);
+        const { sourceFileName, wavFileName } = getZachSceneAudioFilenames(index, getAudioExtension(audioBuffer));
+        const sourcePath = path.join(workDir, sourceFileName);
+        const wavPath = path.join(workDir, wavFileName);
+        await writeFile(sourcePath, audioBuffer);
+        await run('ffmpeg', ['-y', '-v', 'error', '-i', sourcePath, '-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le', wavPath], workDir, 60000);
+        const sceneProbe = probe(wavPath);
+        const sceneDuration = Number(sceneProbe.format?.duration || sceneProbe.streams?.[0]?.duration || 0);
+        if (!sceneDuration || sceneDuration > 480) throw new Error('TTS returned an invalid duration for scene ' + scene.id + '.');
+        sceneAudioPaths.push(wavPath);
+        sceneAudioDurations.push(sceneDuration);
+      } else {
+        const lineWavs = [];
+        for (let lineIndex = 0; lineIndex < scene.dialogue.length; lineIndex++) {
+          const line = scene.dialogue[lineIndex];
+          const character = generated.scenePlan.characters.find(item => item.id === line.characterId);
+          const voiceId = character?.voiceId || job.request.voiceId || 'host_b';
+          const speaker = /^host_[a-f]$/.test(voiceId) ? voiceId : 'host_b';
+          const audioBuffer = await synthesizeLine(line.text, speaker, line.emotion || 'dramatic', speechSpeed);
+          const sourcePath = path.join(workDir, 'scene-' + index + '-line-' + lineIndex + '.' + getAudioExtension(audioBuffer));
+          const wavPath = path.join(workDir, 'scene-' + index + '-line-' + lineIndex + '.wav');
+          await writeFile(sourcePath, audioBuffer);
+          await run('ffmpeg', ['-y', '-v', 'error', '-i', sourcePath, '-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le', wavPath], workDir, 60000);
+          lineWavs.push(wavPath);
+        }
+        const sceneWav = path.join(workDir, 'scene-' + index + '.wav');
+        const dialogueList = path.join(workDir, 'scene-' + index + '-dialogue.txt');
+        await writeFile(dialogueList, lineWavs.map(file => "file '" + file + "'").join('\n') + '\n');
+        await run('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', dialogueList, '-c:a', 'pcm_s16le', sceneWav], workDir, 90000);
+        const sceneProbe = probe(sceneWav);
+        const sceneDuration = Number(sceneProbe.format?.duration || sceneProbe.streams?.[0]?.duration || 0);
+        if (!sceneDuration || sceneDuration > 480) throw new Error('TTS returned an invalid duration for scene ' + scene.id + '.');
+        sceneAudioPaths.push(sceneWav);
+        sceneAudioDurations.push(sceneDuration);
+      }
     }
     const concatList = path.join(workDir, 'narration-files.txt');
     await writeFile(concatList, sceneAudioPaths.map(file => "file '" + file + "'").join('\n') + '\n');
@@ -180,6 +224,8 @@ async function processJob(job) {
 
     let alignedPlan = alignZachPlanToAudio(generated.scenePlan, measuredAudioDuration, sceneAudioDurations);
     alignedPlan = validateZachScenePlan(alignedPlan);
+    if (Boolean(job.request?.productionMode) !== (alignedPlan.version === 2)) throw new Error('Generated scene-plan version does not match the requested Zach production mode.');
+    if (job.request?.productionMode && alignedPlan.productionType !== job.request.productionType) throw new Error('Generated scene-plan productionType does not match the classified topic.');
     const seed = Number.parseInt(job.id.replace(/-/g, '').slice(0, 8), 16) >>> 0;
     const audioBed = buildZachAudioBed(alignedPlan, measuredAudioDuration, seed);
     const musicPath = path.join(workDir, 'music-bed.wav');
@@ -195,6 +241,7 @@ async function processJob(job) {
 
     const projectDir = path.join(workDir, 'engine');
     await cp(ENGINE, projectDir, { recursive: true });
+    await writeFile(path.join(projectDir, 'src/v2-foundations.mjs'), await readFile(path.join(ROOT, 'lib/zach-3d/v2-foundations.mjs')));
     await symlink(KIT_MODULES, path.join(projectDir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     await writeFile(path.join(projectDir, 'generated-plan.json'), JSON.stringify(alignedPlan));
     await updateOwnedJob(job, { stage: 'rendering_scenes', progress: 40, current_scene: 0, stage_message: 'Rendering the generated scenes in the original Three.js engine.' });

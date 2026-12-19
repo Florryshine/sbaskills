@@ -72,7 +72,7 @@ function sph(r, mat, pos = [0, 0, 0], scl = [1, 1, 1], seg = 32) {
 function shadowAll(o) { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); }
 
 // ---------- head ----------
-function buildHead(M, { helmet = false, hood = false, hairStyle = 'short' } = {}) {
+function buildHead(M, { helmet = false, hood = false, hairStyle = 'short', faceShape = 'oval' } = {}) {
   const head = new THREE.Group();
   const jaw = new THREE.Group(); jaw.position.set(0, 0.06, 0.0); head.add(jaw);
   const parts = {};
@@ -92,8 +92,11 @@ function buildHead(M, { helmet = false, hood = false, hairStyle = 'short' } = {}
     shadowAll(head);
     return { head, jaw, setMouth() {}, setExpression() {} };
   }
-  const skull = sph(0.1, M.skin, [0, 0.095, 0], [0.88, 1.1, 1.0], 48); head.add(skull);
-  const cheeks = sph(0.08, M.skin, [0, 0.06, 0.022], [1.05, 0.85, 1.0], 40); head.add(cheeks);
+  const faceProfiles = { oval:[0.88,1.1,1.0], round:[1.08,1.02,1.04], angular:[0.92,1.05,0.92], broad:[1.15,1.0,1.05], long:[0.9,1.2,0.92] };
+  const faceScale = faceProfiles[faceShape] || faceProfiles.oval;
+  const skull = sph(0.1, M.skin, [0, 0.095, 0], faceScale, 48); head.add(skull);
+  const cheekScale = faceShape === 'oval' || !faceShape ? [1.05,0.85,1.0] : [faceScale[0]*1.19, faceScale[1]*0.77, faceScale[2]];
+  const cheeks = sph(0.08, M.skin, [0, 0.06, 0.022], cheekScale, 40); head.add(cheeks);
   const chin = sph(0.05, M.skin, [0, -0.04, 0.06], [1.0, 0.9, 0.85], 32); jaw.add(chin);
   const jawM = sph(0.07, M.skin, [0, -0.02, 0.02], [1.08, 0.75, 1.0], 32); jaw.add(jawM);
   // nose
@@ -218,7 +221,7 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   if (skinTones[opts.skinTone]) M.skin.color.setHex(skinTones[opts.skinTone]);
   if (typeof opts.skinColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.skinColor)) M.skin.color.set(opts.skinColor);
   if (typeof opts.hairColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.hairColor)) { M.hair.color.set(opts.hairColor); M.beard.color.set(opts.hairColor); }
-  const outfitColors = { 'lab-coat': '#edf2f7', scrubs: '#268a9a', suit: '#26364a', uniform: '#526579', shirt: '#2873a6', jacket: '#34516a' };
+  const outfitColors = { 'lab-coat': '#edf2f7', scrubs: '#268a9a', suit: '#26364a', uniform: '#526579', shirt: '#2873a6', jacket: '#34516a', dress: '#b23d68', apron: '#e9e1d2', 'chef-uniform': '#f2f2ee' };
   if (typeof opts.outfitColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.outfitColor)) M.cloth.color.set(opts.outfitColor);
   else if (outfitColors[outfit]) M.cloth.color.set(outfitColors[outfit]);
   const knight = outfit === 'knight';
@@ -238,12 +241,25 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   const lower = new THREE.Mesh(torsoShell(-0.18, 0.2, 0), bodyMat); spine.add(lower);
   const upperG = torsoShell(0.18, 0.58, 0); upperG.translate(0, -0.2, 0);
   const upper = new THREE.Mesh(upperG, bodyMat); chest.add(upper);
+  if (outfit === 'dress') {
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 0.48, 40, 1, false), M.cloth);
+    skirt.position.set(0, -0.27, 0); pelvis.add(skirt);
+  }
+  if (outfit === 'apron' || outfit === 'chef-uniform') {
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.43, 0.035), M.cloth);
+    apron.position.set(0, -0.12, 0.135); chest.add(apron);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.18, 0.035), M.cloth);
+    for (const side of [-1, 1]) { const shoulderStrap=strap.clone(); shoulderStrap.position.set(side*0.09,0.16,0.12); chest.add(shoulderStrap); }
+    if (outfit === 'chef-uniform') {
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.07,0.07), M.cloth); collar.position.set(0,0.22,0.12); chest.add(collar);
+    }
+  }
 
   // neck + head
   const neck = new THREE.Group(); neck.position.y = 0.36; chest.add(neck);
   const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.12, 24), knight ? M.steelDark : M.skin);
   neckM.position.y = 0.04; neck.add(neckM);
-  const H = buildHead(M, { helmet: knight, hood: outfit === 'archer', hairStyle: opts.hairStyle });
+  const H = buildHead(M, { helmet: knight, hood: outfit === 'archer', hairStyle: opts.hairStyle, faceShape: opts.faceShape });
   H.head.position.y = 0.085; neck.add(H.head);
   j.neck = neck; j.head = H.head;
 
