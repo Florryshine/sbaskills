@@ -11,6 +11,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { generateZachPackage, validateZachScript } from '../lib/zach-3d/pipeline.mjs';
 import { alignZachPlanToAudio } from '../lib/zach-3d/audio-sync.mjs';
+import { getZachSceneAudioFilenames } from '../lib/zach-3d/audio-paths.mjs';
 import { validateZachScenePlan } from '../lib/zach-3d/scene-contract.mjs';
 import { buildZachAudioBed } from '../lib/zach-3d/audio-mix.mjs';
 import { synthesizeLine, getAudioExtension } from '../lib/podcastTTS.js';
@@ -171,31 +172,46 @@ async function processJob(job) {
     for (let index = 0; index < generated.scenePlan.scenes.length; index++) {
       const scene = generated.scenePlan.scenes[index];
       const speakerId = scene.speakerId || scene.actions.find(action => action.type === 'talk')?.characterId || scene.characters[0];
-      const dialogue = Array.isArray(scene.dialogue) && scene.dialogue.length
-        ? scene.dialogue
-        : [{ characterId: speakerId, text: scene.narration, emotion: 'dramatic' }];
-      const lineWavs = [];
-      for (let lineIndex = 0; lineIndex < dialogue.length; lineIndex++) {
-        const line = dialogue[lineIndex];
-        const character = generated.scenePlan.characters.find(item => item.id === line.characterId);
+      if (!Array.isArray(scene.dialogue) || scene.dialogue.length === 0) {
+        // Preserve the original v1 single-speaker audio path byte-for-byte.
+        const character = generated.scenePlan.characters.find(item => item.id === speakerId);
         const voiceId = character?.voiceId || job.request.voiceId || 'host_b';
         const speaker = /^host_[a-f]$/.test(voiceId) ? voiceId : 'host_b';
-        const audioBuffer = await synthesizeLine(line.text, speaker, line.emotion || 'dramatic', speechSpeed);
-        const sourcePath = path.join(workDir, 'scene-' + index + '-line-' + lineIndex + '.' + getAudioExtension(audioBuffer));
-        const wavPath = path.join(workDir, 'scene-' + index + '-line-' + lineIndex + '.wav');
+        const audioBuffer = await synthesizeLine(scene.narration, speaker, 'dramatic', speechSpeed);
+        const { sourceFileName, wavFileName } = getZachSceneAudioFilenames(index, getAudioExtension(audioBuffer));
+        const sourcePath = path.join(workDir, sourceFileName);
+        const wavPath = path.join(workDir, wavFileName);
         await writeFile(sourcePath, audioBuffer);
         await run('ffmpeg', ['-y', '-v', 'error', '-i', sourcePath, '-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le', wavPath], workDir, 60000);
-        lineWavs.push(wavPath);
+        const sceneProbe = probe(wavPath);
+        const sceneDuration = Number(sceneProbe.format?.duration || sceneProbe.streams?.[0]?.duration || 0);
+        if (!sceneDuration || sceneDuration > 480) throw new Error('TTS returned an invalid duration for scene ' + scene.id + '.');
+        sceneAudioPaths.push(wavPath);
+        sceneAudioDurations.push(sceneDuration);
+      } else {
+        const lineWavs = [];
+        for (let lineIndex = 0; lineIndex < scene.dialogue.length; lineIndex++) {
+          const line = scene.dialogue[lineIndex];
+          const character = generated.scenePlan.characters.find(item => item.id === line.characterId);
+          const voiceId = character?.voiceId || job.request.voiceId || 'host_b';
+          const speaker = /^host_[a-f]$/.test(voiceId) ? voiceId : 'host_b';
+          const audioBuffer = await synthesizeLine(line.text, speaker, line.emotion || 'dramatic', speechSpeed);
+          const sourcePath = path.join(workDir, 'scene-' + index + '-line-' + lineIndex + '.' + getAudioExtension(audioBuffer));
+          const wavPath = path.join(workDir, 'scene-' + index + '-line-' + lineIndex + '.wav');
+          await writeFile(sourcePath, audioBuffer);
+          await run('ffmpeg', ['-y', '-v', 'error', '-i', sourcePath, '-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le', wavPath], workDir, 60000);
+          lineWavs.push(wavPath);
+        }
+        const sceneWav = path.join(workDir, 'scene-' + index + '.wav');
+        const dialogueList = path.join(workDir, 'scene-' + index + '-dialogue.txt');
+        await writeFile(dialogueList, lineWavs.map(file => "file '" + file + "'").join('\n') + '\n');
+        await run('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', dialogueList, '-c:a', 'pcm_s16le', sceneWav], workDir, 90000);
+        const sceneProbe = probe(sceneWav);
+        const sceneDuration = Number(sceneProbe.format?.duration || sceneProbe.streams?.[0]?.duration || 0);
+        if (!sceneDuration || sceneDuration > 480) throw new Error('TTS returned an invalid duration for scene ' + scene.id + '.');
+        sceneAudioPaths.push(sceneWav);
+        sceneAudioDurations.push(sceneDuration);
       }
-      const sceneWav = path.join(workDir, 'scene-' + index + '.wav');
-      const dialogueList = path.join(workDir, 'scene-' + index + '-dialogue.txt');
-      await writeFile(dialogueList, lineWavs.map(file => "file '" + file + "'").join('\n') + '\n');
-      await run('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', dialogueList, '-c:a', 'pcm_s16le', sceneWav], workDir, 90000);
-      const sceneProbe = probe(sceneWav);
-      const sceneDuration = Number(sceneProbe.format?.duration || sceneProbe.streams?.[0]?.duration || 0);
-      if (!sceneDuration || sceneDuration > 480) throw new Error('TTS returned an invalid duration for scene ' + scene.id + '.');
-      sceneAudioPaths.push(sceneWav);
-      sceneAudioDurations.push(sceneDuration);
     }
     const concatList = path.join(workDir, 'narration-files.txt');
     await writeFile(concatList, sceneAudioPaths.map(file => "file '" + file + "'").join('\n') + '\n');
