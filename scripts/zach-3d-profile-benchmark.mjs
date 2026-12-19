@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile, readdir, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { validateZachScenePlan } from '../lib/zach-3d/scene-contract.mjs';
+
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const ENGINE=path.join(ROOT,'vendor/claude-animation-skills/skills/zach-d-films/engine');
+const KIT_MODULES=path.join(ROOT,'vendor/claude-animation-skills/kit/node_modules');
+const FIXTURE=path.join(ROOT,'tests/fixtures/zach-3d-generated-plan.json');
+const ARTIFACTS=path.join(ROOT,'artifacts/zach-3d-profile-benchmark');
+const WORK=await mkdtemp(path.join(tmpdir(),'zach-3d-profile-'));
+async function run(command,args,cwd,env=process.env){
+ return new Promise((resolve,reject)=>{
+  const child=spawn(command,args,{cwd,env,stdio:'inherit',shell:false});
+  child.once('error',reject); child.once('close',code=>code===0?resolve():reject(new Error(command+' exited with code '+code)));
+ });
+}
+try{
+ await mkdir(ARTIFACTS,{recursive:true});
+ const raw=JSON.parse(await readFile(FIXTURE,'utf8'));
+ const plan=validateZachScenePlan({...raw,resolution:'1080p',fps:30});
+ const project=path.join(WORK,'engine');
+ await cp(ENGINE,project,{recursive:true});
+ await symlink(KIT_MODULES,path.join(project,'node_modules'),process.platform==='win32'?'junction':'dir');
+ await writeFile(path.join(project,'generated-plan.json'),JSON.stringify(plan));
+ const results=[];
+ for(const profile of ['fast','standard']){
+  const out=path.join(ARTIFACTS,profile); await mkdir(out,{recursive:true});
+  const env={...process.env,GL:process.env.GL||'swiftshader',ANIM_BROWSER:'bundled',ZACH_3D_ENGINE_V2:'0',ZACH_3D_FAST_RENDER:profile==='fast'?'1':'0',ZACH_3D_STANDARD_RENDER:profile==='standard'?'1':'0'};
+  const stillDir=path.join(project,'benchmark-stills-'+profile);
+  await run(process.execPath,['render.mjs','stills','1,3,5',stillDir],project,env);
+  const start=Date.now();
+  await run(process.execPath,['render.mjs','video',path.join(out,'six-second-benchmark.mp4'),'30'],project,env);
+  const elapsedMs=Date.now()-start, frameCount=plan.durationSeconds*plan.fps;
+  const stills=await readdir(stillDir);
+  assert.equal(stills.length,3,'three sample stills must be saved for '+profile);
+  for(const file of stills){
+   const source=path.join(stillDir,file), target=path.join(out,file);
+   await cp(source,target); assert.ok((await stat(target)).size>1024);
+  }
+  results.push({profile,resolution:'1080p',width:1080,height:1920,fps:30,durationSeconds:plan.durationSeconds,frames:frameCount,totalRenderMs:elapsedMs,msPerFrame:Number((elapsedMs/frameCount).toFixed(2)),stills});
+  console.log('[zach-3d-profile] '+profile+' '+elapsedMs+'ms total '+(elapsedMs/frameCount).toFixed(2)+'ms/frame');
+ }
+ await writeFile(path.join(ARTIFACTS,'benchmark-results.json'),JSON.stringify({createdAt:new Date().toISOString(),engine:'legacy-v1-baseline',profiles:results},null,2));
+ console.log('[zach-3d-profile] PASS: fast and standard 1080x1920 profiles rendered; stills and timing report saved.');
+}finally{await rm(WORK,{recursive:true,force:true});}
