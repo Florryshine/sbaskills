@@ -195,6 +195,7 @@ async function processJob(job) {
 
     const projectDir = path.join(workDir, 'engine');
     await cp(ENGINE, projectDir, { recursive: true });
+    if (v2Enabled) await writeFile(path.join(projectDir, 'src/v2-foundations.mjs'), await readFile(path.join(ROOT, 'lib/zach-3d/v2-foundations.mjs')));
     await symlink(KIT_MODULES, path.join(projectDir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     await writeFile(path.join(projectDir, 'generated-plan.json'), JSON.stringify(alignedPlan));
     await updateOwnedJob(job, { stage: 'rendering_scenes', progress: 40, current_scene: 0, stage_message: 'Rendering the generated scenes in the original Three.js engine.' });
