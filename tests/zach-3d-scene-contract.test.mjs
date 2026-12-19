@@ -163,5 +163,5 @@ test('v1 plans reject v2-only cast features to preserve legacy contract',()=>{
 
 test('v1 plans reject v2-only lighting presets',()=>{
  const plan=validPlan(); plan.scenes[0].lighting='space';
- assert.throws(()=>validateZachScenePlan(plan),/Lighting is unsupported/);
+ assert.throws(()=>validateZachScenePlan(plan),/unsupported lighting for scene-plan v1/);
 });
