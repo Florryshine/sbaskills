@@ -44,3 +44,10 @@ test('respects a separate study recommendation opt-out', () => {
     notification_preferences: {},
   }, 'study_recommendations'), true);
 });
+
+test('weekly bucket follows the Nigeria calendar across UTC midnight', () => {
+  // Sunday 23:30 UTC is Monday 00:30 in Lagos.
+  assert.equal(getWeeklyBucket(new Date('2026-12-13T23:30:00Z')), '2026-12-14');
+  // Sunday evening in Lagos still belongs to the week that began Monday.
+  assert.equal(getWeeklyBucket(new Date('2026-12-13T20:00:00Z')), '2026-12-07');
+});
