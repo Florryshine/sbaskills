@@ -129,6 +129,7 @@ async function processJob(job) {
       const script = validateZachScript(job.script, job.request.durationSeconds, job.request.speechRateWpm, job.request.productionMode ? job.request.productionType : null);
       const scenePlan = validateZachScenePlan(job.scene_plan);
       if (Boolean(job.request?.productionMode) !== (scenePlan.version === 2)) throw new Error('Approved scene-plan version does not match the requested Zach production mode.');
+      if (job.request?.productionMode && scenePlan.productionType !== job.request.productionType) throw new Error('Approved scene-plan productionType does not match the classified topic.');
       const normalize = value => String(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
       if (script.title !== scenePlan.title || normalize(scenePlan.scenes.map(scene => scene.narration).join(' ')) !== normalize(script.narration)) throw new Error('Approved scene narration no longer matches the approved script.');
       if (scenePlan.aspectRatio !== job.request.aspectRatio || scenePlan.resolution !== job.request.resolution || scenePlan.fps !== job.request.fps || scenePlan.visualStyle !== job.request.visualStyle) throw new Error('Approved scene output settings do not match the generation request.');
