@@ -71,15 +71,15 @@ export function validateZachPrimitiveRecipe(recipe) {
 }
 const ENV_PROVENANCE = {licence:'SBA-original-procedural',source:'Shiney Brain Academy procedural environment kit'};
 export const ZACH_ENVIRONMENT_KITS = Object.freeze({
-  restaurant:{kind:'interior',walls:true,floor:'wood',lighting:'warm-interior',reflection:'studio-soft'},
-  kitchen:{kind:'interior',walls:true,floor:'tile',lighting:'daylight',reflection:'studio-soft'},
-  bedroom:{kind:'interior',walls:true,floor:'wood',lighting:'warm-interior',reflection:'studio-soft'},
-  office:{kind:'interior',walls:true,floor:'carpet',lighting:'studio',reflection:'studio-soft'},
-  street:{kind:'exterior',walls:false,floor:'asphalt',lighting:'daylight',reflection:'outdoor'},
-  space:{kind:'cosmic',walls:false,floor:null,lighting:'space',reflection:'space-dark'},
-  cosmos:{kind:'cosmic',walls:false,floor:null,lighting:'space',reflection:'space-dark'},
-  nebula:{kind:'cosmic',walls:false,floor:null,lighting:'space',reflection:'space-dark'},
-  galaxy:{kind:'cosmic',walls:false,floor:null,lighting:'space',reflection:'space-dark'},
+  restaurant:{kind:'interior',walls:true,floor:'wood',lighting:'warm-interior',reflection:'studio-soft',licence:ENV_PROVENANCE.licence,source:ENV_PROVENANCE.source},
+  kitchen:{kind:'interior',walls:true,floor:'tile',lighting:'daylight',reflection:'studio-soft',licence:ENV_PROVENANCE.licence,source:ENV_PROVENANCE.source},
+  bedroom:{kind:'interior',walls:true,floor:'wood',lighting:'warm-interior',reflection:'studio-soft',licence:ENV_PROVENANCE.licence,source:ENV_PROVENANCE.source},
+  office:{kind:'interior',walls:true,floor:'carpet',lighting:'studio',reflection:'studio-soft',licence:ENV_PROVENANCE.licence,source:ENV_PROVENANCE.source},
+  street:{kind:'exterior',walls:false,floor:'asphalt',lighting:'daylight',reflection:'outdoor',licence:ENV_PROVENANCE.licence,source:ENV_PROVENANCE.source},
+  space:{kind:'cosmic',walls:false,floor:null,lighting:'space',reflection:'space-dark',licence:ENV_PROVENANCE.licence,source:ENV_PROVENANCE.source},
+  cosmos:{kind:'cosmic',walls:false,floor:null,lighting:'space',reflection:'space-dark',licence:ENV_PROVENANCE.licence,source:ENV_PROVENANCE.source},
+  nebula:{kind:'cosmic',walls:false,floor:null,lighting:'space',reflection:'space-dark',licence:ENV_PROVENANCE.licence,source:ENV_PROVENANCE.source},
+  galaxy:{kind:'cosmic',walls:false,floor:null,lighting:'space',reflection:'space-dark',licence:ENV_PROVENANCE.licence,source:ENV_PROVENANCE.source},
 });
 export function resolveZachEnvironment(name) {
   const key=NORMALIZE(name);
@@ -96,5 +96,5 @@ export const ZACH_LIGHTING_PRESETS = Object.freeze({
   interior:{key:0xffd29b,fill:0xb9cde0,intensity:1.8,ambient:1.35},
   dramatic:{key:0xd7e5ff,fill:0x49525d,intensity:2.7,ambient:1.25},
   'warm-interior':{key:0xffc47d,fill:0xe8b98a,intensity:2.1,ambient:1.4},
-  space:{key:0x9dbbff,fill:0x25365e,intensity:1.0,ambient:0.5},
+  space:{key:0x9dbbff,fill:0x25365e,intensity:1.0,ambient:0.5,licence:ENV_PROVENANCE.licence,source:ENV_PROVENANCE.source},
 });
