@@ -10,15 +10,22 @@ export async function GET() {
 
   try {
     const supabase = createAdminClient();
-    const { data, error } = await supabase
-      .from('past_questions')
-      .select('subject, curriculum_topic_id, correct_answer, explanation, year')
-      .eq('exam_type', 'JAMB')
-      .limit(10000);
-    if (error) throw error;
+    const data = [];
+    const pageSize = 1000;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data: batch, error } = await supabase
+        .from('past_questions')
+        .select('subject, curriculum_topic_id, correct_answer, explanation, year')
+        .eq('exam_type', 'JAMB')
+        .order('id')
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      data.push(...(batch || []));
+      if (!batch || batch.length < pageSize) break;
+    }
 
     const bySubject = new Map();
-    for (const row of data || []) {
+    for (const row of data) {
       const subject = String(row.subject || 'Unclassified').trim() || 'Unclassified';
       const current = bySubject.get(subject) || {
         subject,
@@ -42,7 +49,7 @@ export async function GET() {
     }
 
     const subjects = [...bySubject.values()].sort((a, b) => b.total - a.total);
-    const total = data?.length || 0;
+    const total = data.length;
     const mapped = subjects.reduce((sum, row) => sum + row.mapped, 0);
     const missingAnswers = subjects.reduce((sum, row) => sum + row.missing_answers, 0);
     const missingExplanations = subjects.reduce((sum, row) => sum + row.missing_explanations, 0);
