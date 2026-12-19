@@ -422,3 +422,21 @@ create policy "Admins manage student intervention logs"
 
 grant select, insert, update, delete on public.student_intervention_logs to authenticated;
 grant all on public.student_intervention_logs to service_role;
+
+
+-- NotificationBell subscribes to Postgres changes. The table was not in the
+-- live supabase_realtime publication, so the client subscription alone could
+-- never receive insert/update events.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'student_notifications'
+     ) then
+    alter publication supabase_realtime add table public.student_notifications;
+  end if;
+end;
+$$;
