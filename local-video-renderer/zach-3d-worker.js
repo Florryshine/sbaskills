@@ -166,7 +166,7 @@ async function processJob(job) {
       const speakerId = scene.speakerId || scene.actions.find(action => action.type === 'talk')?.characterId || scene.characters[0];
       const character = generated.scenePlan.characters.find(item => item.id === speakerId);
       const voiceId = character?.voiceId || job.request.voiceId || 'host_b';
-      const speaker = voiceId === 'host_a' ? 'host_a' : 'host_b';
+      const speaker = /^host_[a-f]$/.test(voiceId) ? voiceId : 'host_b';
       const audioBuffer = await synthesizeLine(scene.narration, speaker, 'dramatic', speechSpeed);
       const { sourceFileName, wavFileName } = getZachSceneAudioFilenames(index, getAudioExtension(audioBuffer));
       const sourcePath = path.join(workDir, sourceFileName);
