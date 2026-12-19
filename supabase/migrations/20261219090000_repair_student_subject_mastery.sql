@@ -385,3 +385,40 @@ revoke all on function public.get_random_jamb_practice_questions(text, text, uui
   from public, anon;
 grant execute on function public.get_random_jamb_practice_questions(text, text, uuid, integer)
   to authenticated;
+
+
+-- Admin intervention queue: keep a durable record of human follow-up actions
+-- without turning notification delivery into a false claim that a student was helped.
+create table if not exists public.student_intervention_logs (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references auth.users(id) on delete cascade,
+  signal_key text not null,
+  signal_type text not null,
+  status text not null default 'open'
+    check (status in ('open', 'contacted', 'resolved', 'dismissed')),
+  notes text,
+  created_by uuid references auth.users(id) on delete set null,
+  contacted_at timestamptz,
+  resolved_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (student_id, signal_key)
+);
+
+create index if not exists idx_student_intervention_logs_status_updated
+  on public.student_intervention_logs (status, updated_at desc);
+
+alter table public.student_intervention_logs enable row level security;
+
+drop policy if exists "Admins manage student intervention logs"
+  on public.student_intervention_logs;
+
+create policy "Admins manage student intervention logs"
+  on public.student_intervention_logs
+  for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+grant select, insert, update, delete on public.student_intervention_logs to authenticated;
+grant all on public.student_intervention_logs to service_role;
