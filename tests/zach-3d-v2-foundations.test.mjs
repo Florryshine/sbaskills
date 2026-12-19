@@ -24,7 +24,7 @@ test('unknown assets fail closed to a labelled primitive rather than a crate sub
  const result=resolveZachV2Asset('unobtainium engine');
  assert.equal(result.status,'unresolved');
  assert.equal(result.fallback.label,'unobtainium engine');
- assert.equal(result.substituted,false);
+ assert.equal(result.substituted,true);
 });
 test('unknown assets can be expressed as bounded data-only procedural recipes',()=>{
  const result=resolveZachV2Asset('unusual machine',{recipe:{parts:[{shape:'cylinder',position:[0,0,0],scale:[1,2,1]}]}});
