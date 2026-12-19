@@ -29,7 +29,7 @@ function resolvePropAsset(key) {
   if (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1') {
     const result = resolveZachV2Asset(requested);
     if (result.status === 'resolved') return { requested, resolved: result.asset.id, substituted: false, registryAsset: result.asset };
-    return { requested, resolved: requested, substituted: false, fallback: result.fallback };
+    return { requested, resolved: requested, substituted: true, reason: 'unregistered-prop', fallback: result.fallback };
   }
   const known = [
     /(car|sedan|vehicle)/, /(steel-bar|metal-bar|barbell)/, /(dumbbell)/,
@@ -60,16 +60,21 @@ function resolveEnvironment(key) {
   const name = requested.toLowerCase();
   if (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1') {
     const result = resolveZachEnvironment(requested);
-    return { requested, resolved: result.id, substituted: false, kit: result.kit };
+    return { requested, resolved: result.id, substituted: result.substituted === true, reason: result.reason, kit: result.kit };
   }
   const known = /(city|street|urban|home|house|interior|office|classroom|school|hospital|laboratory|lab|clinic|space|planet|underwater|ocean|sea|forest|nature|park|industrial|factory|warehouse|outdoor|beach|mountain|volcano)/;
   return { requested, resolved: known.test(name) ? requested : 'outdoor', substituted: !known.test(name) };
 }
 
 function buildProp(key, recipe = null) {
-  const name = String(key || '').toLowerCase();
+  const v2 = globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1';
+  const registryResult = v2 ? resolveZachV2Asset(key, { recipe }) : null;
+  if (v2 && registryResult?.status === 'unresolved') {
+    throw new Error('Unresolved Zach 3D v2 prop "' + String(key) + '": no registry builder or approved recipe.');
+  }
+  const name = String(v2 && registryResult?.asset?.builder ? registryResult.asset.builder : key || '').toLowerCase();
   const g = group();
-  if (recipe && (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1')) {
+  if (recipe && v2) {
     const safeRecipe=validateZachPrimitiveRecipe(recipe);
     g.userData.zachAsset={id:name,licence:safeRecipe.licence,source:safeRecipe.source};
     for (const part of safeRecipe.parts) {
@@ -310,7 +315,10 @@ export function buildGeneratedZachScenes(plan, width, height) {
   const shots = plan.scenes.map((definition, sceneIndex) => {
     const scene = new THREE.Scene();
     const environmentAsset = resolveEnvironment(assetsById.get(definition.environment)?.asset || definition.environment);
-    if (environmentAsset.substituted) substitutions.push({ sceneId: definition.id, assetId: definition.environment, requestedAsset: environmentAsset.requested, resolvedAsset: environmentAsset.resolved, type: 'environment' });
+    if (environmentAsset.substituted) substitutions.push({ sceneId: definition.id, assetId: definition.environment, requestedAsset: environmentAsset.requested, resolvedAsset: environmentAsset.resolved, reason: environmentAsset.reason || 'unregistered-environment', type: 'environment' });
+    if ((globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1') && environmentAsset.substituted) {
+      throw new Error('Unresolved Zach 3D v2 environment "' + environmentAsset.requested + '".');
+    }
     buildEnvironment(scene, environmentAsset.resolved, plan.visualStyle, definition.lighting, environmentAsset.kit);
     const characterRoots = new Map();
     const defaultX = definition.characters.length > 1 ? -0.9 : 0;
@@ -340,8 +348,9 @@ export function buildGeneratedZachScenes(plan, width, height) {
       const asset = assetsById.get(id);
       const prop = buildProp(asset?.asset || id, asset?.recipe || null);
       if (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1') {
-        const metadata = asset?.asset ? resolveZachV2Asset(asset.asset) : null;
+        const metadata = asset?.asset ? resolveZachV2Asset(asset.asset, { recipe: asset?.recipe || null }) : null;
         if (metadata?.status === 'resolved') prop.userData.zachAsset = metadata.asset;
+        else if (metadata?.status === 'recipe') prop.userData.zachAsset = { id, licence: metadata.recipe.licence, source: metadata.recipe.source };
       }
       const pos = Array.isArray(asset?.position) ? asset.position : [(index - (definition.props.length - 1) / 2) * 1.8, 0, -0.7];
       prop.position.set(pos[0], pos[1], pos[2]);
