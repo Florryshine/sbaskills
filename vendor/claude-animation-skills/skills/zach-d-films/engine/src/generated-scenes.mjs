@@ -346,7 +346,10 @@ export function buildGeneratedZachScenes(plan, width, height) {
     const propRoots = new Map();
     definition.props.forEach((id, index) => {
       const asset = assetsById.get(id);
-      const prop = buildProp(asset?.asset || id, asset?.recipe || null);
+      const requestedProp = asset?.asset || id;
+      const propResolution = (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1') ? resolveZachV2Asset(requestedProp, { recipe: asset?.recipe || null }) : null;
+      if (propResolution?.status === 'unresolved') substitutions.push({ sceneId: definition.id, assetId: id, requestedAsset: requestedProp, resolvedAsset: null, reason: propResolution.reason || 'unregistered-prop', type: 'prop' });
+      const prop = buildProp(requestedProp, asset?.recipe || null);
       if (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1') {
         const metadata = asset?.asset ? resolveZachV2Asset(asset.asset, { recipe: asset?.recipe || null }) : null;
         if (metadata?.status === 'resolved') prop.userData.zachAsset = metadata.asset;
