@@ -103,3 +103,22 @@ test('golden Dinner Surprise and Spear-at-the-Universe fixtures classify and res
   assert.ok(resolved.kit.licence); assert.ok(resolved.kit.source);
  }
 });
+
+
+test('narrative and science questions do not silently default to process-machine',()=>{
+ assert.equal(classifyZachTopic('A girl finds a lost puppy'),'story');
+ assert.equal(classifyZachTopic('How do vaccines work?'),'biology-body');
+ assert.equal(classifyZachTopic('Why is the sky blue?'),'science-space');
+ assert.equal(classifyZachTopic('How do volcanoes erupt?'),'science-space');
+ assert.equal(classifyZachTopic('Why do we sleep?'),'biology-body');
+ assert.equal(classifyZachTopic('A topic with no clear category'),'unknown');
+});
+
+test('unresolved assets are explicitly marked as substitutions',()=>{
+ const prop=resolveZachV2Asset('unobtainium');
+ assert.equal(prop.status,'unresolved');
+ assert.equal(prop.substituted,true);
+ const environment=resolveZachEnvironment('unobtainium-room');
+ assert.equal(environment.substituted,true);
+ assert.ok(environment.reason);
+});
