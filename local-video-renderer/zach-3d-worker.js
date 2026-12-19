@@ -119,6 +119,7 @@ async function processJob(job) {
     if (job.approved_at && job.script && job.scene_plan) {
       const script = validateZachScript(job.script, job.request.durationSeconds, job.request.speechRateWpm);
       const scenePlan = validateZachScenePlan(job.scene_plan);
+      if (Boolean(job.request?.productionMode) !== (scenePlan.version === 2)) throw new Error('Approved scene-plan version does not match the requested Zach production mode.');
       const normalize = value => String(value).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
       if (script.title !== scenePlan.title || normalize(scenePlan.scenes.map(scene => scene.narration).join(' ')) !== normalize(script.narration)) throw new Error('Approved scene narration no longer matches the approved script.');
       if (scenePlan.aspectRatio !== job.request.aspectRatio || scenePlan.resolution !== job.request.resolution || scenePlan.fps !== job.request.fps || scenePlan.visualStyle !== job.request.visualStyle) throw new Error('Approved scene output settings do not match the generation request.');
@@ -180,6 +181,7 @@ async function processJob(job) {
 
     let alignedPlan = alignZachPlanToAudio(generated.scenePlan, measuredAudioDuration, sceneAudioDurations);
     alignedPlan = validateZachScenePlan(alignedPlan);
+    if (Boolean(job.request?.productionMode) !== (alignedPlan.version === 2)) throw new Error('Generated scene-plan version does not match the requested Zach production mode.');
     const seed = Number.parseInt(job.id.replace(/-/g, '').slice(0, 8), 16) >>> 0;
     const audioBed = buildZachAudioBed(alignedPlan, measuredAudioDuration, seed);
     const musicPath = path.join(workDir, 'music-bed.wav');
