@@ -29,6 +29,7 @@ test('unknown assets fail closed to a labelled primitive rather than a crate sub
 test('unknown assets can be expressed as bounded data-only procedural recipes',()=>{
  const result=resolveZachV2Asset('unusual machine',{recipe:{parts:[{shape:'cylinder',position:[0,0,0],scale:[1,2,1]}]}});
  assert.equal(result.status,'recipe');
+ assert.equal(result.recipe.licence,'SBA-original-procedural'); assert.ok(result.recipe.source);
  assert.throws(()=>validateZachPrimitiveRecipe({parts:[{shape:'javascript',position:[0,0,0]}]}),/unsupported shape/);
  assert.throws(()=>validateZachPrimitiveRecipe({parts:[{shape:'box',position:[999,0,0]}]}),/bounded/);
  assert.throws(()=>validateZachPrimitiveRecipe({parts:[{shape:'curve',points:[[0,0,0],[999,0,0]]}]}),/bounded/);
