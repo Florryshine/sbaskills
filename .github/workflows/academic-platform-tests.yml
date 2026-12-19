@@ -46,5 +46,6 @@ jobs:
           node --check lib/student-followups.js
           node --check lib/student-followups-policy.mjs
           node --check app/api/admin/student-interventions/route.js
+          node --check app/api/admin/jamb-readiness/route.js
       - name: Run focused academic platform tests
         run: node --test tests/quiz-parser.test.mjs tests/student-followups-policy.test.mjs
