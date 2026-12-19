@@ -28,10 +28,11 @@ test('unknown assets can be expressed as bounded data-only procedural recipes',(
  assert.equal(result.status,'recipe');
  assert.throws(()=>validateZachPrimitiveRecipe({parts:[{shape:'javascript',position:[0,0,0]}]}),/unsupported shape/);
  assert.throws(()=>validateZachPrimitiveRecipe({parts:[{shape:'box',position:[999,0,0]}]}),/bounded/);
+ assert.throws(()=>validateZachPrimitiveRecipe({parts:[{shape:'curve',points:[[0,0,0],[999,0,0]]}]}),/bounded/);
 });
 test('space kits never request a floor and all assets record a licence and source',()=>{
  for(const key of ['space','cosmos','nebula','galaxy']) assert.equal(resolveZachEnvironment(key).kit.floor,null);
- for(const entry of ZACH_ASSET_REGISTRY) { assert.ok(entry.licence); assert.ok(entry.source); assert.ok(entry.bounds.length===3); }
+ for(const entry of ZACH_ASSET_REGISTRY) { assert.ok(entry.licence); assert.ok(entry.source); assert.ok(entry.bounds.length===3); assert.doesNotMatch(entry.source,/^https?:/); }
 });
 
 test('v2 request mode is opt-in and standard rendering requires explicit selection', async()=>{
