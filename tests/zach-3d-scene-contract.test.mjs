@@ -121,9 +121,11 @@ test('accepts each supported content input mode', () => {
 
 test('validates per-character voice IDs and scene speaker references', () => {
   const plan = validPlan();
-  plan.characters[0].voiceId = 'host_a';
+  plan.characters[0].voiceId = 'host_f';
+  plan.characters[0].appearance.outfit = 'dress';
   plan.scenes[0].speakerId = 'alex';
   assert.equal(validateZachScenePlan(plan).scenes[0].speakerId, 'alex');
+  assert.equal(validateZachScenePlan(plan).characters[0].voiceId, 'host_f');
   const invalid = validPlan();
   invalid.characters[0].voiceId = 'celebrity-voice-api';
   assert.throws(() => validateZachScenePlan(invalid), /voiceId/i);
