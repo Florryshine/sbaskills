@@ -21,7 +21,7 @@ const addCylinder = (parent, radiusTop, radiusBottom, height, material, position
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 32), material);
   mesh.position.set(...position); mesh.rotation.set(...rotation); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 };
-const paletteOutfit = value => ['vest', 'chainmail', 'plate', 'knight', 'archer', 'lab-coat', 'scrubs', 'suit', 'uniform', 'shirt', 'jacket'].includes(String(value).toLowerCase()) ? String(value).toLowerCase() : 'vest';
+const paletteOutfit = value => ['vest', 'chainmail', 'plate', 'knight', 'archer', 'lab-coat', 'scrubs', 'suit', 'uniform', 'shirt', 'jacket', 'dress', 'apron', 'chef-uniform'].includes(String(value).toLowerCase()) ? String(value).toLowerCase() : 'vest';
 
 function resolvePropAsset(key) {
   const requested = String(key || 'unknown-prop').trim();
