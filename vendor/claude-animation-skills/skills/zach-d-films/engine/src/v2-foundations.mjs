@@ -69,6 +69,7 @@ export function validateZachPrimitiveRecipe(recipe) {
   });
   return Object.freeze({parts:Object.freeze(parts),licence:'SBA-original-procedural',source:'LLM-authored bounded data recipe rendered by the SBA procedural builder'});
 }
+const ENV_PROVENANCE = {licence:'SBA-original-procedural',source:'Shiney Brain Academy procedural environment kit'};
 export const ZACH_ENVIRONMENT_KITS = Object.freeze({
   restaurant:{kind:'interior',walls:true,floor:'wood',lighting:'warm-interior',reflection:'studio-soft'},
   kitchen:{kind:'interior',walls:true,floor:'tile',lighting:'daylight',reflection:'studio-soft'},
