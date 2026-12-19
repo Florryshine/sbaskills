@@ -195,8 +195,10 @@ begin
     return new;
   end if;
 
-  if tg_op = 'UPDATE' and old.completed_at is not null then
-    return new;
+  if tg_op = 'UPDATE' then
+    if old.completed_at is not null then
+      return new;
+    end if;
   end if;
 
   -- Attempts are student-owned. Do not let an elevated or unrelated caller
@@ -247,7 +249,7 @@ begin
     v_correct_answer := lower(btrim(v_question.correct_answer));
     v_is_correct := v_answer <> '' and v_answer = v_correct_answer;
 
-    insert into public.student_topic_mastery (
+    insert into public.student_topic_mastery as existing (
       user_id, curriculum_topic_id, questions_attempted, questions_correct,
       accuracy, mastery_score, status, last_practiced_at, updated_at
     )
@@ -261,21 +263,21 @@ begin
     )
     on conflict (user_id, curriculum_topic_id)
     do update set
-      questions_attempted = public.student_topic_mastery.questions_attempted + 1,
-      questions_correct = public.student_topic_mastery.questions_correct
+      questions_attempted = existing.questions_attempted + 1,
+      questions_correct = existing.questions_correct
         + case when v_is_correct then 1 else 0 end,
       accuracy = round((
-        (public.student_topic_mastery.questions_correct
+        (existing.questions_correct
           + case when v_is_correct then 1 else 0 end)::numeric
-        / (public.student_topic_mastery.questions_attempted + 1)::numeric
+        / (existing.questions_attempted + 1)::numeric
       ) * 100, 2),
       mastery_score = round((
-        (public.student_topic_mastery.questions_correct
+        (existing.questions_correct
           + case when v_is_correct then 1 else 0 end)::numeric
-        / (public.student_topic_mastery.questions_attempted + 1)::numeric
+        / (existing.questions_attempted + 1)::numeric
       ) * 100)::integer,
       last_practiced_at = greatest(
-        coalesce(public.student_topic_mastery.last_practiced_at, '-infinity'::timestamptz),
+        coalesce(existing.last_practiced_at, '-infinity'::timestamptz),
         coalesce(new.completed_at, now())
       ),
       updated_at = now();
@@ -297,3 +299,27 @@ execute function public.record_manual_quiz_attempt_mastery();
 
 revoke all on function public.record_manual_quiz_attempt_mastery()
   from public, anon, authenticated;
+
+
+-- Populate subject summaries for students who already have mastery history.
+do $$
+declare
+  v_row record;
+begin
+  for v_row in
+    select distinct stm.user_id, ct.curriculum_id
+    from public.student_topic_mastery stm
+    join public.curriculum_topics ct on ct.id = stm.curriculum_topic_id
+    union
+    select target.user_id, target.curriculum_id
+    from public.student_exam_targets target
+    where target.status = 'active'
+      and target.curriculum_id is not null
+  loop
+    perform public.refresh_student_curriculum_mastery(
+      v_row.user_id,
+      v_row.curriculum_id
+    );
+  end loop;
+end;
+$$;
