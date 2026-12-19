@@ -1,0 +1,37 @@
+name: Academic platform regression tests
+
+on:
+  pull_request:
+    paths:
+      - "lib/quizParser.js"
+      - "lib/student-followups.js"
+      - "lib/student-followups-policy.mjs"
+      - "components/NotificationBell.js"
+      - "app/api/admin/quiz/upload/route.js"
+      - "supabase/migrations/**"
+      - "tests/quiz-parser.test.mjs"
+      - "tests/student-followups-policy.test.mjs"
+      - ".github/workflows/academic-platform-tests.yml"
+  push:
+    branches:
+      - master
+    paths:
+      - "lib/quizParser.js"
+      - "lib/student-followups.js"
+      - "lib/student-followups-policy.mjs"
+      - "components/NotificationBell.js"
+      - "app/api/admin/quiz/upload/route.js"
+      - "supabase/migrations/**"
+      - "tests/quiz-parser.test.mjs"
+      - "tests/student-followups-policy.test.mjs"
+
+jobs:
+  regression-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run focused academic platform tests
+        run: node --test tests/quiz-parser.test.mjs tests/student-followups-policy.test.mjs
