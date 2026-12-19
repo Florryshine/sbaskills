@@ -42,6 +42,7 @@ test('v2 request mode is opt-in and standard rendering requires explicit selecti
  const {validateZachGenerationRequest,validateZachScenePlan}=await import('../lib/zach-3d/scene-contract.mjs');
  const v1=validateZachGenerationRequest({topic:'Explain gravity'});
  assert.equal(v1.productionMode,false); assert.equal(v1.renderProfile,'fast');
+ assert.throws(()=>validateZachGenerationRequest({topic:'A normal v1 topic',renderProfile:'standard'}),/only available in Zach 3D v2/);
  const v2=validateZachGenerationRequest({topic:'Throwing a spear at the edge of the universe',productionMode:true,renderProfile:'standard'});
  assert.equal(v2.productionType,'science-space'); assert.equal(v2.renderProfile,'standard');
  const plan={version:2,productionType:'science-space',title:'Universe',durationSeconds:1,aspectRatio:'9:16',fps:30,characters:[{id:'narrator',appearance:{gender:'neutral',skinTone:'medium',hair:'short',outfit:'shirt'}}],assets:[{id:'space',type:'environment',asset:'space'}],scenes:[{id:'s1',start:0,end:1,narration:'Space bends.',characters:['narrator'],environment:'space',props:[],actions:[],camera:{position:[0,1,5],lookAt:[0,1,0],movement:'static'},lighting:'dramatic',effects:[],captions:[],soundEffects:[],transition:'cut'}]};
