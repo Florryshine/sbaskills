@@ -58,7 +58,8 @@ if (mode === 'stills') {
   for (const t of a.split(',').map(Number)) {
     const t0 = Date.now();
     await page.evaluate(t => window.renderAt(t), t);
-    fs.writeFileSync(path.join(b, `t_${t.toFixed(2)}.png`), await shot());
+    const extension = fastRender ? 'jpg' : 'png';
+    fs.writeFileSync(path.join(b, `t_${t.toFixed(2)}.${extension}`), await shot());
     console.log('still', t, Date.now() - t0, 'ms');
   }
 } else {
