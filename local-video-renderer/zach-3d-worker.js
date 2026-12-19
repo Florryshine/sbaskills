@@ -114,6 +114,7 @@ async function processJob(job) {
   heartbeat.unref?.();
 
   try {
+    if (v2Requested && !v2Enabled) throw new Error('Zach 3D v2 was requested but ZACH_3D_ENGINE_V2 is disabled on this worker. Enable the repository Actions variable before retrying.');
     if (lostLease) throw new Error('Worker lease was lost.');
     let generated;
     if (job.approved_at && job.script && job.scene_plan) {
@@ -197,7 +198,7 @@ async function processJob(job) {
 
     const projectDir = path.join(workDir, 'engine');
     await cp(ENGINE, projectDir, { recursive: true });
-    if (v2Enabled) await writeFile(path.join(projectDir, 'src/v2-foundations.mjs'), await readFile(path.join(ROOT, 'lib/zach-3d/v2-foundations.mjs')));
+    await writeFile(path.join(projectDir, 'src/v2-foundations.mjs'), await readFile(path.join(ROOT, 'lib/zach-3d/v2-foundations.mjs')));
     await symlink(KIT_MODULES, path.join(projectDir, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
     await writeFile(path.join(projectDir, 'generated-plan.json'), JSON.stringify(alignedPlan));
     await updateOwnedJob(job, { stage: 'rendering_scenes', progress: 40, current_scene: 0, stage_message: 'Rendering the generated scenes in the original Three.js engine.' });
