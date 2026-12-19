@@ -4,6 +4,7 @@ import { materials } from './materials.js';
 import { sparks, glowSprite, rippleOverlay } from './props.js';
 import { evaluateZachCharacterState } from './action-runtime.mjs';
 import { ikArm } from './anim.js';
+import { resolveZachV2Asset, resolveZachEnvironment, ZACH_LIGHTING_PRESETS } from './v2-foundations.mjs';
 
 const COLORS = {
   floor: 0x9ba9b8, wall: 0xd9e0e8, road: 0x303943, line: 0xf3d35c,
@@ -25,6 +26,11 @@ const paletteOutfit = value => ['vest', 'chainmail', 'plate', 'knight', 'archer'
 function resolvePropAsset(key) {
   const requested = String(key || 'unknown-prop').trim();
   const name = requested.toLowerCase();
+  if (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1') {
+    const result = resolveZachV2Asset(requested);
+    if (result.status === 'resolved') return { requested, resolved: result.asset.id, substituted: false, registryAsset: result.asset };
+    return { requested, resolved: 'labelled-primitive', substituted: false, fallback: result.fallback };
+  }
   const known = [
     /(car|sedan|vehicle)/, /(steel-bar|metal-bar|barbell)/, /(dumbbell)/,
     /(table|desk)/, /(chair)/, /(box|crate|package)/, /(ball|sphere)/,
@@ -52,6 +58,10 @@ function resolvePropAsset(key) {
 function resolveEnvironment(key) {
   const requested = String(key || 'outdoor').trim();
   const name = requested.toLowerCase();
+  if (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1') {
+    const result = resolveZachEnvironment(requested);
+    return { requested, resolved: result.id, substituted: false, kit: result.kit };
+  }
   const known = /(city|street|urban|home|house|interior|office|classroom|school|hospital|laboratory|lab|clinic|space|planet|underwater|ocean|sea|forest|nature|park|industrial|factory|warehouse|outdoor|beach|mountain|volcano)/;
   return { requested, resolved: known.test(name) ? requested : 'outdoor', substituted: !known.test(name) };
 }
@@ -151,23 +161,71 @@ function buildProp(key) {
   } else if (/(sign|road.?sign)/.test(name)) {
     addCylinder(g, 0.035, 0.035, 1.8, steel, [0, 0.9, 0]);
     g.add(box(0.92, 0.62, 0.08, mat(0x2873a6), [0, 1.35, 0]));
+  } else if (/(ring-box)/.test(name)) {
+    g.add(box(0.42,0.18,0.34,mat(0x30243d),[0,0.1,0]));
+    g.add(box(0.44,0.045,0.36,mat(0x795b91),[0,0.215,-0.015]));
+    g.add(box(0.08,0.035,0.035,mat(0xd8bd75),[0,0.13,0.08]));
+  } else if (/(wine-glass)/.test(name)) {
+    addCylinder(g,0.012,0.012,0.18,glass,[0,0.12,0]);
+    addCylinder(g,0.075,0.075,0.018,glass,[0,0.025,0]);
+    const bowl=new THREE.Mesh(new THREE.SphereGeometry(0.09,24,16),glass); bowl.position.y=0.27; bowl.scale.y=1.25; g.add(bowl);
+  } else if (/(dinner-plate)/.test(name)) {
+    addCylinder(g,0.25,0.25,0.035,mat(0xf2eee4,0.22),[0,0.04,0]);
+    addCylinder(g,0.19,0.19,0.012,mat(0xd9e4ed,0.18),[0,0.062,0]);
+  } else if (/(candle)/.test(name)) {
+    addCylinder(g,0.045,0.05,0.32,mat(0xf3e6c7),[0,0.17,0]);
+    addCylinder(g,0.009,0.009,0.045,mat(0x29231d),[0,0.35,0]);
+    const flame=new THREE.Mesh(new THREE.ConeGeometry(0.025,0.08,12),mat(0xffb347,0.3)); flame.position.y=0.41; g.add(flame);
+  } else if (/(serving-tray)/.test(name)) {
+    g.add(box(0.52,0.035,0.36,mat(0x9ba6b2,0.25,0.55),[0,0.08,0]));
+    for(const x of [-0.24,0.24]) g.add(box(0.025,0.06,0.36,steel,[x,0.12,0]));
+  } else if (/(spear)/.test(name)) {
+    addCylinder(g,0.035,0.035,2.15,wood,[0,1.08,0]);
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(0.075,0.34,8),steel); tip.position.y=2.32; g.add(tip);
+  } else if (/(sword)/.test(name)) {
+    g.add(box(0.055,0.82,0.025,steel,[0,0.65,0]));
+    g.add(box(0.28,0.045,0.07,mat(0xb58a55),[0,0.22,0]));
+    addCylinder(g,0.055,0.055,0.08,wood,[0,0.1,0]);
+  } else if (/(spaceship)/.test(name)) {
+    g.add(box(1.65,0.32,0.72,mat(0x9aa9bb,0.32,0.55),[0,0.45,0]));
+    const nose=new THREE.Mesh(new THREE.ConeGeometry(0.38,0.8,8),mat(0x6c829a,0.3,0.5)); nose.rotation.z=-Math.PI/2; nose.position.x=1.15; nose.position.y=0.45; g.add(nose);
+    g.add(box(0.48,0.08,1.8,mat(0x6b8299,0.4,0.4),[-0.15,0.35,0]));
+  } else if (/(planet-earth)/.test(name)) {
+    const earth=new THREE.Mesh(new THREE.SphereGeometry(0.8,48,32),mat(0x2876a8,0.42)); earth.position.y=0.85; g.add(earth);
+    const land=new THREE.Mesh(new THREE.IcosahedronGeometry(0.82,2),mat(0x4d9a67,0.85)); land.position.y=0.85; land.scale.set(1,0.25,0.9); g.add(land);
+  } else if (/(black-hole)/.test(name)) {
+    const core=new THREE.Mesh(new THREE.SphereGeometry(0.42,32,24),new THREE.MeshBasicMaterial({color:0x02030a})); core.position.y=1; g.add(core);
+    const disk=new THREE.Mesh(new THREE.TorusGeometry(0.8,0.12,12,64),mat(0xf28b43,0.28,0.2)); disk.position.y=1; disk.rotation.x=Math.PI/2.35; g.add(disk);
+  } else if (/(galaxy)/.test(name)) {
+    const positions=[]; for(let i=0;i<900;i++){const a=i*2.399, r=0.08+Math.sqrt(i/900)*1.25; positions.push(Math.cos(a)*r,Math.sin(a)*r*0.58,Math.sin(a*0.37)*0.08);}
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    const stars=new THREE.Points(geo,new THREE.PointsMaterial({color:0xb7d9ff,size:0.035,transparent:true,opacity:0.9})); stars.position.y=1; g.add(stars);
   } else {
-    // Unknown keys resolve to a neutral, explicitly named crate-like teaching prop.
-    g.add(box(0.7, 0.7, 0.7, mat(0x8b99a8), [0, 0.38, 0]));
+    const fallback = key || 'Unknown object';
+    g.add(box(0.62,0.62,0.62,mat(0x9aa8b8),[0,0.38,0]));
+    if (typeof document !== 'undefined') {
+      const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=128;
+      const ctx=canvas.getContext('2d'); ctx.fillStyle='#101820'; ctx.fillRect(0,0,512,128);
+      ctx.fillStyle='#ffffff'; ctx.font='bold 34px sans-serif'; ctx.textAlign='center'; ctx.fillText(String(fallback).slice(0,24),256,78);
+      const texture=new THREE.CanvasTexture(canvas); const label=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.38),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide}));
+      label.position.set(0,1.05,0.02); g.add(label);
+    }
   }
   return g;
 }
 
-function buildEnvironment(scene, key, visualStyle = 'cinematic') {
+function buildEnvironment(scene, key, visualStyle = 'cinematic', lighting = 'daylight', environmentKit = null) {
   const name = String(key || '').toLowerCase();
   const outdoor = /(street|city|outdoor|park|field|forest|nature|beach|mountain|volcano|desert|countryside|farm)/.test(name);
-  const space = /(space|orbit|moon|planet)/.test(name);
+  const space = environmentKit?.kind === 'cosmic' || /(space|orbit|moon|planet|cosmos|nebula|galaxy)/.test(name);
   const underwater = /(underwater|ocean|sea)/.test(name);
   scene.background = new THREE.Color(space ? 0x071426 : underwater ? 0x07516c : outdoor ? 0x8db9df : 0x9aa8b8);
   scene.fog = new THREE.Fog(scene.background, visualStyle === 'dramatic' ? 11 : 14, visualStyle === 'dramatic' ? 34 : 42);
   const floorMat = mat(outdoor ? COLORS.road : underwater ? 0x164f64 : 0x9da9b3, 0.88);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), floorMat);
-  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.04; floor.receiveShadow = true; scene.add(floor);
+  if (!(space && (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1'))) {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), floorMat);
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.04; floor.receiveShadow = true; scene.add(floor);
+  }
   if (outdoor) {
     const road = new THREE.Mesh(new THREE.PlaneGeometry(9, 70), mat(COLORS.road, 0.94));
     road.rotation.x = -Math.PI / 2; road.position.set(0, -0.025, -5); scene.add(road);
@@ -187,8 +245,9 @@ function buildEnvironment(scene, key, visualStyle = 'cinematic') {
       star.position.set(Math.sin(i * 12.989) * 25, 2 + (i % 13) * 1.4, -12 - (i % 9) * 3); scene.add(star);
     }
   }
-  const hemi = new THREE.HemisphereLight(0xdceeff, 0x49525d, visualStyle === 'bright' ? 2.0 : visualStyle === 'dramatic' ? 1.25 : 1.7); scene.add(hemi);
-  const keyLight = new THREE.DirectionalLight(visualStyle === 'dramatic' ? 0xd7e5ff : 0xffe6c7, visualStyle === 'bright' ? 3.0 : 2.7);
+  const preset = ZACH_LIGHTING_PRESETS[lighting] || ZACH_LIGHTING_PRESETS.daylight;
+  const hemi = new THREE.HemisphereLight(preset.fill, 0x49525d, preset.ambient); scene.add(hemi);
+  const keyLight = new THREE.DirectionalLight(preset.key, preset.intensity);
   keyLight.position.set(-5, 9, 6); keyLight.castShadow = true; keyLight.shadow.mapSize.set(1024, 1024); scene.add(keyLight);
   const rim = new THREE.DirectionalLight(0x72c7ff, visualStyle === 'dramatic' ? 1.55 : 1.1); rim.position.set(5, 5, -7); scene.add(rim);
 }
@@ -212,7 +271,7 @@ export function buildGeneratedZachScenes(plan, width, height) {
     const scene = new THREE.Scene();
     const environmentAsset = resolveEnvironment(assetsById.get(definition.environment)?.asset || definition.environment);
     if (environmentAsset.substituted) substitutions.push({ sceneId: definition.id, assetId: definition.environment, requestedAsset: environmentAsset.requested, resolvedAsset: environmentAsset.resolved, type: 'environment' });
-    buildEnvironment(scene, environmentAsset.resolved, plan.visualStyle);
+    buildEnvironment(scene, environmentAsset.resolved, plan.visualStyle, definition.lighting, environmentAsset.kit);
     const characterRoots = new Map();
     const defaultX = definition.characters.length > 1 ? -0.9 : 0;
     definition.characters.forEach((id, index) => {
