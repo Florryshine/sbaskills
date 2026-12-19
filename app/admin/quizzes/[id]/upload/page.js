@@ -107,6 +107,9 @@ export default function UploadQuestions() {
       {result && (
         <div className="mt-4 p-3 bg-green-100 border border-green-300 text-green-700 rounded">
           ✅ Saved {result.saved} out of {result.total} questions ({result.with_explanation} with explanations).
+          {result.with_syllabus_metadata > 0 && (
+            <p className="mt-2 text-sm text-green-800">{result.with_syllabus_metadata} questions include subject and topic metadata and can contribute to JAMB topic mastery when their topic matches the active syllabus.</p>
+          )}
           {result.skipped?.length > 0 && (
             <ul className="mt-2 text-sm text-yellow-700 list-disc pl-5">
               {result.skipped.map((s) => (
@@ -135,11 +138,12 @@ Explanation: 2 plus 2 equals 4.`}
           <div className="bg-gray-50 p-3 rounded border">
             <p className="font-medium">CSV / Excel (.csv, .xlsx, .xls)</p>
             <pre className="whitespace-pre-wrap text-xs">
-              {`question,option_a,option_b,option_c,option_d,correct_answer,explanation,points
-What is 2+2?,3,4,5,6,B,2 plus 2 equals 4.,1`}
+              {`question,option_a,option_b,option_c,option_d,correct_answer,explanation,points,subject,topic,difficulty
+What is 2+2?,3,4,5,6,B,2 plus 2 equals 4.,1,Mathematics,Number Bases,2`}
             </pre>
           </div>
         </div>
+        <p className="mt-4 text-xs text-slate-500">Optional analytics columns: <strong>subject</strong>, <strong>topic</strong>, and <strong>difficulty</strong> (1–5). For JAMB mastery tracking, use the exact subject and syllabus topic title shown in SBA’s JAMB syllabus. Questions without these fields still upload and work normally.</p>
       </div>
     </div>
   );

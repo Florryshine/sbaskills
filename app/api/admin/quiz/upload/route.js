@@ -56,6 +56,9 @@ export async function POST(request) {
       correct_answer: q.correct_answer,
       explanation: q.explanation || null,
       points: q.points || 1,
+      subject: q.subject || null,
+      topic: q.topic || null,
+      difficulty: q.difficulty || null,
       order_index: startIndex + i,
     }));
 
@@ -71,6 +74,7 @@ export async function POST(request) {
       saved: rows.length,
       total,
       with_explanation: rows.filter((r) => r.explanation).length,
+      with_syllabus_metadata: rows.filter((r) => r.subject && r.topic).length,
       skipped,
     });
   } catch (error) {
