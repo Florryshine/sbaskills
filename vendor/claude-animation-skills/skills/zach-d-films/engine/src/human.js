@@ -218,7 +218,7 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   if (skinTones[opts.skinTone]) M.skin.color.setHex(skinTones[opts.skinTone]);
   if (typeof opts.skinColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.skinColor)) M.skin.color.set(opts.skinColor);
   if (typeof opts.hairColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.hairColor)) { M.hair.color.set(opts.hairColor); M.beard.color.set(opts.hairColor); }
-  const outfitColors = { 'lab-coat': '#edf2f7', scrubs: '#268a9a', suit: '#26364a', uniform: '#526579', shirt: '#2873a6', jacket: '#34516a' };
+  const outfitColors = { 'lab-coat': '#edf2f7', scrubs: '#268a9a', suit: '#26364a', uniform: '#526579', shirt: '#2873a6', jacket: '#34516a', dress: '#b23d68', apron: '#e9e1d2', 'chef-uniform': '#f2f2ee' };
   if (typeof opts.outfitColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.outfitColor)) M.cloth.color.set(opts.outfitColor);
   else if (outfitColors[outfit]) M.cloth.color.set(outfitColors[outfit]);
   const knight = outfit === 'knight';
@@ -238,6 +238,19 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   const lower = new THREE.Mesh(torsoShell(-0.18, 0.2, 0), bodyMat); spine.add(lower);
   const upperG = torsoShell(0.18, 0.58, 0); upperG.translate(0, -0.2, 0);
   const upper = new THREE.Mesh(upperG, bodyMat); chest.add(upper);
+  if (outfit === 'dress') {
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 0.48, 40, 1, false), M.cloth);
+    skirt.position.set(0, -0.27, 0); pelvis.add(skirt);
+  }
+  if (outfit === 'apron' || outfit === 'chef-uniform') {
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.43, 0.035), M.cloth);
+    apron.position.set(0, -0.12, 0.135); chest.add(apron);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.18, 0.035), M.cloth);
+    for (const side of [-1, 1]) { const shoulderStrap=strap.clone(); shoulderStrap.position.set(side*0.09,0.16,0.12); chest.add(shoulderStrap); }
+    if (outfit === 'chef-uniform') {
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.07,0.07), M.cloth); collar.position.set(0,0.22,0.12); chest.add(collar);
+    }
+  }
 
   // neck + head
   const neck = new THREE.Group(); neck.position.y = 0.36; chest.add(neck);
