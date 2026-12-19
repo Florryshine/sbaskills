@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile, readdir, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { validateZachScenePlan } from '../lib/zach-3d/scene-contract.mjs';
 
@@ -13,6 +13,7 @@ const KIT_MODULES=path.join(ROOT,'vendor/claude-animation-skills/kit/node_module
 const FIXTURE=path.join(ROOT,'tests/fixtures/zach-3d-generated-plan.json');
 const ARTIFACTS=path.join(ROOT,'artifacts/zach-3d-profile-benchmark');
 const WORK=await mkdtemp(path.join(tmpdir(),'zach-3d-profile-'));
+function probe(file){const result=spawnSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file],{encoding:'utf8'});if(result.status!==0)throw new Error('ffprobe failed: '+result.stderr);return JSON.parse(result.stdout);}
 async function run(command,args,cwd,env=process.env){
  return new Promise((resolve,reject)=>{
   const child=spawn(command,args,{cwd,env,stdio:'inherit',shell:false});
@@ -36,6 +37,11 @@ try{
   const start=Date.now();
   await run(process.execPath,['render.mjs','video',path.join(out,'six-second-benchmark.mp4'),'30'],project,env);
   const elapsedMs=Date.now()-start, frameCount=plan.durationSeconds*plan.fps;
+  const videoInfo=probe(path.join(out,'six-second-benchmark.mp4'));
+  const video=videoInfo.streams.find(stream=>stream.codec_type==='video');
+  assert.equal(video.width,1080); assert.equal(video.height,1920);
+  assert.ok(Math.abs(Number(video.r_frame_rate.split('/')[0])/Number(video.r_frame_rate.split('/')[1])-30)<0.1);
+  assert.ok(Math.abs(Number(videoInfo.format.duration)-plan.durationSeconds)<0.6);
   const stills=await readdir(stillDir);
   assert.equal(stills.length,3,'three sample stills must be saved for '+profile);
   for(const file of stills){
