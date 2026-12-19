@@ -25,6 +25,7 @@ export async function PATCH(request, { params }) {
     try {
       script = validateZachScript(body.script, existing.request.durationSeconds, existing.request.speechRateWpm);
       scenePlan = validateZachScenePlan(body.scenePlan);
+      if (Boolean(existing.request?.productionMode) !== (scenePlan.version === 2)) throw new Error('Scene plan version does not match the original production mode.');
       if (script.title !== scenePlan.title) throw new Error('Script and scene plan titles must match.');
       if (scenePlan.aspectRatio !== existing.request.aspectRatio || scenePlan.fps !== existing.request.fps || scenePlan.resolution !== existing.request.resolution || scenePlan.visualStyle !== existing.request.visualStyle) throw new Error('Scene plan output settings do not match the original request.');
       if (scenePlan.durationSeconds > existing.request.durationSeconds * 1.2) throw new Error('Scene plan exceeds the requested maximum runtime.');
