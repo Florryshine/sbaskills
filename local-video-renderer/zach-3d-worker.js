@@ -30,6 +30,7 @@ const heartbeatMs = Math.max(10000, Number(process.env.ZACH_3D_HEARTBEAT_MS || 3
 const renderTimeoutMs = Math.max(60000, Number(process.env.ZACH_3D_RENDER_TIMEOUT_MS || 900000));
 const runOnce = process.env.ZACH_3D_RUN_ONCE === '1';
 const configuredFastRender = process.env.ZACH_3D_FAST_RENDER || '1';
+const configuredV2Engine = process.env.ZACH_3D_ENGINE_V2 === '1';
 let stopping = false;
 
 function run(command, args, cwd, timeoutMs = renderTimeoutMs) {
@@ -105,7 +106,7 @@ async function assertLease(job) {
 
 async function processJob(job) {
   const v2Requested = job.request?.productionMode === true;
-  const v2Enabled = v2Requested && process.env.ZACH_3D_ENGINE_V2 === '1';
+  const v2Enabled = v2Requested && configuredV2Engine;
   process.env.ZACH_3D_ENGINE_V2 = v2Enabled ? '1' : '0';
   const standard = v2Enabled && job.request?.renderProfile === 'standard';
   process.env.ZACH_3D_STANDARD_RENDER = standard ? '1' : '0';
