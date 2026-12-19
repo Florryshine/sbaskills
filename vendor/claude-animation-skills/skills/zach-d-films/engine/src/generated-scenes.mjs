@@ -29,7 +29,7 @@ function resolvePropAsset(key) {
   if (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1') {
     const result = resolveZachV2Asset(requested);
     if (result.status === 'resolved') return { requested, resolved: result.asset.id, substituted: false, registryAsset: result.asset };
-    return { requested, resolved: 'labelled-primitive', substituted: false, fallback: result.fallback };
+    return { requested, resolved: requested, substituted: false, fallback: result.fallback };
   }
   const known = [
     /(car|sedan|vehicle)/, /(steel-bar|metal-bar|barbell)/, /(dumbbell)/,
@@ -161,6 +161,9 @@ function buildProp(key) {
   } else if (/(sign|road.?sign)/.test(name)) {
     addCylinder(g, 0.035, 0.035, 1.8, steel, [0, 0.9, 0]);
     g.add(box(0.92, 0.62, 0.08, mat(0x2873a6), [0, 1.35, 0]));
+  } else if (/^(ring)$/.test(name)) {
+    const band=new THREE.Mesh(new THREE.TorusGeometry(0.075,0.014,10,32),mat(0xd9b76e,0.2,0.8)); band.position.y=0.09; g.add(band);
+    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.028,1),mat(0x9ed5ef,0.12,0.45)); gem.position.y=0.17; g.add(gem);
   } else if (/(ring-box)/.test(name)) {
     g.add(box(0.42,0.18,0.34,mat(0x30243d),[0,0.1,0]));
     g.add(box(0.44,0.045,0.36,mat(0x795b91),[0,0.215,-0.015]));
@@ -234,7 +237,7 @@ function buildEnvironment(scene, key, visualStyle = 'cinematic', lighting = 'day
       const building = box(3 + (i % 2), 3 + (i % 3), 3, mat([0xb5c3d1, 0xc8b6a4, 0x9daab8][i % 3]), [side * (7 + (i % 2)), 1.5 + (i % 3) / 2, -8 - i * 8]);
       scene.add(building);
     }
-  } else if (/(classroom|school|laboratory|lab|hospital|clinic|home|house|office|interior|industrial|factory|warehouse)/.test(name)) {
+  } else if (/(classroom|school|laboratory|lab|hospital|clinic|home|house|office|interior|industrial|factory|warehouse|restaurant|kitchen|bedroom)/.test(name)) {
     scene.add(box(20, 9, 0.25, mat(0xd7dce3), [0, 4.4, -7]));
     scene.add(box(0.12, 9, 18, mat(0xe5e9ed), [-9.8, 4.4, 0]));
     scene.add(box(0.12, 9, 18, mat(0xe5e9ed), [9.8, 4.4, 0]));
@@ -245,11 +248,19 @@ function buildEnvironment(scene, key, visualStyle = 'cinematic', lighting = 'day
       star.position.set(Math.sin(i * 12.989) * 25, 2 + (i % 13) * 1.4, -12 - (i % 9) * 3); scene.add(star);
     }
   }
+  const v2 = globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1';
   const preset = ZACH_LIGHTING_PRESETS[lighting] || ZACH_LIGHTING_PRESETS.daylight;
-  const hemi = new THREE.HemisphereLight(preset.fill, 0x49525d, preset.ambient); scene.add(hemi);
-  const keyLight = new THREE.DirectionalLight(preset.key, preset.intensity);
+  const hemi = new THREE.HemisphereLight(v2 ? preset.fill : 0xdceeff, 0x49525d, v2 ? preset.ambient : visualStyle === 'bright' ? 2.0 : visualStyle === 'dramatic' ? 1.25 : 1.7); scene.add(hemi);
+  const keyLight = new THREE.DirectionalLight(v2 ? preset.key : visualStyle === 'dramatic' ? 0xd7e5ff : 0xffe6c7, v2 ? preset.intensity : visualStyle === 'bright' ? 3.0 : 2.7);
   keyLight.position.set(-5, 9, 6); keyLight.castShadow = true; keyLight.shadow.mapSize.set(1024, 1024); scene.add(keyLight);
   const rim = new THREE.DirectionalLight(0x72c7ff, visualStyle === 'dramatic' ? 1.55 : 1.1); rim.position.set(5, 5, -7); scene.add(rim);
+  if (v2 && typeof document !== 'undefined') {
+    const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=256;
+    const ctx=canvas.getContext('2d'); const gradient=ctx.createLinearGradient(0,0,0,256);
+    gradient.addColorStop(0,space?'#102449':'#dbe8f5'); gradient.addColorStop(0.55,space?'#24345c':'#f5e6d0'); gradient.addColorStop(1,space?'#050914':'#8998a8');
+    ctx.fillStyle=gradient; ctx.fillRect(0,0,512,256);
+    const reflection=new THREE.CanvasTexture(canvas); reflection.mapping=THREE.EquirectangularReflectionMapping; reflection.colorSpace=THREE.SRGBColorSpace; scene.environment=reflection;
+  }
 }
 
 function sceneCamera(definition, width, height) {
