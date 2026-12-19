@@ -146,3 +146,154 @@ revoke all on function public.refresh_student_curriculum_mastery(uuid, uuid)
   from public, anon, authenticated;
 grant execute on function public.refresh_student_curriculum_mastery(uuid, uuid)
   to service_role;
+
+
+-- Manual quizzes now support syllabus metadata so their results can feed the
+-- same topic mastery record as JAMB past-question practice.
+alter table public.quiz_questions
+  add column if not exists subject text,
+  add column if not exists topic text,
+  add column if not exists difficulty smallint;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.quiz_questions'::regclass
+      and conname = 'quiz_questions_difficulty_range_check'
+  ) then
+    alter table public.quiz_questions
+      add constraint quiz_questions_difficulty_range_check
+      check (difficulty is null or difficulty between 1 and 5);
+  end if;
+end;
+$$;
+
+create index if not exists idx_quiz_questions_subject_topic
+  on public.quiz_questions (lower(btrim(subject)), lower(btrim(topic)))
+  where subject is not null and topic is not null;
+
+-- Completed manual quiz attempts contribute to the same JAMB topic mastery
+-- system, but only when the question carries an explicit subject + topic that
+-- exactly matches the active curriculum. Untagged questions remain usable and
+-- do not create misleading mastery data.
+create or replace function public.record_manual_quiz_attempt_mastery()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_curriculum_id uuid;
+  v_topic_id uuid;
+  v_answer text;
+  v_correct_answer text;
+  v_is_correct boolean;
+  v_question record;
+begin
+  if new.completed_at is null or coalesce(new.status, 'completed') <> 'completed' then
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' and old.completed_at is not null then
+    return new;
+  end if;
+
+  -- Attempts are student-owned. Do not let an elevated or unrelated caller
+  -- write mastery for another student through this trigger.
+  if auth.uid() is null or auth.uid() <> new.student_id then
+    return new;
+  end if;
+
+  select set_target.curriculum_id
+    into v_curriculum_id
+  from (
+    select target.curriculum_id
+    from public.student_exam_targets target
+    where target.user_id = new.student_id
+      and upper(target.exam_type) = 'JAMB'
+      and target.status = 'active'
+      and target.curriculum_id is not null
+    order by target.exam_year desc nulls last, target.updated_at desc
+    limit 1
+  ) set_target;
+
+  if v_curriculum_id is null then
+    return new;
+  end if;
+
+  for v_question in
+    select qq.id, qq.subject, qq.topic, qq.correct_answer
+    from public.quiz_questions qq
+    where qq.quiz_id = new.quiz_id
+      and qq.subject is not null and btrim(qq.subject) <> ''
+      and qq.topic is not null and btrim(qq.topic) <> ''
+      and qq.correct_answer is not null and btrim(qq.correct_answer) <> ''
+  loop
+    select ct.id
+      into v_topic_id
+    from public.curriculum_topics ct
+    where ct.curriculum_id = v_curriculum_id
+      and lower(btrim(ct.subject)) = lower(btrim(v_question.subject))
+      and lower(btrim(ct.title)) = lower(btrim(v_question.topic))
+    order by ct.order_index nulls last, ct.id
+    limit 1;
+
+    if v_topic_id is null then
+      continue;
+    end if;
+
+    v_answer := lower(btrim(coalesce(new.answers ->> v_question.id::text, '')));
+    v_correct_answer := lower(btrim(v_question.correct_answer));
+    v_is_correct := v_answer <> '' and v_answer = v_correct_answer;
+
+    insert into public.student_topic_mastery (
+      user_id, curriculum_topic_id, questions_attempted, questions_correct,
+      accuracy, mastery_score, status, last_practiced_at, updated_at
+    )
+    values (
+      new.student_id, v_topic_id, 1,
+      case when v_is_correct then 1 else 0 end,
+      case when v_is_correct then 100 else 0 end,
+      case when v_is_correct then 100 else 0 end,
+      case when v_is_correct then 'learning' else 'weak' end,
+      coalesce(new.completed_at, now()), now()
+    )
+    on conflict (user_id, curriculum_topic_id)
+    do update set
+      questions_attempted = public.student_topic_mastery.questions_attempted + 1,
+      questions_correct = public.student_topic_mastery.questions_correct
+        + case when v_is_correct then 1 else 0 end,
+      accuracy = round((
+        (public.student_topic_mastery.questions_correct
+          + case when v_is_correct then 1 else 0 end)::numeric
+        / (public.student_topic_mastery.questions_attempted + 1)::numeric
+      ) * 100, 2),
+      mastery_score = round((
+        (public.student_topic_mastery.questions_correct
+          + case when v_is_correct then 1 else 0 end)::numeric
+        / (public.student_topic_mastery.questions_attempted + 1)::numeric
+      ) * 100)::integer,
+      last_practiced_at = greatest(
+        coalesce(public.student_topic_mastery.last_practiced_at, '-infinity'::timestamptz),
+        coalesce(new.completed_at, now())
+      ),
+      updated_at = now();
+  end loop;
+
+  perform public.refresh_student_curriculum_mastery(new.student_id, v_curriculum_id);
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_record_manual_quiz_attempt_mastery
+  on public.quiz_attempts;
+
+create trigger trg_record_manual_quiz_attempt_mastery
+after insert or update of completed_at, status
+on public.quiz_attempts
+for each row
+execute function public.record_manual_quiz_attempt_mastery();
+
+revoke all on function public.record_manual_quiz_attempt_mastery()
+  from public, anon, authenticated;
