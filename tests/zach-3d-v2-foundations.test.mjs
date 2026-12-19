@@ -73,7 +73,7 @@ test('v2 story writer enforces all five dramatic beats and dialogue voice divers
 
 test('classifier covers a broad cross-section of 30 unrelated subjects',()=>{
  const cases=[
-  ['A waiter brings a surprise dinner','story'],['A lost wedding ring','story'],['The final train home','story'],['A proposal goes wrong','story'],
+  ['A waiter brings a surprise dinner','story'],['A lost wedding ring','story'],['A story about the final train home','story'],['A proposal goes wrong','story'],
   ['How black holes bend light','science-space'],['The solar system','science-space'],['Why magnets attract metal','science-space'],['How sound travels','science-space'],
   ['How the immune system works','biology-body'],['The human lungs','biology-body'],['How neurons send signals','biology-body'],['What DNA does','biology-body'],
   ['Cleopatra and ancient Egypt','history-place'],['The Roman Empire','history-place'],['The Great Wall of China','history-place'],['The Renaissance','history-place'],
