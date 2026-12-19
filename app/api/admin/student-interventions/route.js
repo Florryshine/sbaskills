@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
+import { getWeeklyBucket } from '@/lib/student-followups-policy.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +14,7 @@ export async function GET() {
     const now = new Date();
     const inactiveCutoff = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
     const onboardingCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const week = getWeeklyBucket(now);
 
     const [profilesResult, weakResult, unfinishedResult, logsResult] = await Promise.all([
       supabase.from('profiles')
@@ -59,7 +61,7 @@ export async function GET() {
       if (lastActive && lastActive <= inactiveCutoff && profile.onboarding_completed !== false) {
         signals.push({
           student_id: profile.id,
-          signal_key: 'inactive-3-days',
+          signal_key: `inactive:${week}`,
           signal_type: 'inactivity',
           title: 'Inactive for 3+ days',
           detail: profile.last_active ? `Last active: ${profile.last_active}` : 'No activity date recorded.',
@@ -74,7 +76,7 @@ export async function GET() {
       if (!topic?.title || !profileById.has(row.user_id)) continue;
       signals.push({
         student_id: row.user_id,
-        signal_key: `weak-topic:${row.curriculum_topic_id}`,
+        signal_key: `weak-topic:${row.curriculum_topic_id}:${week}`,
         signal_type: 'weak_topic',
         title: `Needs help: ${topic.title}`,
         detail: `${topic.subject || 'JAMB'} • ${row.mastery_score}% mastery after ${row.questions_attempted} questions`,
