@@ -84,3 +84,14 @@ test('classifier covers a broad cross-section of 30 unrelated subjects',()=>{
  ];
  for(const [topic,type] of cases) assert.equal(classifyZachTopic(topic),type,topic);
 });
+
+test('golden Dinner Surprise and Spear-at-the-Universe fixtures classify and resolve required assets',async()=>{
+ const [dinner,spear]=await Promise.all([
+  readFile(new URL('./fixtures/zach-3d-v2/dinner-surprise.json',import.meta.url),'utf8').then(JSON.parse),
+  readFile(new URL('./fixtures/zach-3d-v2/spear-universe.json',import.meta.url),'utf8').then(JSON.parse),
+ ]);
+ assert.equal(classifyZachTopic(dinner.transcript,dinner.inputMode),dinner.productionType);
+ assert.equal(classifyZachTopic(spear.transcript,spear.inputMode),spear.productionType);
+ for(const name of [...dinner.requiredAssets,...spear.requiredAssets]) assert.equal(resolveZachV2Asset(name).status,'resolved',name);
+ for(const name of [...dinner.requiredEnvironments,...spear.requiredEnvironments]) assert.equal(resolveZachEnvironment(name).substituted,false,name);
+});
