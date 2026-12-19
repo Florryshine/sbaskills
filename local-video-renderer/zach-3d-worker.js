@@ -13,7 +13,6 @@ import { generateZachPackage, validateZachScript } from '../lib/zach-3d/pipeline
 import { alignZachPlanToAudio } from '../lib/zach-3d/audio-sync.mjs';
 import { validateZachScenePlan } from '../lib/zach-3d/scene-contract.mjs';
 import { buildZachAudioBed } from '../lib/zach-3d/audio-mix.mjs';
-import { getZachSceneAudioFilenames } from '../lib/zach-3d/audio-paths.mjs';
 import { synthesizeLine, getAudioExtension } from '../lib/podcastTTS.js';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
@@ -190,7 +189,7 @@ async function processJob(job) {
       }
       const sceneWav = path.join(workDir, 'scene-' + index + '.wav');
       const dialogueList = path.join(workDir, 'scene-' + index + '-dialogue.txt');
-      await writeFile(dialogueList, lineWavs.map(file => "file '" + file + "'").join('\\n') + '\\n');
+      await writeFile(dialogueList, lineWavs.map(file => "file '" + file + "'").join('\n') + '\n');
       await run('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', dialogueList, '-c:a', 'pcm_s16le', sceneWav], workDir, 90000);
       const sceneProbe = probe(sceneWav);
       const sceneDuration = Number(sceneProbe.format?.duration || sceneProbe.streams?.[0]?.duration || 0);
