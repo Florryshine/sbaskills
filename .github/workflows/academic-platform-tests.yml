@@ -11,6 +11,8 @@ on:
       - "components/AdminSidebar.js"
       - "app/jamb/practice/page.js"
       - "app/admin/student-interventions/page.js"
+      - "app/admin/jamb-readiness/page.js"
+      - "app/api/admin/jamb-readiness/route.js"
       - "app/api/admin/student-interventions/route.js"
       - "app/api/admin/quiz/upload/route.js"
       - "supabase/migrations/**"
