@@ -211,6 +211,17 @@ function buildProp(key, recipe = null) {
   } else if (/(planet-earth)/.test(name)) {
     const earth=new THREE.Mesh(new THREE.SphereGeometry(0.8,48,32),mat(0x2876a8,0.42)); earth.position.y=0.85; g.add(earth);
     const land=new THREE.Mesh(new THREE.IcosahedronGeometry(0.82,2),mat(0x4d9a67,0.85)); land.position.y=0.85; land.scale.set(1,0.25,0.9); g.add(land);
+  } else if (/(human-heart)/.test(name)) {
+    const heartMat=mat(0xc83e50,0.38,0.04);
+    const left=new THREE.Mesh(new THREE.SphereGeometry(0.22,24,18),heartMat); left.position.set(-0.13,0.72,0); left.scale.set(1,1.12,0.82); g.add(left);
+    const right=left.clone(); right.position.x=0.13; g.add(right);
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.42,24),heartMat); tip.position.set(0,0.43,0); tip.rotation.z=Math.PI; g.add(tip);
+    addCylinder(g,0.055,0.075,0.3,mat(0x9d3b4b),[-0.1,1.02,0],[0,0,-0.28]);
+    addCylinder(g,0.05,0.07,0.28,mat(0x9d3b4b),[0.12,1.03,0],[0,0,0.24]);
+  } else if (/(human-brain)/.test(name)) {
+    const brainMat=mat(0xe5a5a0,0.72);
+    for(let i=0;i<9;i++){const a=i*Math.PI*2/9;const lobe=new THREE.Mesh(new THREE.SphereGeometry(0.16,20,14),brainMat);lobe.position.set(Math.cos(a)*0.18,0.82+Math.sin(a)*0.12,Math.sin(a)*0.1);lobe.scale.set(1,0.85,0.9);g.add(lobe);}
+    g.add(box(0.035,0.42,0.035,mat(0xb77b79),[0,0.45,0]));
   } else if (/(black-hole)/.test(name)) {
     const core=new THREE.Mesh(new THREE.SphereGeometry(0.42,32,24),new THREE.MeshBasicMaterial({color:0x02030a})); core.position.y=1; g.add(core);
     const disk=new THREE.Mesh(new THREE.TorusGeometry(0.8,0.12,12,64),mat(0xf28b43,0.28,0.2)); disk.position.y=1; disk.rotation.x=Math.PI/2.35; g.add(disk);
@@ -327,6 +338,10 @@ export function buildGeneratedZachScenes(plan, width, height) {
     definition.props.forEach((id, index) => {
       const asset = assetsById.get(id);
       const prop = buildProp(asset?.asset || id, asset?.recipe || null);
+      if (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1') {
+        const metadata = asset?.asset ? resolveZachV2Asset(asset.asset) : null;
+        if (metadata?.status === 'resolved') prop.userData.zachAsset = metadata.asset;
+      }
       const pos = Array.isArray(asset?.position) ? asset.position : [(index - (definition.props.length - 1) / 2) * 1.8, 0, -0.7];
       prop.position.set(pos[0], pos[1], pos[2]);
       scene.add(prop);
