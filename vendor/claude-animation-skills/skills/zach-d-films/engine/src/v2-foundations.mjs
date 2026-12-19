@@ -8,8 +8,8 @@ export const ZACH_PRODUCTION_TYPES = Object.freeze([
 ]);
 
 const TOPIC_RULES = [
-  ['science-space', /\b(universe|space|galaxy|nebula|planet|black hole|gravity|orbit|star|cosmos|physics|quantum|spear|atom|atoms|solar system|electricity|magnet|energy|light|sound|chemical reaction|climate|weather)\b/i],
-  ['biology-body', /\b(body|brain|heart|blood|cell|cells|dna|virus|bacteria|organ|muscle|human|animal|biology|medical|immune system|lungs|kidney|digestive|neuron)\b/i],
+  ['science-space', /\b(universe|space|galaxy|nebula|planet|black hole|gravity|orbit|star|cosmos|physics|quantum|spear|atom|atoms|solar system|electricity|magnet|energy|light|sound|chemical reaction|climate|weather|sky|blue|volcano|erupt|newton|inertia|moon|photosynthesis)\b/i],
+  ['biology-body', /\b(body|brain|heart|blood|cell|cells|dna|virus|bacteria|organ|muscle|human|animal|biology|medical|immune system|lungs|kidney|digestive|neuron|vaccine|vaccines|sleep|digestion|mitosis|puppy|dog|pet)\b/i],
   ['history-place', /\b(history|historical|ancient|empire|kingdom|war|civilization|century|museum|monument|country|city|cleopatra|caesar|rome|roman|egypt|pyramid|great wall|renaissance|medieval|colonial)\b/i],
   ['process-machine', /\b(machine|engine|factory|manufactur|how .* work|process|device|robot|circuit|motor|pipeline|airplane|aircraft|flight|turbine|smartphone|assembly line|printing press|refrigerator|electric car)\b/i],
   ['data-economics', /\b(econom|money|market|inflation|price|trade|business|finance|statistics|data|growth|population|gdp|stock|unemployment|interest rate|debt|budget|currency|compound interest|supply and demand)\b/i],
@@ -18,8 +18,8 @@ const TOPIC_RULES = [
 export function classifyZachTopic(topic, inputMode='topic') {
   const text=String(topic||'').trim();
   if (!text) throw new TypeError('A topic is required for classification.');
-  if (inputMode==='story' || /\b(story|fiction|surprise|proposal|relationship|waiter|dinner|wedding ring)\b/i.test(text)) return 'story';
-  return TOPIC_RULES.find(([,pattern])=>pattern.test(text))?.[0] || 'process-machine';
+  if (inputMode==='story' || /\b(story|fiction|surprise|proposal|relationship|waiter|dinner|wedding ring|finds? a lost|returns? a lost|two friends|argue over|bargaining|bargains|lost puppy|lost wallet)\b/i.test(text)) return 'story';
+  return TOPIC_RULES.find(([,pattern])=>pattern.test(text))?.[0] || 'unknown';
 }
 
 const asset = (id, synonyms, bounds, extra={}) => Object.freeze({
@@ -53,7 +53,7 @@ export function resolveZachV2Asset(name, {recipe=null}={}) {
   const found=REGISTRY.get(key);
   if (found) return {status:'resolved',asset:found,substituted:false};
   if (recipe) return {status:'recipe',recipe:validateZachPrimitiveRecipe(recipe),substituted:false};
-  return {status:'unresolved',requested:String(name||''),fallback:{kind:'labelled-primitive',label:String(name||'Unknown object').slice(0,80),shape:'box'},substituted:false};
+  return {status:'unresolved',requested:String(name||''),fallback:{kind:'labelled-primitive',label:String(name||'Unknown object').slice(0,80),shape:'box'},substituted:true,reason:'unregistered-prop'};
 }
 export function validateZachPrimitiveRecipe(recipe) {
   if (!recipe || typeof recipe!=='object' || Array.isArray(recipe) || Object.keys(recipe).some(key=>key!=='parts') || !Array.isArray(recipe.parts) || recipe.parts.length<1 || recipe.parts.length>80) throw new TypeError('A procedural recipe must contain only 1-80 data-only parts.');
@@ -86,7 +86,7 @@ export function resolveZachEnvironment(name) {
   const aliases={ 'dining room':'restaurant','dining-room':'restaurant','city street':'street' };
   const id=aliases[key]||key;
   const provenance={licence:'SBA-original-procedural',source:'Shiney Brain Academy procedural environment kit'};
-  return ZACH_ENVIRONMENT_KITS[id] ? {id,kit:Object.freeze({...ZACH_ENVIRONMENT_KITS[id],...provenance}),substituted:false} : {id:'labelled-environment',kit:{kind:'neutral',walls:false,floor:'neutral',lighting:'studio',reflection:'studio-soft',label:String(name||'Unknown environment'),...provenance},substituted:false};
+  return ZACH_ENVIRONMENT_KITS[id] ? {id,kit:Object.freeze({...ZACH_ENVIRONMENT_KITS[id],...provenance}),substituted:false} : {id:'labelled-environment',kit:{kind:'neutral',walls:false,floor:'neutral',lighting:'studio',reflection:'studio-soft',label:String(name||'Unknown environment'),...provenance},substituted:true,reason:'unregistered-environment'};
 }
 export const ZACH_LIGHTING_PRESETS = Object.freeze({
   daylight:{key:0xffe6c7,fill:0xdceeff,intensity:2.7,ambient:1.7},
