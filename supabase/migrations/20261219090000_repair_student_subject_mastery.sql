@@ -66,13 +66,13 @@ begin
   where ct.curriculum_id = p_curriculum_id
   on conflict (user_id, curriculum_topic_id) do nothing;
 
-  -- A topic is not declared mastered from a tiny sample. Five attempts are
-  -- required, in addition to at least 80% accuracy.
+  -- A topic is not declared mastered or weak from a tiny sample.
+  -- Five attempts are required before making either diagnosis.
   update public.student_topic_mastery stm
   set status = case
       when stm.questions_attempted >= 5 and stm.mastery_score >= 80 then 'mastered'
-      when stm.questions_attempted > 0 and stm.mastery_score >= 60 then 'learning'
-      when stm.questions_attempted > 0 then 'weak'
+      when stm.questions_attempted >= 5 and stm.mastery_score < 60 then 'weak'
+      when stm.questions_attempted > 0 then 'learning'
       else 'not_started'
     end,
     updated_at = now()
