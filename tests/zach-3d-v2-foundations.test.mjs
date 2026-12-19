@@ -70,3 +70,17 @@ test('v2 story writer enforces all five dramatic beats and dialogue voice divers
  assert.throws(()=>validateZachScript({...script,beats:script.beats.slice(1)},60,150,'story'),/missing roles/);
  assert.deepEqual(Object.keys(VOICES).sort(),['host_a','host_b','host_c','host_d','host_e','host_f']);
 });
+
+test('classifier covers a broad cross-section of 30 unrelated subjects',()=>{
+ const cases=[
+  ['A waiter brings a surprise dinner','story'],['A lost wedding ring','story'],['The final train home','story'],['A proposal goes wrong','story'],
+  ['How black holes bend light','science-space'],['The solar system','science-space'],['Why magnets attract metal','science-space'],['How sound travels','science-space'],
+  ['How the immune system works','biology-body'],['The human lungs','biology-body'],['How neurons send signals','biology-body'],['What DNA does','biology-body'],
+  ['Cleopatra and ancient Egypt','history-place'],['The Roman Empire','history-place'],['The Great Wall of China','history-place'],['The Renaissance','history-place'],
+  ['How an aircraft engine works','process-machine'],['Inside a smartphone','process-machine'],['How a refrigerator works','process-machine'],['The factory assembly line','process-machine'],
+  ['What GDP measures','data-economics'],['Why inflation rises','data-economics'],['Compound interest','data-economics'],['Supply and demand','data-economics'],
+  ['The meaning of infinity','abstract'],['What is free will','abstract'],['The nature of memory','abstract'],['The probability paradox','abstract'],
+  ['How electricity is generated','science-space'],['How the digestive system works','biology-body'],
+ ];
+ for(const [topic,type] of cases) assert.equal(classifyZachTopic(topic),type,topic);
+});
