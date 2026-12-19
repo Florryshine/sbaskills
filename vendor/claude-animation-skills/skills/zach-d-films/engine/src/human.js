@@ -95,7 +95,8 @@ function buildHead(M, { helmet = false, hood = false, hairStyle = 'short', faceS
   const faceProfiles = { oval:[0.88,1.1,1.0], round:[1.08,1.02,1.04], angular:[0.92,1.05,0.92], broad:[1.15,1.0,1.05], long:[0.9,1.2,0.92] };
   const faceScale = faceProfiles[faceShape] || faceProfiles.oval;
   const skull = sph(0.1, M.skin, [0, 0.095, 0], faceScale, 48); head.add(skull);
-  const cheeks = sph(0.08, M.skin, [0, 0.06, 0.022], [faceScale[0]*1.19, faceScale[1]*0.77, faceScale[2]], 40); head.add(cheeks);
+  const cheekScale = faceShape === 'oval' || !faceShape ? [1.05,0.85,1.0] : [faceScale[0]*1.19, faceScale[1]*0.77, faceScale[2]];
+  const cheeks = sph(0.08, M.skin, [0, 0.06, 0.022], cheekScale, 40); head.add(cheeks);
   const chin = sph(0.05, M.skin, [0, -0.04, 0.06], [1.0, 0.9, 0.85], 32); jaw.add(chin);
   const jawM = sph(0.07, M.skin, [0, -0.02, 0.02], [1.08, 0.75, 1.0], 32); jaw.add(jawM);
   // nose
