@@ -33,3 +33,15 @@ test('space kits never request a floor and all assets record a licence and sourc
  for(const key of ['space','cosmos','nebula','galaxy']) assert.equal(resolveZachEnvironment(key).kit.floor,null);
  for(const entry of ZACH_ASSET_REGISTRY) { assert.ok(entry.licence); assert.ok(entry.source); assert.ok(entry.bounds.length===3); }
 });
+
+test('v2 request mode is opt-in and standard rendering requires explicit selection', async()=>{
+ const {validateZachGenerationRequest,validateZachScenePlan}=await import('../lib/zach-3d/scene-contract.mjs');
+ const v1=validateZachGenerationRequest({topic:'Explain gravity'});
+ assert.equal(v1.productionMode,false); assert.equal(v1.renderProfile,'fast');
+ const v2=validateZachGenerationRequest({topic:'Throwing a spear at the edge of the universe',productionMode:true,renderProfile:'standard'});
+ assert.equal(v2.productionType,'science-space'); assert.equal(v2.renderProfile,'standard');
+ const plan={version:2,productionType:'science-space',title:'Universe',durationSeconds:1,aspectRatio:'9:16',fps:30,characters:[{id:'narrator',appearance:{gender:'neutral',skinTone:'medium',hair:'short',outfit:'shirt'}}],assets:[{id:'space',type:'environment',asset:'space'}],scenes:[{id:'s1',start:0,end:1,narration:'Space bends.',characters:['narrator'],environment:'space',props:[],actions:[],camera:{position:[0,1,5],lookAt:[0,1,0],movement:'static'},lighting:'dramatic',effects:[],captions:[],soundEffects:[],transition:'cut'}]};
+ assert.equal(validateZachScenePlan(plan).version,2);
+ const unsafe=structuredClone(plan); unsafe.assets[0].asset='https://example.com/model.glb';
+ assert.throws(()=>validateZachScenePlan(unsafe),/registry ID/);
+});
