@@ -38,5 +38,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Check server-side module syntax
+        run: |
+          node --check lib/quizParser.js
+          node --check lib/student-followups.js
+          node --check lib/student-followups-policy.mjs
+          node --check app/api/admin/student-interventions/route.js
       - name: Run focused academic platform tests
         run: node --test tests/quiz-parser.test.mjs tests/student-followups-policy.test.mjs
