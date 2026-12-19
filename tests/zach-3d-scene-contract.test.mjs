@@ -160,3 +160,8 @@ test('v1 plans reject v2-only cast features to preserve legacy contract',()=>{
  const voice=validPlan(); voice.characters[0].voiceId='host_f';
  assert.throws(()=>validateZachScenePlan(voice),/voiceId is unsupported for scene-plan v1/);
 });
+
+test('v1 plans reject v2-only lighting presets',()=>{
+ const plan=validPlan(); plan.scenes[0].lighting='space';
+ assert.throws(()=>validateZachScenePlan(plan),/unsupported lighting for scene-plan v1/);
+});
