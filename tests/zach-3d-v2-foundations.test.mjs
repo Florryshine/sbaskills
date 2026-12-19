@@ -31,6 +31,7 @@ test('unknown assets can be expressed as bounded data-only procedural recipes',(
  assert.equal(result.status,'recipe');
  assert.equal(result.recipe.licence,'SBA-original-procedural'); assert.ok(result.recipe.source);
  assert.throws(()=>validateZachPrimitiveRecipe({parts:[{shape:'javascript',position:[0,0,0]}]}),/unsupported shape/);
+ assert.throws(()=>validateZachPrimitiveRecipe({parts:[{shape:'box',position:[0,0,0],url:'https://bad.example/model.glb'}]}),/non-data field/);
  assert.throws(()=>validateZachPrimitiveRecipe({parts:[{shape:'box',position:[999,0,0]}]}),/bounded/);
  assert.throws(()=>validateZachPrimitiveRecipe({parts:[{shape:'curve',points:[[0,0,0],[999,0,0]]}]}),/bounded/);
 });
@@ -50,6 +51,8 @@ test('v2 request mode is opt-in and standard rendering requires explicit selecti
  assert.equal(validateZachScenePlan(plan).version,2);
  const unsafe=structuredClone(plan); unsafe.assets[0].asset='https://example.com/model.glb';
  assert.throws(()=>validateZachScenePlan(unsafe),/registry ID/);
+ const executable=structuredClone(plan); executable.scenes[0].actions=[{characterId:'narrator',type:'idle',start:0,end:1,script:'fetch(https://bad.example)'}];
+ assert.throws(()=>validateZachScenePlan(executable),/not permitted in a data-only v2 plan/);
 });
 
 test('browser-bundled registry stays byte-identical to the server validator registry',async()=>{
