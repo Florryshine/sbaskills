@@ -153,6 +153,14 @@ export async function POST(request) {
 
     const now = new Date().toISOString();
     const supabase = createAdminClient();
+    const { data: previous, error: previousError } = await supabase
+      .from('student_intervention_logs')
+      .select('contacted_at')
+      .eq('student_id', studentId)
+      .eq('signal_key', signalKey)
+      .maybeSingle();
+    if (previousError) throw previousError;
+
     const { data, error } = await supabase.from('student_intervention_logs').upsert({
       student_id: studentId,
       signal_key: signalKey,
@@ -160,7 +168,7 @@ export async function POST(request) {
       status,
       notes: notes || null,
       created_by: auth.user.id,
-      contacted_at: status === 'contacted' ? now : null,
+      contacted_at: status === 'contacted' ? (previous?.contacted_at || now) : previous?.contacted_at || null,
       resolved_at: status === 'resolved' ? now : null,
       updated_at: now,
     }, { onConflict: 'student_id,signal_key' }).select().single();
