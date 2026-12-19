@@ -13,13 +13,33 @@ export default function NotificationBell() {
   useEffect(() => {
     let active = true;
 
+    let notificationChannel = null;
+    let currentUserId = null;
+
     async function loadUnread() {
       const { data: auth } = await supabase.auth.getUser();
       if (!active) return;
 
       if (!auth?.user) {
+        currentUserId = null;
         setUnread(0);
         return;
+      }
+
+      if (currentUserId !== auth.user.id) {
+        currentUserId = auth.user.id;
+        if (notificationChannel) supabase.removeChannel(notificationChannel);
+        notificationChannel = supabase
+          .channel(`student-notifications-${auth.user.id}`)
+          .on('postgres_changes', {
+            event: '*',
+            schema: 'public',
+            table: 'student_notifications',
+            filter: `user_id=eq.${auth.user.id}`,
+          }, () => {
+            loadUnread();
+          })
+          .subscribe();
       }
 
       const { count, error } = await supabase
@@ -43,6 +63,7 @@ export default function NotificationBell() {
     return () => {
       active = false;
       listener?.subscription.unsubscribe();
+      if (notificationChannel) supabase.removeChannel(notificationChannel);
       window.removeEventListener('sba-notifications-changed', handleNotificationChange);
     };
   }, [pathname]);
