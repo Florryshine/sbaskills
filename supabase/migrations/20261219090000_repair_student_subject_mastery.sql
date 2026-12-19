@@ -323,3 +323,65 @@ begin
   end loop;
 end;
 $$;
+
+
+-- Random JAMB practice selection must draw from the whole eligible bank, not
+-- only the first 300/500 rows returned by the client-side query.
+create or replace function public.get_random_jamb_practice_questions(
+  p_subject text default null,
+  p_topic text default null,
+  p_curriculum_topic_id uuid default null,
+  p_limit integer default 10
+)
+returns table (
+  id uuid,
+  subject text,
+  topic text,
+  year integer,
+  question text,
+  option_a text,
+  option_b text,
+  option_c text,
+  option_d text,
+  correct_answer text,
+  explanation text
+)
+language sql
+volatile
+security invoker
+set search_path = public
+as $$
+  select
+    pq.id,
+    pq.subject,
+    pq.topic,
+    pq.year,
+    pq.question,
+    pq.option_a,
+    pq.option_b,
+    pq.option_c,
+    pq.option_d,
+    pq.correct_answer,
+    pq.explanation
+  from public.past_questions pq
+  where upper(pq.exam_type) = 'JAMB'
+    and (
+      p_subject is null
+      or lower(btrim(pq.subject)) = lower(btrim(p_subject))
+    )
+    and (
+      p_topic is null
+      or lower(btrim(pq.topic)) = lower(btrim(p_topic))
+    )
+    and (
+      p_curriculum_topic_id is null
+      or pq.curriculum_topic_id = p_curriculum_topic_id
+    )
+  order by random()
+  limit least(greatest(coalesce(p_limit, 10), 1), 50);
+$$;
+
+revoke all on function public.get_random_jamb_practice_questions(text, text, uuid, integer)
+  from public, anon;
+grant execute on function public.get_random_jamb_practice_questions(text, text, uuid, integer)
+  to authenticated;
