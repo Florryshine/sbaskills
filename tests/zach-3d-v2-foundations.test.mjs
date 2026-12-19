@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { classifyZachTopic, resolveZachV2Asset, resolveZachEnvironment, validateZachPrimitiveRecipe, ZACH_ASSET_REGISTRY } from '../lib/zach-3d/v2-foundations.mjs';
 
 test('classifies varied topics into all supported production types',()=>{
@@ -45,4 +46,12 @@ test('v2 request mode is opt-in and standard rendering requires explicit selecti
  assert.equal(validateZachScenePlan(plan).version,2);
  const unsafe=structuredClone(plan); unsafe.assets[0].asset='https://example.com/model.glb';
  assert.throws(()=>validateZachScenePlan(unsafe),/registry ID/);
+});
+
+test('browser-bundled registry stays byte-identical to the server validator registry',async()=>{
+ const [server,browser]=await Promise.all([
+  readFile(new URL('../lib/zach-3d/v2-foundations.mjs',import.meta.url),'utf8'),
+  readFile(new URL('../vendor/claude-animation-skills/skills/zach-d-films/engine/src/v2-foundations.mjs',import.meta.url),'utf8'),
+ ]);
+ assert.equal(browser,server);
 });
