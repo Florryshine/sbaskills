@@ -234,13 +234,16 @@ function buildProp(key, recipe = null) {
 
 function buildEnvironment(scene, key, visualStyle = 'cinematic', lighting = 'daylight', environmentKit = null) {
   const name = String(key || '').toLowerCase();
+  const v2 = globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1';
   const outdoor = /(street|city|outdoor|park|field|forest|nature|beach|mountain|volcano|desert|countryside|farm)/.test(name);
   const space = environmentKit?.kind === 'cosmic' || /(space|orbit|moon|planet|cosmos|nebula|galaxy)/.test(name);
   const underwater = /(underwater|ocean|sea)/.test(name);
   scene.background = new THREE.Color(space ? 0x071426 : underwater ? 0x07516c : outdoor ? 0x8db9df : 0x9aa8b8);
   scene.fog = new THREE.Fog(scene.background, visualStyle === 'dramatic' ? 11 : 14, visualStyle === 'dramatic' ? 34 : 42);
-  const floorMat = mat(outdoor ? COLORS.road : underwater ? 0x164f64 : 0x9da9b3, 0.88);
-  if (!(space && (globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1'))) {
+  const floorColors = { wood: 0x79583f, tile: 0xd5d7d7, carpet: 0x59697d, asphalt: COLORS.road, neutral: 0x9da9b3 };
+  const floorColor = v2 && environmentKit?.floor ? floorColors[environmentKit.floor] || 0x9da9b3 : outdoor ? COLORS.road : underwater ? 0x164f64 : 0x9da9b3;
+  const floorMat = mat(floorColor, 0.88);
+  if (!(space && v2)) {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), floorMat);
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.04; floor.receiveShadow = true; scene.add(floor);
   }
@@ -263,7 +266,6 @@ function buildEnvironment(scene, key, visualStyle = 'cinematic', lighting = 'day
       star.position.set(Math.sin(i * 12.989) * 25, 2 + (i % 13) * 1.4, -12 - (i % 9) * 3); scene.add(star);
     }
   }
-  const v2 = globalThis.ZACH_3D_ENGINE_V2 === true || new URLSearchParams(location.search).get('v2') === '1';
   const preset = ZACH_LIGHTING_PRESETS[lighting] || ZACH_LIGHTING_PRESETS.daylight;
   const hemi = new THREE.HemisphereLight(v2 ? preset.fill : 0xdceeff, 0x49525d, v2 ? preset.ambient : visualStyle === 'bright' ? 2.0 : visualStyle === 'dramatic' ? 1.25 : 1.7); scene.add(hemi);
   const keyLight = new THREE.DirectionalLight(v2 ? preset.key : visualStyle === 'dramatic' ? 0xd7e5ff : 0xffe6c7, v2 ? preset.intensity : visualStyle === 'bright' ? 3.0 : 2.7);
