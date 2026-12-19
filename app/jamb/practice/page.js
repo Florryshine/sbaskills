@@ -17,8 +17,9 @@ export default function JAMBPracticePage() {
   const supabase = createBrowserClient();
   const [subject, setSubject] = useState(() => getInitialParam('subject'));
   const [topic, setTopic] = useState(() => getInitialParam('topic'));
+  const [curriculumTopicId, setCurriculumTopicId] = useState(() => getInitialParam('curriculumTopicId'));
   const [recommendedTopic, setRecommendedTopic] = useState(null);
-  const mode = topic ? 'topic' : subject ? 'subject' : 'mixed';
+  const mode = (topic || curriculumTopicId) ? 'topic' : subject ? 'subject' : 'mixed';
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -35,6 +36,7 @@ export default function JAMBPracticePage() {
   useEffect(() => {
     setSubject(getInitialParam('subject'));
     setTopic(getInitialParam('topic'));
+    setCurriculumTopicId(getInitialParam('curriculumTopicId'));
     setMissionItemId(getInitialParam('item'));
   }, []);
 
@@ -77,15 +79,24 @@ export default function JAMBPracticePage() {
           const byId = new Map((missionQuestions || []).map(q => [q.id, q]));
           data = item.question_ids.map(id => byId.get(id)).filter(Boolean);
         }
-      } else if (topic || subject) {
+      } else if (curriculumTopicId || topic || subject) {
+        if (curriculumTopicId) {
+          const { data: topicRecord, error: topicRecordError } = await supabase
+            .from('curriculum_topics')
+            .select('id, subject, title')
+            .eq('id', curriculumTopicId)
+            .maybeSingle();
+          if (topicRecordError) error = topicRecordError;
+          if (topicRecord) setRecommendedTopic(topicRecord);
+        }
         const result = await supabase.rpc('get_random_jamb_practice_questions', {
-          p_subject: subject || null,
-          p_topic: topic || null,
-          p_curriculum_topic_id: null,
+          p_subject: curriculumTopicId ? null : (subject || null),
+          p_topic: curriculumTopicId ? null : (topic || null),
+          p_curriculum_topic_id: curriculumTopicId || null,
           p_limit: PRACTICE_SIZE,
         });
         data = result.data || [];
-        error = result.error;
+        if (result.error) error = result.error;
       } else {
         // Phase B: when no explicit topic was requested, start with the student's
         // weakest mapped curriculum topic. Unmapped banks still have a safe fallback.
@@ -149,7 +160,7 @@ export default function JAMBPracticePage() {
     }
 
     load();
-  }, [subject, topic, missionItemId]);
+  }, [subject, topic, curriculumTopicId, missionItemId]);
 
   const current = questions[currentIndex];
   const title = topic || subject || (recommendedTopic?.title ? `Recommended: ${recommendedTopic.title}` : 'Mixed JAMB Practice');
