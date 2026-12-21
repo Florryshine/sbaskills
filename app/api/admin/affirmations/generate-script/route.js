@@ -45,7 +45,14 @@ Before responding, check that there are exactly ${count} non-empty, distinct aff
       prompt,
       (output) => parseJsonFromText(output, 'object'),
       (parsed) => validateAffirmationScript(parsed, count),
-      1800
+      1800,
+      {
+        // Keep this interactive route inside Vercel's 45-second function
+        // window. A slow Gemini key/model must not block every fallback.
+        attemptTimeoutMs: 7500,
+        totalTimeoutMs: 34000,
+        repairInvalidResponse: false,
+      }
     );
 
     if (!result) {
