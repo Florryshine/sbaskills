@@ -14,6 +14,22 @@ test('rejects a stalled provider at the configured deadline', async () => {
   );
 });
 
+test('aborts the underlying provider request when its deadline expires', async () => {
+  const controller = new AbortController();
+  await assert.rejects(
+    withTimeout(
+      () => new Promise((_, reject) => {
+        controller.signal.addEventListener('abort', () => reject(new Error('aborted')));
+      }),
+      10,
+      'Gemini',
+      () => controller.abort()
+    ),
+    /Gemini timed out after 10ms/
+  );
+  assert.equal(controller.signal.aborted, true);
+});
+
 test('preserves provider errors instead of disguising them as timeouts', async () => {
   await assert.rejects(
     withTimeout(() => Promise.reject(new Error('invalid API key')), 100, 'Groq'),
