@@ -29,7 +29,11 @@ export default function AffirmationStudioPage() {
   const [voice, setVoice] = useState('host_a');
   const [speed, setSpeed] = useState('0.8');
   const [emotion, setEmotion] = useState('calm');
-  const [audioUrl, setAudioUrl] = useState('');
+  const [audioSegments, setAudioSegments] = useState([]);
+  const [savingVideo, setSavingVideo] = useState(false);
+  const [savedVideo, setSavedVideo] = useState(null);
+  const [videoTitle, setVideoTitle] = useState('JAMB Student Affirmations | Shiney Brain Academy');
+  const segmentIndexRef = useRef(0);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState('');
@@ -39,7 +43,7 @@ export default function AffirmationStudioPage() {
   const startRef = useRef(0), stopRef = useRef(null);
 
   const lines = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
-  const duration = Math.max(12, lines.length * 4.5 + 3);
+  const duration = audioSegments.reduce((sum, item) => sum + (item.duration || 0), 0) || 12;
 
   useEffect(() => {
     fetch('/api/admin/quote-loops/audio-list').then(r => readApiResponse(r)).then(d=>setTracks(d.tracks||[])).catch(()=>{});
@@ -75,7 +79,7 @@ export default function AffirmationStudioPage() {
       }
       setIntro(data.script.intro);
       setText(data.script.affirmations.join('\n'));
-      setAudioUrl('');
+      setAudioSegments([]);
     } catch (e) { setError(e.message); }
     finally { setGeneratingScript(false); }
   };
@@ -93,9 +97,17 @@ export default function AffirmationStudioPage() {
     if (!lines.length) return setError('Add at least one affirmation.');
     setBusy(true); setError('');
     try {
-      const res = await fetch('/api/admin/affirmations/narration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:[intro,...lines].join('. '),voice,speed:Number(speed),emotion})});
+      const res = await fetch('/api/admin/affirmations/narration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({segments:[intro,...lines],voice,speed:Number(speed),emotion})});
       const data=await readApiResponse(res); if(!res.ok) throw new Error(data.error||'Narration failed');
-      setAudioUrl('data:'+data.mimeType+';base64,'+data.audioBase64);
+      if (!Array.isArray(data.audioSegments) || data.audioSegments.length !== lines.length + 1) throw new Error('Narration did not return every affirmation segment.');
+      const Ctx=window.AudioContext||window.webkitAudioContext, ac=new Ctx();
+      const decoded=[];
+      for (const item of data.audioSegments) {
+        const raw=Uint8Array.from(atob(item.audioBase64), c=>c.charCodeAt(0));
+        const buffer=await ac.decodeAudioData(raw.buffer.slice(0));
+        decoded.push({...item,duration:buffer.duration});
+      }
+      await ac.close(); setAudioSegments(decoded); setSavedVideo(null);
     } catch(e) { setError(e.message); } finally { setBusy(false); }
   };
 
@@ -104,8 +116,8 @@ export default function AffirmationStudioPage() {
     const ctx=canvas.getContext('2d'); canvas.width=W; canvas.height=H;
     const draw=(now)=>{
       const elapsed=recording ? (now-startRef.current)/1000 : 0;
-      const index=Math.max(0,Math.min(Math.max(0,lines.length-1),Math.floor(Math.max(0,elapsed-2)/4.5)));
-      const local=Math.max(0,Math.min(1,(elapsed-2-index*4.5)/.8));
+      const index=Math.max(0,Math.min(Math.max(0,lines.length),segmentIndexRef.current));
+      const local=1;
       const vid=videoRef.current;
       if(vid && vid.readyState>=2 && vid.videoWidth) {
         const scale=Math.max(W/vid.videoWidth,H/vid.videoHeight);
@@ -121,14 +133,14 @@ export default function AffirmationStudioPage() {
       ctx.fillStyle='rgba(255,255,255,.88)';ctx.font='700 22px Arial';ctx.letterSpacing='4px';
       ctx.fillText('SHINEY BRAIN ACADEMY',W/2,H*.13);
       ctx.letterSpacing='0px';
-      const title = elapsed < 2 ? intro : (lines[index] || lines[0] || 'I WILL SUCCEED.');
+      const title = index === 0 ? intro : (lines[index-1] || lines[0] || 'I WILL SUCCEED.');
       ctx.font='900 66px Arial';
       let wrapped=wrap(ctx,title.toUpperCase(),W*.84);
       while(wrapped.length>4 && ctx.font.match(/(\d+)px/)[1]>38) { const n=Number(ctx.font.match(/(\d+)px/)[1])-4;ctx.font='900 '+n+'px Arial';wrapped=wrap(ctx,title.toUpperCase(),W*.84); }
       const fs=Number(ctx.font.match(/(\d+)px/)[1]), lineH=fs*1.22;
       const base=H*.49-(wrapped.length-1)*lineH/2;
-      ctx.save();ctx.globalAlpha=elapsed<2?Math.min(1,elapsed/0.7):Math.min(1,local);
-      ctx.translate(W/2, H*.49);ctx.scale(.96+.04*Math.min(1,local),.96+.04*Math.min(1,local));
+      ctx.save();ctx.globalAlpha=1;
+      ctx.translate(W/2, H*.49);ctx.scale(1,1);
       ctx.translate(-W/2,-H*.49);
       ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=22;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(5,20,32,.75)';ctx.lineWidth=5;
       wrapped.forEach((ln,i)=>{const y=base+i*lineH;ctx.strokeText(ln,W/2,y);ctx.fillText(ln,W/2,y);});
@@ -144,27 +156,59 @@ export default function AffirmationStudioPage() {
   },[text,intro,recording,duration]);
 
   const startRecording=async()=>{
-    if(!audioUrl) return setError('Generate the narration first.');
+    if(!audioSegments.length) return setError('Generate the narration first.');
     if(!lines.length) return setError('Add affirmations first.');
-    setError('');
+    setError(''); setSavedVideo(null);
     try {
       const Ctx=window.AudioContext||window.webkitAudioContext, ac=new Ctx();audioCtxRef.current=ac;
       const dest=ac.createMediaStreamDestination();
-      const narration=new Audio(audioUrl);narration.crossOrigin='anonymous';
-      const ns=ac.createMediaElementSource(narration);ns.connect(dest);
       const musicEl=music?new Audio(music):null;
-      if(musicEl){musicEl.loop=true;musicEl.volume=1;const ms=ac.createMediaElementSource(musicEl);const gain=ac.createGain();gain.gain.value=.10;ms.connect(gain);gain.connect(dest);}
+      if(musicEl){musicEl.loop=true;const ms=ac.createMediaElementSource(musicEl);const gain=ac.createGain();gain.gain.value=.10;ms.connect(gain);gain.connect(dest);}
+      const decoded=[];
+      for(const item of audioSegments){
+        const raw=Uint8Array.from(atob(item.audioBase64),c=>c.charCodeAt(0));
+        decoded.push(await ac.decodeAudioData(raw.buffer.slice(0)));
+      }
       await ac.resume();
       if(videoRef.current){videoRef.current.currentTime=0;await videoRef.current.play().catch(()=>{});}
       const stream=new MediaStream([...canvasRef.current.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
       const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
       const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);chunksRef.current=[];
       rec.ondataavailable=e=>{if(e.data?.size)chunksRef.current.push(e.data);};
-      rec.onstop=()=>{const blob=new Blob(chunksRef.current,{type:rec.mimeType||'video/webm'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='sba-jamb-affirmation.'+(blob.type.includes('mp4')?'mp4':'webm');a.click();setRecording(false);if(videoRef.current)videoRef.current.pause();ac.close().catch(()=>{});};
-      recorderRef.current=rec;startRef.current=performance.now();rec.start(250);setRecording(true);
-      await narration.play();
-      if(musicEl) await musicEl.play().catch(()=>{});
-      stopRef.current=setTimeout(()=>{if(rec.state==='recording')rec.stop();},Math.max(duration*1000,narration.duration*1000||0));
+      rec.onstop=async()=>{
+        const blob=new Blob(chunksRef.current,{type:rec.mimeType||'video/webm'});
+        const ext=blob.type.includes('mp4')?'mp4':'webm';
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement('a');a.href=url;a.download='sba-jamb-affirmation.'+ext;a.click();
+        setRecording(false);if(videoRef.current)videoRef.current.pause();ac.close().catch(()=>{});
+        setSavingVideo(true);
+        try {
+          const prep=await fetch('/api/admin/affirmations/upload-url',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contentType:blob.type,size:blob.size})});
+          const upload=await readApiResponse(prep);if(!prep.ok)throw new Error(upload.error||'Could not prepare Cloudflare upload.');
+          const put=await fetch(upload.uploadUrl,{method:'PUT',headers:{'Content-Type':blob.type},body:blob});
+          if(!put.ok)throw new Error('Cloudflare R2 upload failed ('+put.status+'). Your downloaded video is safe; retry saving.');
+          const save=await fetch('/api/admin/affirmations/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+            storagePath:upload.storagePath,videoUrl:upload.publicUrl,title:videoTitle,
+            description:'Affirmation video for JAMB students from Shiney Brain Academy.',
+            affirmations:lines,durationSeconds:decoded.reduce((sum,b)=>sum+b.duration,0),
+            fileSize:blob.size,mimeType:blob.type
+          })});
+          const saved=await readApiResponse(save);if(!save.ok)throw new Error(saved.error||'Video uploaded but database save failed.');
+          setSavedVideo(saved);
+        } catch(err){setError('Video downloaded, but cloud save failed: '+err.message);}
+        finally{setSavingVideo(false);setTimeout(()=>URL.revokeObjectURL(url),60000);}
+      };
+      recorderRef.current=rec;startRef.current=performance.now();segmentIndexRef.current=0;rec.start(250);setRecording(true);
+      if(musicEl)musicEl.play().catch(()=>{});
+      const sources=[];
+      let cursor=ac.currentTime+0.12;
+      decoded.forEach((buffer,index)=>{
+        const source=ac.createBufferSource();source.buffer=buffer;source.connect(dest);source.start(cursor);
+        source.onended=()=>{if(segmentIndexRef.current===index)segmentIndexRef.current=Math.min(index+1,decoded.length-1);};
+        sources.push(source);cursor+=buffer.duration;
+      });
+      const total=decoded.reduce((sum,b)=>sum+b.duration,0);
+      stopRef.current=setTimeout(()=>{if(rec.state==='recording')rec.stop();},Math.ceil((total+0.35)*1000));
     } catch(e){setError(e.message||'Could not start recording. Try Chrome.');setRecording(false);}
   };
 
@@ -189,7 +233,7 @@ export default function AffirmationStudioPage() {
             <label className="text-sm font-semibold">Delivery<select value={emotion} onChange={e=>setEmotion(e.target.value)} className="mt-1 w-full rounded-lg border p-2"><option value="calm">Calm</option><option value="serious">Serious</option><option value="neutral">Neutral</option></select></label>
           </div>
           <button onClick={generateVoice} disabled={busy} className="rounded-xl bg-blue-700 px-4 py-3 font-bold text-white disabled:opacity-50">{busy?'Working…':'Generate slow narration'}</button>
-          {audioUrl&&<audio controls src={audioUrl} className="w-full"/>}
+          {audioSegments.length>0&&<div className="space-y-1 text-xs text-slate-700">{audioSegments.map((segment,i)=><div key={i} className="flex items-center justify-between gap-2"><span className="truncate">{i===0?'Opening: ':`Affirmation ${i}: `}{segment.text}</span><audio controls src={'data:'+segment.mimeType+';base64,'+segment.audioBase64} className="w-36"/></div>)}</div>}
         </div>
         <div className="rounded-xl border p-3 space-y-3">
           <h2 className="font-black">Scenery / stock background</h2>
@@ -199,9 +243,11 @@ export default function AffirmationStudioPage() {
           <p className="text-xs text-slate-500">If no stock clip is found, the video uses a calm branded gradient.</p>
         </div>
         <label className="block text-sm font-bold">Quiet background music<select value={music} onChange={e=>setMusic(e.target.value)} className="mt-2 w-full rounded-xl border p-3"><option value="">No music</option>{tracks.map((t,i)=><option key={t}>{t}</option>)}</select></label>
-        <button onClick={startRecording} disabled={recording||!audioUrl} className="w-full rounded-xl bg-yellow-400 px-4 py-4 font-black text-slate-950 disabled:opacity-50">{recording?'Recording affirmation video…':'Create & download affirmation video'}</button>
+        <label className="block text-sm font-bold">Video title<input value={videoTitle} onChange={e=>setVideoTitle(e.target.value)} className="mt-2 w-full rounded-xl border p-3" /></label>
+        <button onClick={startRecording} disabled={recording||!audioSegments.length||savingVideo} className="w-full rounded-xl bg-yellow-400 px-4 py-4 font-black text-slate-950 disabled:opacity-50">{recording?'Recording affirmation video…':savingVideo?'Uploading to Cloudflare and saving…':'Create, save & download affirmation video'}</button>
         {recording&&<div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-blue-600" style={{width:(progress*100)+'%'}}/></div>}
         {error&&<p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
+        {savedVideo&&<p className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Saved to Cloudflare R2 and Supabase. It is now available in the Social Engine as a draft. Content ID: {savedVideo.contentAssetId}</p>}
       </section>
       <aside className="space-y-3">
         <div className="overflow-hidden rounded-2xl bg-slate-950 p-3">
@@ -210,7 +256,7 @@ export default function AffirmationStudioPage() {
         </div>
         <video ref={videoRef} className="hidden" playsInline muted crossOrigin="anonymous"/>
         {background?.sourceUrl&&<a href={background.sourceUrl} target="_blank" rel="noreferrer" className="text-xs text-blue-700 underline">View stock source / licence details</a>}
-        <div className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">Estimated video length: {Math.round(duration)} seconds · {lines.length} affirmations. Each affirmation holds on screen for several seconds so students can repeat it.</div>
+        <div className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">Estimated video length: {Math.round(duration)} seconds · {lines.length} affirmations. Each text overlay follows its own narration segment.</div>
       </aside>
     </div>
   </main>;
