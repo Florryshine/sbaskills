@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createR2PresignedPut } from '@/lib/storage/r2PresignedUpload';
 
@@ -13,7 +14,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'A video file up to 250 MB is required.' }, { status: 400 });
     }
     const ext = type.includes('mp4') ? 'mp4' : 'webm';
-    const path = `affirmations/${new Date().toISOString().slice(0,10)}/${crypto.randomUUID()}.${ext}`;
+    const path = `affirmations/${new Date().toISOString().slice(0,10)}/${randomUUID()}.${ext}`;
     return NextResponse.json(createR2PresignedPut({ storagePath: path, contentType: type }));
   } catch (error) {
     return NextResponse.json({ error: error.message || 'Could not prepare Cloudflare upload.' }, { status: 500 });
