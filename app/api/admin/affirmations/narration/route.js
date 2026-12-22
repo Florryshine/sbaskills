@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { synthesizeLine, getAudioMimeType } from '@/lib/podcastTTS';
 import { requireAdminApi } from '@/lib/require-admin-api';
 
-export const maxDuration = 45;
+export const maxDuration = 60;
 
 export async function POST(request) {
   const __adminGuard = await requireAdminApi();
@@ -16,11 +16,10 @@ export async function POST(request) {
     const emotion = ['neutral', 'serious', 'calm'].includes(body.emotion) ? body.emotion : 'calm';
     const speed = Math.max(0.6, Math.min(1, Number(body.speed) || 0.8));
     if (segments.length) {
-      const audioSegments = [];
-      for (const segment of segments) {
+      const audioSegments = await Promise.all(segments.map(async (segment) => {
         const audio = await synthesizeLine(segment.slice(0, 1200), speaker, emotion, speed);
-        audioSegments.push({ audioBase64: audio.toString('base64'), mimeType: getAudioMimeType(audio), text: segment });
-      }
+        return { audioBase64: audio.toString('base64'), mimeType: getAudioMimeType(audio), text: segment };
+      }));
       return NextResponse.json({ audioSegments });
     }
     const audio = await synthesizeLine(text, speaker, emotion, speed);
