@@ -21,7 +21,7 @@ export async function POST(request) {
       topic_type: 'creator_video',
       subject: 'General',
       summary: caption || cleanTitle,
-      raw_content: lines.join('\\n').slice(0, 12000),
+      raw_content: lines.join('\n').slice(0, 12000),
       learning_objectives: [],
       key_concepts: lines.slice(0, 20),
       definitions: [], examples: [], facts: [], common_mistakes: [], sub_topics: [],
@@ -42,13 +42,17 @@ export async function POST(request) {
       metadata: {
         description: caption,
         hashtags: ['#ShineyBrainAcademy', '#JAMB', '#Affirmations'],
+        tags: ['jamb affirmations', 'study motivation nigeria', 'exam confidence', 'shiney brain academy'],
         affirmations: lines,
         storage_provider: 'r2',
         video_storage_path: storagePath,
         duration_seconds: Number(durationSeconds) || null,
       },
     }).select('id').single();
-    if (assetError) throw new Error('Content record could not be saved: ' + assetError.message);
+    if (assetError) {
+      await admin.from('knowledge_assets').delete().eq('id', knowledge.id);
+      throw new Error('Content record could not be saved: ' + assetError.message);
+    }
 
     const { error: mediaError } = await admin.from('media_files').insert({
       content_asset_id: asset.id,
