@@ -247,7 +247,7 @@ export default function AffirmationStudioPage() {
         <button onClick={startRecording} disabled={recording||!audioSegments.length||savingVideo} className="w-full rounded-xl bg-yellow-400 px-4 py-4 font-black text-slate-950 disabled:opacity-50">{recording?'Recording affirmation video…':savingVideo?'Uploading to Cloudflare and saving…':'Create, save & download affirmation video'}</button>
         {recording&&<div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-blue-600" style={{width:(progress*100)+'%'}}/></div>}
         {error&&<p role="alert" className="text-sm font-semibold text-red-600">{error}</p>}
-        {savedVideo&&<p className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Saved to Cloudflare R2 and Supabase. It is now available in the Social Engine as a draft. Content ID: {savedVideo.contentAssetId}</p>}
+        {savedVideo&&<p className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Saved to Cloudflare R2 and Supabase. It is now available in the Social Engine for channel selection. Content ID: {savedVideo.contentAssetId}</p>}
       </section>
       <aside className="space-y-3">
         <div className="overflow-hidden rounded-2xl bg-slate-950 p-3">
