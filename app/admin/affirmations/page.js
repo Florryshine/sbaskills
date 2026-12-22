@@ -95,6 +95,7 @@ export default function AffirmationStudioPage() {
 
   const generateVoice = async () => {
     if (!lines.length) return setError('Add at least one affirmation.');
+    if (!intro.trim()) return setError('Add an opening message before generating narration.');
     setBusy(true); setError('');
     try {
       const res = await fetch('/api/admin/affirmations/narration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({segments:[intro,...lines],voice,speed:Number(speed),emotion})});
@@ -223,8 +224,8 @@ export default function AffirmationStudioPage() {
           <label className="block text-sm font-semibold">Number of affirmations<select value={scriptCount} onChange={e=>setScriptCount(e.target.value)} className="mt-1 w-full rounded-lg border p-2"><option value="5">5 affirmations</option><option value="8">8 affirmations</option><option value="10">10 affirmations</option><option value="12">12 affirmations</option></select></label>
           <button type="button" onClick={generateScript} disabled={generatingScript||busy} className="rounded-xl bg-violet-700 px-4 py-3 font-bold text-white disabled:opacity-50">{generatingScript?'Writing your script…':'✨ Generate affirmation script'}</button>
         </div>
-        <label className="block text-sm font-bold">Opening message<input value={intro} onChange={e=>setIntro(e.target.value)} className="mt-2 w-full rounded-xl border p-3" /></label>
-        <label className="block text-sm font-bold">Affirmations <span className="font-normal text-slate-500">— one affirmation per line</span><textarea value={text} onChange={e=>setText(e.target.value)} rows={9} className="mt-2 w-full rounded-xl border p-3 text-base leading-7" /></label>
+        <label className="block text-sm font-bold">Opening message<input value={intro} onChange={e=>{setIntro(e.target.value);setAudioSegments([]);setSavedVideo(null);}} className="mt-2 w-full rounded-xl border p-3" /></label>
+        <label className="block text-sm font-bold">Affirmations <span className="font-normal text-slate-500">— one affirmation per line</span><textarea value={text} onChange={e=>{setText(e.target.value);setAudioSegments([]);setSavedVideo(null);}} rows={9} className="mt-2 w-full rounded-xl border p-3 text-base leading-7" /></label>
         <div className="rounded-xl bg-blue-50 p-3 space-y-3">
           <h2 className="font-black">Narration</h2>
           <div className="grid gap-3 sm:grid-cols-3">
