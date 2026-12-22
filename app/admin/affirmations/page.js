@@ -146,7 +146,7 @@ export default function AffirmationStudioPage() {
       ctx.shadowColor='rgba(0,0,0,.65)';ctx.shadowBlur=22;ctx.fillStyle='#fff';ctx.strokeStyle='rgba(5,20,32,.75)';ctx.lineWidth=5;
       wrapped.forEach((ln,i)=>{const y=base+i*lineH;ctx.strokeText(ln,W/2,y);ctx.fillText(ln,W/2,y);});
       ctx.restore();
-      ctx.fillStyle='rgba(255,255,255,.82)';ctx.font='500 22px Arial';ctx.fillText(elapsed<2?'TAKE A DEEP BREATH':'SAY IT WITH CONFIDENCE',W/2,H*.78);
+      ctx.fillStyle='rgba(255,255,255,.82)';ctx.font='500 22px Arial';ctx.fillText(index===0?'TAKE A DEEP BREATH':'SAY IT WITH CONFIDENCE',W/2,H*.78);
       ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(W*.12,H*.91,W*.76,3);
       ctx.fillStyle='#facc15';ctx.fillRect(W*.12,H*.91,W*.76*Math.min(1,elapsed/duration),3);
       if(recording) setProgress(Math.min(1,elapsed/duration));
