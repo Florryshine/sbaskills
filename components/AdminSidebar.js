@@ -10,6 +10,7 @@ const sections = [
     label: 'PEOPLE',
     items: [
       { href: '/admin/students', label: 'Students' },
+      { href: '/admin/student-interventions', label: 'Student Follow-up Queue' },
       { href: '/admin/tutor-activity', label: 'Tutors / Teachers' },
       { href: '/admin/roles', label: 'Roles & Permissions' },
     ],
@@ -25,6 +26,7 @@ const sections = [
       { href: '/admin/study-note-drafts', label: 'Study Notes' },
       { href: '/admin/theory-questions', label: 'Theory Questions' },
       { href: '/admin/past-questions/upload', label: 'Past Questions' },
+      { href: '/admin/jamb-readiness', label: 'JAMB Bank Readiness' },
       { href: '/admin/curriculum-sources', label: 'Curriculum' },
       { href: '/admin/submissions', label: 'Assignment Submissions' },
     ],

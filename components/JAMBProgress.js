@@ -122,7 +122,7 @@ export default function JAMBProgress() {
 
     const started = topics.filter(t => t.questions_attempted > 0);
     const weak = topics
-      .filter(t => t.status === 'weak' || (t.questions_attempted > 0 && t.mastery_score < 60))
+      .filter(t => t.questions_attempted >= 5 && t.mastery_score < 60)
       .sort((a, b) => (a.mastery_score - b.mastery_score) || (b.questions_attempted - a.questions_attempted));
 
     const learning = topics

@@ -1,0 +1,55 @@
+name: Academic platform regression tests
+
+on:
+  pull_request:
+    paths:
+      - "lib/quizParser.js"
+      - "lib/student-followups.js"
+      - "lib/student-followups-policy.mjs"
+      - "components/NotificationBell.js"
+      - "components/JAMBProgress.js"
+      - "components/AdminSidebar.js"
+      - "app/jamb/practice/page.js"
+      - "app/admin/student-interventions/page.js"
+      - "app/admin/jamb-readiness/page.js"
+      - "app/api/admin/jamb-readiness/route.js"
+      - "app/api/admin/student-interventions/route.js"
+      - "app/api/admin/quiz/upload/route.js"
+      - "supabase/migrations/**"
+      - "tests/quiz-parser.test.mjs"
+      - "tests/student-followups-policy.test.mjs"
+      - ".github/workflows/academic-platform-tests.yml"
+  push:
+    branches:
+      - master
+    paths:
+      - "lib/quizParser.js"
+      - "lib/student-followups.js"
+      - "lib/student-followups-policy.mjs"
+      - "components/NotificationBell.js"
+      - "app/api/admin/quiz/upload/route.js"
+      - "supabase/migrations/**"
+      - "tests/quiz-parser.test.mjs"
+      - "tests/student-followups-policy.test.mjs"
+
+concurrency:
+  group: academic-platform-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check server-side module syntax
+        run: |
+          node --check lib/quizParser.js
+          node --check lib/student-followups.js
+          node --check lib/student-followups-policy.mjs
+          node --check app/api/admin/student-interventions/route.js
+          node --check app/api/admin/jamb-readiness/route.js
+      - name: Run focused academic platform tests
+        run: node --test tests/quiz-parser.test.mjs tests/student-followups-policy.test.mjs

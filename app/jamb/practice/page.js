@@ -10,7 +10,6 @@ import { addPoints, updateStreak } from '@/lib/gamification';
 import { awardEligibleBadges } from '@/lib/badges';
 
 const PRACTICE_SIZE = 10;
-function shuffle(items) { return [...items].sort(() => Math.random() - 0.5); }
 function getInitialParam(name) { return typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get(name) || ''; }
 
 export default function JAMBPracticePage() {
@@ -18,8 +17,9 @@ export default function JAMBPracticePage() {
   const supabase = createBrowserClient();
   const [subject, setSubject] = useState(() => getInitialParam('subject'));
   const [topic, setTopic] = useState(() => getInitialParam('topic'));
+  const [curriculumTopicId, setCurriculumTopicId] = useState(() => getInitialParam('curriculumTopicId'));
   const [recommendedTopic, setRecommendedTopic] = useState(null);
-  const mode = topic ? 'topic' : subject ? 'subject' : 'mixed';
+  const mode = (topic || curriculumTopicId) ? 'topic' : subject ? 'subject' : 'mixed';
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -36,6 +36,7 @@ export default function JAMBPracticePage() {
   useEffect(() => {
     setSubject(getInitialParam('subject'));
     setTopic(getInitialParam('topic'));
+    setCurriculumTopicId(getInitialParam('curriculumTopicId'));
     setMissionItemId(getInitialParam('item'));
   }, []);
 
@@ -78,16 +79,24 @@ export default function JAMBPracticePage() {
           const byId = new Map((missionQuestions || []).map(q => [q.id, q]));
           data = item.question_ids.map(id => byId.get(id)).filter(Boolean);
         }
-      } else if (topic || subject) {
-        let query = supabase
-          .from('past_questions')
-          .select('id, subject, topic, year, question, option_a, option_b, option_c, option_d, correct_answer, explanation')
-          .eq('exam_type', 'JAMB');
-        if (subject) query = query.eq('subject', subject);
-        if (topic) query = query.eq('topic', topic);
-        const result = await query.limit(500);
-        data = shuffle(result.data || []).slice(0, PRACTICE_SIZE);
-        error = result.error;
+      } else if (curriculumTopicId || topic || subject) {
+        if (curriculumTopicId) {
+          const { data: topicRecord, error: topicRecordError } = await supabase
+            .from('curriculum_topics')
+            .select('id, subject, title')
+            .eq('id', curriculumTopicId)
+            .maybeSingle();
+          if (topicRecordError) error = topicRecordError;
+          if (topicRecord) setRecommendedTopic(topicRecord);
+        }
+        const result = await supabase.rpc('get_random_jamb_practice_questions', {
+          p_subject: curriculumTopicId ? null : (subject || null),
+          p_topic: curriculumTopicId ? null : (topic || null),
+          p_curriculum_topic_id: curriculumTopicId || null,
+          p_limit: PRACTICE_SIZE,
+        });
+        data = result.data || [];
+        if (result.error) error = result.error;
       } else {
         // Phase B: when no explicit topic was requested, start with the student's
         // weakest mapped curriculum topic. Unmapped banks still have a safe fallback.
@@ -110,30 +119,37 @@ export default function JAMBPracticePage() {
             .order('mastery_score', { ascending: true })
             .limit(20);
 
-          const focus = (weakRows || []).find(row => row.curriculum_topics && row.status !== 'mastered') || (weakRows || [])[0];
+          const rankedTopics = (weakRows || []).filter(row => row.curriculum_topics);
+          const focus = rankedTopics.find(row => row.status === 'weak' && row.questions_attempted >= 5)
+            || rankedTopics.find(row => row.questions_attempted > 0 && row.status !== 'mastered')
+            || rankedTopics.find(row => row.status === 'not_started')
+            || rankedTopics[0];
 
           if (focus?.curriculum_topic_id) {
-            const { data: mappedQuestions, error: mappedError } = await supabase
-              .from('past_questions')
-              .select('id, subject, topic, year, question, option_a, option_b, option_c, option_d, correct_answer, explanation')
-              .eq('exam_type', 'JAMB')
-              .eq('curriculum_topic_id', focus.curriculum_topic_id)
-              .limit(100);
+            const { data: mappedQuestions, error: mappedError } = await supabase.rpc('get_random_jamb_practice_questions', {
+              p_subject: null,
+              p_topic: null,
+              p_curriculum_topic_id: focus.curriculum_topic_id,
+              p_limit: PRACTICE_SIZE,
+            });
 
             if (!mappedError && mappedQuestions?.length) {
-              data = shuffle(mappedQuestions).slice(0, PRACTICE_SIZE);
+              data = mappedQuestions;
               setRecommendedTopic(focus.curriculum_topics);
+            } else if (mappedError) {
+              error = mappedError;
             }
           }
         }
 
         if (!data.length) {
-          const result = await supabase
-            .from('past_questions')
-            .select('id, subject, topic, year, question, option_a, option_b, option_c, option_d, correct_answer, explanation')
-            .eq('exam_type', 'JAMB')
-            .limit(300);
-          data = shuffle(result.data || []).slice(0, PRACTICE_SIZE);
+          const result = await supabase.rpc('get_random_jamb_practice_questions', {
+            p_subject: null,
+            p_topic: null,
+            p_curriculum_topic_id: null,
+            p_limit: PRACTICE_SIZE,
+          });
+          data = result.data || [];
           error = result.error;
         }
       }
@@ -144,7 +160,7 @@ export default function JAMBPracticePage() {
     }
 
     load();
-  }, [subject, topic, missionItemId]);
+  }, [subject, topic, curriculumTopicId, missionItemId]);
 
   const current = questions[currentIndex];
   const title = topic || subject || (recommendedTopic?.title ? `Recommended: ${recommendedTopic.title}` : 'Mixed JAMB Practice');
