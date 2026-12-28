@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import {
   MessageCircle, Search, Plus, Hash, Users, Pin, Send, Paperclip,
   Smile, MoreHorizontal, ChevronDown, Megaphone, BookOpen, ShieldCheck,
-  Sparkles, Menu, X, Heart, Reply, Trash2, Pencil, Check, XCircle,
+  Sparkles, Menu, X, Heart, Reply, Trash2, Pencil, Check, XCircle, FileText,
 } from "lucide-react";
 import { toggleReaction, addReply, togglePinned } from "@/lib/community/message-utils.mjs";
 import CommunityComposer from "./CommunityComposer";
