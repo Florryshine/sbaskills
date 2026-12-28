@@ -6,7 +6,7 @@ import {
   Smile, MoreHorizontal, ChevronDown, Megaphone, BookOpen, ShieldCheck,
   Sparkles, Menu, X, Heart, Reply, Trash2, Pencil, Check, XCircle, FileText,
 } from "lucide-react";
-import { toggleReaction, addReply, togglePinned } from "@/lib/community/message-utils.mjs";
+import { toggleReaction, addReply, togglePinned, canDeleteCommunityMessage } from "@/lib/community/message-utils.mjs";
 import CommunityComposer from "./CommunityComposer";
 
 const ROOMS = [
@@ -41,6 +41,8 @@ export default function CommunityPage() {
   const [replyDraft, setReplyDraft] = useState("");
   const [editingMessageId, setEditingMessageId] = useState(null);
   const [editDraft, setEditDraft] = useState("");
+  // Preview identity only. Replace with the authenticated profile role before enabling production moderation.
+  const currentUser = { name: "You", role: "Teacher" };
 
   const room = ROOMS.find((item) => item.id === activeRoom) || ROOMS[0];
   const visibleRooms = useMemo(
