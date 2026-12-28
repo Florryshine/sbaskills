@@ -7,6 +7,7 @@ import {
   Sparkles, Menu, X, Heart, Reply, Trash2, Pencil, Check, XCircle,
 } from "lucide-react";
 import { toggleReaction, addReply, togglePinned } from "@/lib/community/message-utils.mjs";
+import CommunityComposer from "./CommunityComposer";
 
 const ROOMS = [
   { id: "general", name: "General Community", subject: "All students", members: "All SBA students", unread: 3, description: "Announcements, study wins and conversations for everyone.", icon: Users },
@@ -95,18 +96,15 @@ export default function CommunityPage() {
     }));
   }
 
-  function sendMessage(event) {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text) return;
+  function sendMessage(text, attachments = []) {
+    if (!text && attachments.length === 0) return;
     setMessages((current) => ({
       ...current,
       [activeRoom]: [
         ...(current[activeRoom] || []),
-        { id: `local-${Date.now()}`, author: "You", role: "Student", initials: "YO", time: "Just now", text },
+        { id: `local-${Date.now()}`, author: "You", role: "Student", initials: "YO", time: "Just now", text, attachments },
       ],
     }));
-    setDraft("");
   }
 
   return (
@@ -206,6 +204,7 @@ export default function CommunityPage() {
                       </form>
                     ) : (
                       <div className="max-w-3xl rounded-2xl rounded-tl-sm bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">{message.text}</div>
+                    {(message.attachments || []).length > 0 && <div className="mt-2 flex max-w-3xl flex-wrap gap-2">{message.attachments.map((attachment) => <div key={attachment.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2">{attachment.kind === "image" ? <a href={attachment.url} target="_blank" rel="noreferrer"><img src={attachment.url} alt={attachment.name} className="max-h-48 max-w-full rounded-lg object-contain" /></a> : attachment.kind === "audio" ? <audio controls src={attachment.url} className="max-w-full" /> : <a href={attachment.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs font-semibold text-blue-700"><FileText size={18} />{attachment.name}</a>}<p className="mt-1 text-[10px] text-slate-400">{attachment.name} · {Math.ceil(attachment.size / 1024)} KB</p></div>)}</div>
                     )}
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                       {["👍", "❤️", "😂", "👏"].map((emoji) => {
@@ -227,20 +226,7 @@ export default function CommunityPage() {
               ))}
             </div>
 
-            <form onSubmit={sendMessage} className="border-t border-slate-100 bg-white p-3 sm:p-5">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2 focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-100">
-                <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(event); } }} rows={2} placeholder={`Write a message to ${room.name}…`} className="w-full resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-slate-400" aria-label="Write a message" />
-                <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-1 text-slate-400">
-                    <button type="button" disabled className="rounded-lg p-2 opacity-40" aria-label="Attach file (coming soon)"><Paperclip size={17} /></button>
-                    <button type="button" disabled className="rounded-lg p-2 opacity-40" aria-label="Emoji (coming soon)"><Smile size={17} /></button>
-                    <span className="hidden pl-2 text-[11px] text-slate-400 sm:inline">Enter to send · Shift + Enter for a new line</span>
-                  </div>
-                  <button type="submit" disabled={!draft.trim()} className="flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40"><Send size={14} /> Send</button>
-                </div>
-              </div>
-              <p className="mt-2 text-center text-[10px] text-slate-400">Community interactions are being built in stages. Shared delivery and saved history will be connected with the new backend.</p>
-            </form>
+            <CommunityComposer roomName={room.name} onSend={sendMessage} />
           </section>
         </div>
       </div>
