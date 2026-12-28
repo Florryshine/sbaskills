@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileText, Image as ImageIcon, Mic, Paperclip, Send, Square, X } from "lucide-react";
+import { FileText, Mic, Paperclip, Send, Square, X } from "lucide-react";
 import { formatAttachmentSize, isAllowedCommunityAttachment } from "@/lib/community/attachment-utils.mjs";
 
 export default function CommunityComposer({ roomName, onSend }) {
@@ -76,7 +76,7 @@ export default function CommunityComposer({ roomName, onSend }) {
   return (
     <form onSubmit={send} className="border-t border-slate-100 bg-white p-3 sm:p-5">
       <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2 focus-within:border-blue-300 focus-within:ring-2 focus-within:ring-blue-100">
-        {attachments.length > 0 && <div className="mb-2 flex flex-wrap gap-2">{attachments.map((item) => <div key={item.id} className="relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 pr-8 text-xs">{item.kind === "image" ? <img src={item.url} alt="" className="h-10 w-10 rounded object-cover" /> : item.kind === "audio" ? <Mic size={18} className="text-blue-700" /> : <FileText size={18} className="text-blue-700" />}<span className="max-w-32 truncate">{item.file.name}</span><button type="button" onClick={() => removeAttachment(item.id)} className="absolute right-1 top-1 rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Remove ${item.file.name}`}><X size={13} /></button></div>)}</div>}
+        {attachments.length > 0 && <div className="mb-2 flex flex-wrap gap-2">{attachments.map((item) => <div key={item.id} className="relative flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 pr-8 text-xs">{item.kind === "image" ? <img src={item.url} alt="" className="h-10 w-10 rounded object-cover" /> : item.kind === "audio" ? <Mic size={18} className="text-blue-700" /> : <FileText size={18} className="text-blue-700" />}<span className="max-w-32 truncate">{item.file.name}<small className="block text-[10px] text-slate-400">{formatAttachmentSize(item.file.size)}</small></span><button type="button" onClick={() => removeAttachment(item.id)} className="absolute right-1 top-1 rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Remove ${item.file.name}`}><X size={13} /></button></div>)}</div>}
         <textarea value={text} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(event); } }} rows={2} placeholder={`Write a message to ${roomName}…`} className="w-full resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-slate-400" aria-label="Write a message" />
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-1 text-slate-400">
