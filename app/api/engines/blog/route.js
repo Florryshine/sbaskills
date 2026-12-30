@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { generateWithFallback } from '@/lib/llmFallbackChain';
@@ -52,10 +53,10 @@ function buildBlogFromAssetPrompt(asset, availableTools, availableBlogTitles, ed
   const keyConcepts = (asset.key_concepts || []).join(', ') || 'none listed';
   const definitions = (asset.definitions || [])
     .map((d) => `${d.term}: ${d.definition}`)
-    .join('\n') || 'none listed';
-  const examples = (asset.examples || []).join('\n') || 'none listed';
-  const facts = (asset.facts || []).join('\n') || 'none listed';
-  const mistakes = (asset.common_mistakes || []).join('\n') || 'none listed';
+    .join('\n') || 'none';
+  const examples = (asset.examples || []).join('\n') || 'none';
+  const facts = (asset.facts || []).join('\n') || 'none';
+  const mistakes = (asset.common_mistakes || []).join('\n') || 'none';
 
   return `You are an expert content writer for Shiney Brain Academy. The research below has ALREADY been gathered — use it as your source material, do not invent facts beyond it, but explain and expand it in your own engaging words.
 
@@ -138,6 +139,9 @@ async function uploadImage(supabase, buffer, ext = 'jpg', folder = 'blog-images'
 }
 
 export async function POST(request) {
+  // Spends external AI quota and writes content with the service-role client: admin only.
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const { knowledgeAssetId, editorialBrief = '' } = await request.json();
     if (!knowledgeAssetId) {

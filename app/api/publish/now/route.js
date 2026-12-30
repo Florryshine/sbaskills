@@ -1,5 +1,6 @@
 // app/api/publish/now/route.js
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createRouteHandlerClient } from '@/lib/supabase-server';
 import { executePublishJob } from '@/lib/publish-engine';
 
@@ -9,9 +10,8 @@ export async function POST(request) {
   // of the app's auth (login, middleware) actually uses. That mismatch meant
   // auth.getUser() here could never see a real, logged-in admin session —
   // every request came back 401 Unauthorized regardless of login state.
-  const supabase = createRouteHandlerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { response } = await requireAdminApi();
+  if (response) return response;
 
   try {
     const { jobId } = await request.json();
