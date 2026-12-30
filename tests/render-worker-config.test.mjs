@@ -46,6 +46,10 @@ test('Zach worker enables the optimized software-rendering profile and allows th
   const renderer = await read('../vendor/claude-animation-skills/skills/zach-d-films/engine/render.mjs');
   const engine = await read('../vendor/claude-animation-skills/skills/zach-d-films/engine/src/main.js');
   assert.match(workflow, /ZACH_3D_FAST_RENDER: '1'/);
+  assert.ok(workflow.includes("ZACH_3D_ENGINE_V2: ${{ vars.ZACH_3D_ENGINE_V2 || '0' }}"));
+  assert.match(workflow, /ZACH_3D_STANDARD_RENDER: '0'/);
+  assert.match(renderer, /ZACH_3D_STANDARD_RENDER === '1' \? false/);
+  assert.match(renderer, /v2Render \? '&v2=1'/);
   assert.match(renderer, /ZACH_3D_FAST_RENDER === '1'/);
   assert.match(renderer, /&fast=1/);
   assert.match(engine, /fastRender \? THREE\.PCFShadowMap/);
@@ -54,6 +58,7 @@ test('Zach worker enables the optimized software-rendering profile and allows th
   assert.match(engine, /renderer\.shadowMap\.enabled = !fastRender/);
   assert.match(engine, /if \(fastRender\) renderer\.render\(shot\.scene, cam\)/);
   assert.match(renderer, /type: fastRender \? 'jpeg' : 'png'/);
+  assert.match(renderer, /const extension = fastRender \? 'jpg' : 'png'/);
   assert.match(renderer, /const imageCodec = fastRender \? 'mjpeg' : 'png'/);
 });
 

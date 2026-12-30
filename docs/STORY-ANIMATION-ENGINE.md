@@ -52,12 +52,12 @@ Adapted Stick Figure and Zach-style 3D source modules retain the upstream MIT li
 ## Template Studio
 
 - Admin destination: `/admin/template-studio`.
-- The catalog contains eight styles from the `Florryshine/claude-animation-skills` fork: Kurzgesagt, Dan Koe, Breakdown, Graph, Map Route, Low-Poly, Minecraft and Minimalistic Graphics.
+- The catalog contains thirteen styles from the `artemnovitckii/claude-animation-skills` upstream (vendored in full): Kurzgesagt, Dan Koe, Breakdown, Graph, Map Route, Low-Poly, Minecraft, Minimalistic Graphics, Anthropic, PS2, Roblox, Sims and Vox.
 - Existing SBA Whiteboard is deliberately excluded and remains untouched.
 - Catalog metadata records each template's intended use and compatible engine targets.
 - The current gallery produces local animated SVG/CSS visual previews from a user-entered topic. It does not call a paid generation API.
-- All eight are marked preview-only. None is enabled for finished-video production yet. A template must have a real engine adapter, valid input contract, render/export path and tests before `productionReady` can be changed to true.
-- The upstream fork's scripts use Python, Node, FFmpeg and (for some styles) Three.js/WebGL/HyperFrames. Those renderer dependencies and full build scripts have not been wired into SBA by this gallery implementation. Keep this distinction explicit; a preview is not the upstream production renderer.
+- All thirteen are enabled for finished-video production through their original upstream renderers: the render workers run each skill's own `build.py`/HyperFrames pipeline (GSAP/Three.js, vendored under `vendor/claude-animation-skills`), then upload through the existing R2 video storage. The Remotion gallery remains a topic-aware preview, not the production renderer.
+- The upstream scripts use Python, Node, FFmpeg and (for some styles) Three.js/WebGL/HyperFrames; those builders are wired into the SBA render workers via `buildUpstreamTemplate`, with the GSAP bundle vendored at `kit/vendor/gsap.min.js` so no setup step is needed at render time. The Remotion gallery remains a preview.
 - Test with `npm run test:template-studio` or `npm run test:story-animation`.
 
 

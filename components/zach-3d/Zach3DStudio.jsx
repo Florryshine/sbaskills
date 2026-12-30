@@ -7,7 +7,7 @@ const VOICES = [['host_b', 'Male narrator'], ['host_a', 'Female narrator']];
 const initialForm = {
   topic: '', inputMode: 'topic', durationSeconds: 60, aspectRatio: '9:16', resolution: '1080p',
   fps: 30, voiceId: 'host_b', visualStyle: 'cinematic', speechRateWpm: 150,
-  audience: 'general audience',
+  audience: 'general audience', productionMode: false, renderProfile: 'fast',
 };
 const label = value => String(value || '').replaceAll('_', ' ').replaceAll('-', ' ');
 
@@ -111,7 +111,7 @@ export default function Zach3DStudio() {
         <div>
           <p className="text-xs font-black uppercase tracking-[.24em] text-sky-300">Original Three.js production engine</p>
           <h1 className="mt-2 text-3xl font-black md:text-4xl">Zach 3D Films</h1>
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Turn a question or story into a cinematic 3D cartoon explainer. The original procedural human rigs, props, camera choreography and Playwright renderer produce the final MP4.</p>
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Turn a topic, story or scientific idea into a directed stylised 3D film. The original procedural human rigs, props, camera choreography and Playwright renderer produce the final MP4.</p>
         </div>
         <span className="rounded-full border border-sky-300/30 bg-sky-300/10 px-4 py-2 text-xs font-bold text-sky-200">TOPIC → SCRIPT → SCENES → MP4</span>
       </div>
@@ -134,6 +134,10 @@ export default function Zach3DStudio() {
         <label className="block text-sm font-bold text-slate-700">Topic, question or supplied content
           <textarea required minLength={8} maxLength={12000} rows={5} value={form.topic} onChange={e => setForm({ ...form, topic: e.target.value })} placeholder="What would happen if a human suddenly became ten times stronger? Or paste your story, script or educational explanation." className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm font-normal text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
         </label>
+        <div className="rounded-xl border border-sky-200 bg-sky-50 p-4">
+          <label className="flex items-start gap-3 text-sm font-bold text-slate-800"><input type="checkbox" checked={form.productionMode} onChange={e => setForm({ ...form, productionMode: e.target.checked })} className="mt-1 h-4 w-4" /><span>Enable Zach 3D v2 production engine<span className="mt-1 block text-xs font-normal leading-5 text-slate-600">Experimental, opt-in. Uses topic-aware direction, registered procedural assets and dedicated environments. Requires the worker environment flag to be enabled.</span></span></label>
+          {form.productionMode && <label className="mt-3 block text-sm font-bold text-slate-700">Render profile<select value={form.renderProfile} onChange={e => setForm({ ...form, renderProfile: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-900"><option value="fast">Fast (default)</option><option value="standard">Standard quality (slower)</option></select></label>}
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-bold text-slate-700">Maximum duration
             <select value={form.durationSeconds} onChange={e => setForm({ ...form, durationSeconds: Number(e.target.value) })} className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-900">

@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "title": "The Science Fair Question",
+  "durationSeconds": 36,
+  "aspectRatio": "16:9",
+  "resolution": "720p",
+  "fps": 30,
+  "visualStyle": "cinematic",
+  "characters": [
+    {
+      "id": "amara",
+      "appearance": { "gender": "female", "skinTone": "dark", "hair": "braids", "outfit": "lab-coat", "bodyType": "average", "ageGroup": "adult", "outfitColor": "#f4f7fa" },
+      "voiceId": "host_a"
+    },
+    {
+      "id": "tunde",
+      "appearance": { "gender": "male", "skinTone": "deep", "hair": "short", "outfit": "shirt", "bodyType": "athletic", "ageGroup": "teen" },
+      "voiceId": "host_b"
+    },
+    {
+      "id": "teacher",
+      "appearance": { "gender": "female", "skinTone": "tan", "hair": "ponytail", "outfit": "dress", "ageGroup": "adult", "outfitColor": "#7c4a8a" },
+      "voiceId": "host_b"
+    }
+  ],
+  "assets": [
+    { "id": "gym-hall", "type": "environment", "asset": "museum" },
+    { "id": "project-table", "type": "prop", "asset": "table", "position": [0, 0, -2.6] },
+    { "id": "volcano-model", "type": "prop", "asset": "globe", "position": [0, 0, -2.6] },
+    { "id": "sign-board", "type": "prop", "asset": "sign", "position": [2.8, 0, -3.4] }
+  ],
+  "scenes": [
+    {
+      "id": "scene-1",
+      "start": 0,
+      "end": 7,
+      "narration": "At the science fair, Tunde waits nervously beside his volcano model.",
+      "characters": ["tunde"],
+      "environment": "gym-hall",
+      "props": ["project-table", "volcano-model"],
+      "actions": [
+        { "characterId": "tunde", "type": "talk", "start": 0.2, "end": 6.6 },
+        { "characterId": "tunde", "type": "look", "targetId": "volcano-model", "start": 1.0, "end": 2.6 },
+        { "characterId": "tunde", "type": "think", "start": 3.0, "end": 4.6 },
+        { "characterId": "tunde", "type": "gesture", "start": 5.0, "end": 6.4 }
+      ],
+      "camera": { "position": [0, 1.5, 6], "lookAt": [0, 1.2, 0], "movement": "push-in", "shot": "medium" },
+      "lighting": "daylight",
+      "effects": [],
+      "captions": [{ "text": "the science fair", "start": 0.3, "end": 2.8 }],
+      "soundEffects": [{ "type": "pop", "at": 0.6, "volume": 0.3 }],
+      "transition": "cut"
+    },
+    {
+      "id": "scene-2",
+      "start": 7,
+      "end": 14,
+      "narration": "Miss Okafor, the physics teacher, walks over with Amara, the school's best scientist.",
+      "characters": ["teacher", "amara", "tunde"],
+      "environment": "gym-hall",
+      "props": ["project-table", "volcano-model", "sign-board"],
+      "actions": [
+        { "characterId": "teacher", "type": "walk", "start": 7.1, "end": 9.8, "heading": 90 },
+        { "characterId": "amara", "type": "walk", "start": 7.1, "end": 9.8, "heading": 90 },
+        { "characterId": "amara", "type": "wave", "start": 10.2, "end": 11.4 },
+        { "characterId": "tunde", "type": "react", "start": 10.0, "end": 11.2 },
+        { "characterId": "tunde", "type": "handshake", "targetId": "amara", "start": 11.6, "end": 13.2 }
+      ],
+      "camera": { "position": [0, 1.6, 7.2], "lookAt": [0, 1.3, -0.5], "movement": "pan-right", "shot": "wide" },
+      "lighting": "daylight",
+      "effects": [],
+      "captions": [{ "text": "the judges arrive", "start": 7.4, "end": 10.4 }],
+      "soundEffects": [{ "type": "whoosh", "at": 7.2, "volume": 0.25 }],
+      "transition": "cut"
+    },
+    {
+      "id": "scene-3",
+      "start": 14,
+      "end": 22,
+      "narration": "Tunde explains that pressure builds inside a volcano until the gas cannot hold it anymore.",
+      "characters": ["tunde", "amara", "teacher"],
+      "environment": "gym-hall",
+      "props": ["project-table", "volcano-model"],
+      "actions": [
+        { "characterId": "tunde", "type": "talk", "start": 14.2, "end": 21.4 },
+        { "characterId": "tunde", "type": "point", "targetId": "volcano-model", "start": 15.0, "end": 17.2 },
+        { "characterId": "tunde", "type": "gesture", "start": 17.6, "end": 19.0 },
+        { "characterId": "amara", "type": "listen", "start": 15.0, "end": 18.4 },
+        { "characterId": "amara", "type": "nod", "start": 18.6, "end": 19.4 },
+        { "characterId": "teacher", "type": "listen", "start": 15.0, "end": 21.0 }
+      ],
+      "camera": { "position": [-2.4, 1.6, 5.2], "lookAt": [0, 1.35, -1.6], "movement": "static", "shot": "over-shoulder" },
+      "lighting": "interior",
+      "effects": [
+        { "type": "glow", "start": 16.4, "end": 18.2, "targetId": "volcano-model", "color": "#ff8844" }
+      ],
+      "captions": [
+        { "text": "pressure builds", "start": 15.2, "end": 17.4 },
+        { "text": "until it erupts", "start": 18.6, "end": 20.8 }
+      ],
+      "soundEffects": [{ "type": "riser", "at": 16.0, "volume": 0.35 }],
+      "transition": "cut"
+    },
+    {
+      "id": "scene-4",
+      "start": 22,
+      "end": 29,
+      "narration": "Amara challenges him gently: what happens if the vent is blocked? Tunde freezes.",
+      "characters": ["amara", "tunde", "teacher"],
+      "environment": "gym-hall",
+      "props": ["project-table", "volcano-model"],
+      "actions": [
+        { "characterId": "amara", "type": "talk", "start": 22.2, "end": 25.8 },
+        { "characterId": "amara", "type": "gesture", "start": 23.4, "end": 24.8 },
+        { "characterId": "tunde", "type": "listen", "start": 22.2, "end": 25.6 },
+        { "characterId": "tunde", "type": "think", "start": 26.0, "end": 28.4 },
+        { "characterId": "teacher", "type": "look", "targetId": "tunde", "start": 26.2, "end": 28.2 }
+      ],
+      "camera": { "position": [2.2, 1.55, 4.6], "lookAt": [0.4, 1.4, -0.4], "movement": "handheld", "shot": "close" },
+      "lighting": "interior",
+      "effects": [],
+      "captions": [{ "text": "what if the vent is blocked?", "start": 22.6, "end": 25.6 }],
+      "soundEffects": [{ "type": "tick", "at": 26.2, "volume": 0.3 }],
+      "transition": "whip"
+    },
+    {
+      "id": "scene-5",
+      "start": 29,
+      "end": 36,
+      "narration": "Miss Okafor laughs, and Amara demonstrates the answer on the model as the whole hall applauds.",
+      "characters": ["teacher", "amara", "tunde"],
+      "environment": "gym-hall",
+      "props": ["project-table", "volcano-model"],
+      "actions": [
+        { "characterId": "teacher", "type": "laugh", "start": 29.1, "end": 30.4 },
+        { "characterId": "amara", "type": "walk", "start": 30.6, "end": 32.2, "heading": -60 },
+        { "characterId": "amara", "type": "point", "targetId": "volcano-model", "start": 32.4, "end": 34.0 },
+        { "characterId": "tunde", "type": "cheer", "start": 33.0, "end": 35.4 }
+      ],
+      "camera": { "position": [0, 1.7, 8.4], "lookAt": [0, 1.3, -1.4], "movement": "pull-back", "shot": "wide" },
+      "lighting": "daylight",
+      "effects": [
+        { "type": "sparks", "start": 32.6, "end": 34.4, "targetId": "volcano-model", "position": [0, 1.4, 0], "color": "#ffd98a" }
+      ],
+      "captions": [{ "text": "science wins", "start": 33.2, "end": 35.4 }],
+      "soundEffects": [{ "type": "shimmer", "at": 33.0, "volume": 0.4 }],
+      "transition": "fade"
+    }
+  ]
+}

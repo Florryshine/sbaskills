@@ -1,0 +1,418 @@
+{
+ "version": 1,
+ "title": "A Day in the Library",
+ "durationSeconds": 32,
+ "aspectRatio": "16:9",
+ "resolution": "720p",
+ "fps": 30,
+ "visualStyle": "cinematic",
+ "characters": [
+  {
+   "id": "kofi",
+   "appearance": {
+    "gender": "male",
+    "skinTone": "medium",
+    "hair": "curly",
+    "outfit": "jacket",
+    "ageGroup": "adult",
+    "outfitColor": "#3e6e8f"
+   },
+   "voiceId": "host_b"
+  }
+ ],
+ "assets": [
+  {
+   "id": "library",
+   "type": "environment",
+   "asset": "library"
+  },
+  {
+   "id": "reading-chair",
+   "type": "prop",
+   "asset": "chair",
+   "position": [
+    -1.4,
+    0,
+    -1.6
+   ]
+  },
+  {
+   "id": "study-book",
+   "type": "prop",
+   "asset": "book",
+   "position": [
+    1.2,
+    0,
+    -2.2
+   ]
+  },
+  {
+   "id": "desk",
+   "type": "prop",
+   "asset": "table",
+   "position": [
+    -1.2,
+    0,
+    -1.4
+   ]
+  },
+  {
+   "id": "laptop",
+   "type": "prop",
+   "asset": "laptop",
+   "position": [
+    -1.2,
+    0.85,
+    -1.35
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "id": "scene-1",
+   "start": 0,
+   "end": 6,
+   "narration": "Kofi arrives at the library with a question that will not leave him alone.",
+   "characters": [
+    "kofi"
+   ],
+   "environment": "library",
+   "props": [],
+   "actions": [
+    {
+     "characterId": "kofi",
+     "type": "walk",
+     "start": 0.2,
+     "end": 4.4,
+     "heading": 90
+    },
+    {
+     "characterId": "kofi",
+     "type": "look",
+     "start": 4.8,
+     "end": 5.8
+    }
+   ],
+   "camera": {
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ],
+    "movement": "static",
+    "shot": "follow"
+   },
+   "lighting": "interior",
+   "effects": [],
+   "captions": [
+    {
+     "text": "a stubborn question",
+     "start": 0.4,
+     "end": 3.0
+    }
+   ],
+   "soundEffects": [
+    {
+     "type": "whoosh",
+     "at": 0.3,
+     "volume": 0.2
+    }
+   ],
+   "transition": "cut"
+  },
+  {
+   "id": "scene-2",
+   "start": 6,
+   "end": 12,
+   "narration": "He picks a book from the shelf, testing whether it holds the answer.",
+   "characters": [
+    "kofi"
+   ],
+   "environment": "library",
+   "props": [
+    "study-book"
+   ],
+   "actions": [
+    {
+     "characterId": "kofi",
+     "type": "pickup",
+     "targetId": "study-book",
+     "start": 6.4,
+     "end": 8.2
+    },
+    {
+     "characterId": "kofi",
+     "type": "read",
+     "targetId": "study-book",
+     "start": 8.4,
+     "end": 11.4
+    },
+    {
+     "characterId": "kofi",
+     "type": "shrug",
+     "start": 11.5,
+     "end": 11.9
+    }
+   ],
+   "camera": {
+    "position": [
+     0.8,
+     1.5,
+     5.2
+    ],
+    "lookAt": [
+     0.8,
+     1.3,
+     -1.8
+    ],
+    "movement": "push-in",
+    "shot": "medium"
+   },
+   "lighting": "interior",
+   "effects": [],
+   "captions": [
+    {
+     "text": "does it hold the answer?",
+     "start": 6.8,
+     "end": 10.4
+    }
+   ],
+   "soundEffects": [
+    {
+     "type": "tick",
+     "at": 6.5,
+     "volume": 0.3
+    }
+   ],
+   "transition": "cut"
+  },
+  {
+   "id": "scene-3",
+   "start": 12,
+   "end": 19,
+   "narration": "The book is not enough, so he opens his laptop and starts typing what he already knows.",
+   "characters": [
+    "kofi"
+   ],
+   "environment": "library",
+   "props": [
+    "laptop",
+    "desk"
+   ],
+   "actions": [
+    {
+     "characterId": "kofi",
+     "type": "walk",
+     "start": 12.2,
+     "end": 13.8,
+     "heading": -45
+    },
+    {
+     "characterId": "kofi",
+     "type": "drop",
+     "targetId": "study-book",
+     "start": 14.0,
+     "end": 14.6
+    },
+    {
+     "characterId": "kofi",
+     "type": "open",
+     "targetId": "laptop",
+     "start": 14.8,
+     "end": 15.8
+    },
+    {
+     "characterId": "kofi",
+     "type": "type",
+     "targetId": "laptop",
+     "start": 16.0,
+     "end": 18.6
+    }
+   ],
+   "camera": {
+    "position": [
+     -1.6,
+     1.7,
+     4.8
+    ],
+    "lookAt": [
+     -0.4,
+     1.15,
+     -2.2
+    ],
+    "movement": "handheld",
+    "shot": "close"
+   },
+   "lighting": "dramatic",
+   "effects": [
+    {
+     "type": "glow",
+     "start": 15.0,
+     "end": 18.4,
+     "targetId": "laptop",
+     "color": "#7ec9ff"
+    }
+   ],
+   "captions": [
+    {
+     "text": "searching",
+     "start": 15.0,
+     "end": 17.6
+    }
+   ],
+   "soundEffects": [
+    {
+     "type": "pop",
+     "at": 14.9,
+     "volume": 0.3
+    }
+   ],
+   "transition": "cut"
+  },
+  {
+   "id": "scene-4",
+   "start": 19,
+   "end": 26,
+   "narration": "Tired of standing, he carries the book to a reading chair and sits down to think properly.",
+   "characters": [
+    "kofi"
+   ],
+   "environment": "library",
+   "props": [
+    "reading-chair",
+    "study-book"
+   ],
+   "actions": [
+    {
+     "characterId": "kofi",
+     "type": "carry",
+     "targetId": "study-book",
+     "start": 19.2,
+     "end": 21.8
+    },
+    {
+     "characterId": "kofi",
+     "type": "sit",
+     "targetId": "reading-chair",
+     "start": 22.0,
+     "end": 23.4
+    },
+    {
+     "characterId": "kofi",
+     "type": "think",
+     "start": 23.6,
+     "end": 25.6
+    }
+   ],
+   "camera": {
+    "position": [
+     0.6,
+     1.6,
+     5.8
+    ],
+    "lookAt": [
+     -1.0,
+     1.15,
+     -1.2
+    ],
+    "movement": "orbit",
+    "shot": "medium"
+   },
+   "lighting": "interior",
+   "effects": [],
+   "captions": [
+    {
+     "text": "time to think",
+     "start": 22.4,
+     "end": 25.0
+    }
+   ],
+   "soundEffects": [],
+   "transition": "match"
+  },
+  {
+   "id": "scene-5",
+   "start": 26,
+   "end": 32,
+   "narration": "And there, finally, the pieces connect. He writes the answer down with a smile.",
+   "characters": [
+    "kofi"
+   ],
+   "environment": "library",
+   "props": [
+    "reading-chair",
+    "study-book",
+    "laptop",
+    "desk"
+   ],
+   "actions": [
+    {
+     "characterId": "kofi",
+     "type": "react",
+     "start": 26.1,
+     "end": 27.2
+    },
+    {
+     "characterId": "kofi",
+     "type": "write",
+     "start": 27.4,
+     "end": 30.2
+    },
+    {
+     "characterId": "kofi",
+     "type": "laugh",
+     "start": 30.4,
+     "end": 31.6
+    }
+   ],
+   "camera": {
+    "position": [
+     -0.6,
+     1.5,
+     4.2
+    ],
+    "lookAt": [
+     -1.2,
+     1.1,
+     -1.0
+    ],
+    "movement": "push-in",
+    "shot": "close"
+   },
+   "lighting": "sunset",
+   "effects": [
+    {
+     "type": "sparks",
+     "start": 26.4,
+     "end": 27.8,
+     "position": [
+      -1.2,
+      1.9,
+      -1.0
+     ],
+     "color": "#ffe9a8"
+    }
+   ],
+   "captions": [
+    {
+     "text": "the pieces connect",
+     "start": 26.4,
+     "end": 29.4
+    }
+   ],
+   "soundEffects": [
+    {
+     "type": "shimmer",
+     "at": 26.4,
+     "volume": 0.35
+    }
+   ],
+   "transition": "fade"
+  }
+ ]
+}

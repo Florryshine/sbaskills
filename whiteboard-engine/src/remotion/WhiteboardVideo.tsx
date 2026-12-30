@@ -18,30 +18,32 @@ import { SceneRenderer } from './SceneRenderer';
 // frame is captured before the typefaces are ready. Permanent Marker (Apache
 // 2.0) gives headings a genuine chunky marker hand; Caveat remains for script
 // accents.
-loadFont({
-  family: 'Permanent Marker',
-  url: staticFile('fonts/PermanentMarker-Regular.ttf'),
-  weight: '400',
-  format: 'truetype',
-});
-loadFont({
-  family: 'Caveat',
-  url: staticFile('fonts/Caveat-Bold.ttf'),
-  weight: '700',
-  format: 'truetype',
-});
-loadFont({
-  family: 'Patrick Hand',
-  url: staticFile('fonts/PatrickHand-Regular.ttf'),
-  weight: '400',
-  format: 'truetype',
-});
-loadFont({
-  family: 'Kalam',
-  url: staticFile('fonts/Kalam-Regular.ttf'),
-  weight: '400',
-  format: 'truetype',
-});
+if (typeof window !== 'undefined') {
+  loadFont({
+    family: 'Permanent Marker',
+    url: staticFile('fonts/PermanentMarker-Regular.ttf'),
+    weight: '400',
+    format: 'truetype',
+  });
+  loadFont({
+    family: 'Caveat',
+    url: staticFile('fonts/Caveat-Bold.ttf'),
+    weight: '700',
+    format: 'truetype',
+  });
+  loadFont({
+    family: 'Patrick Hand',
+    url: staticFile('fonts/PatrickHand-Regular.ttf'),
+    weight: '400',
+    format: 'truetype',
+  });
+  loadFont({
+    family: 'Kalam',
+    url: staticFile('fonts/Kalam-Regular.ttf'),
+    weight: '400',
+    format: 'truetype',
+  });
+}
 
 export const WhiteboardVideo: React.FC<{
   timeline: Timeline;

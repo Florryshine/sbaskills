@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { TEMPLATE_CATALOG } from '../lib/template-studio/catalog.mjs';
 import { UPSTREAM_TEMPLATE_SPEC_DEFAULTS, validateUpstreamTemplateSpec } from '../lib/template-studio/spec-contract.mjs';
 
-test('all eight original templates have a strict, renderer-specific production input contract', () => {
-  assert.equal(TEMPLATE_CATALOG.length, 8);
+test('all thirteen original templates have a strict, renderer-specific production input contract', () => {
+  assert.equal(TEMPLATE_CATALOG.length, 13);
   for (const template of TEMPLATE_CATALOG) {
     assert.ok(Object.hasOwn(UPSTREAM_TEMPLATE_SPEC_DEFAULTS, template.id), template.id);
   }
-  for (const id of ['kurzgesagt', 'dan-koe', 'low-poly', 'minecraft', 'minimalistic-graphics']) {
+  for (const id of ['kurzgesagt', 'dan-koe', 'low-poly', 'minecraft', 'minimalistic-graphics', 'anthropic', 'ps2', 'roblox', 'sims', 'vox']) {
     assert.ok(validateUpstreamTemplateSpec(id, {}));
   }
 });

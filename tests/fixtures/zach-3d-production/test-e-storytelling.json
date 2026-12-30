@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "title": "The Lost Wedding Ring",
+  "durationSeconds": 40,
+  "aspectRatio": "16:9",
+  "resolution": "720p",
+  "fps": 30,
+  "visualStyle": "cinematic",
+  "characters": [
+    {
+      "id": "chidi",
+      "appearance": { "gender": "male", "skinTone": "dark", "hair": "short", "outfit": "suit", "ageGroup": "adult", "outfitColor": "#26364a" },
+      "voiceId": "host_b"
+    },
+    {
+      "id": "nneka",
+      "appearance": { "gender": "female", "skinTone": "medium", "hair": "long", "outfit": "dress", "ageGroup": "adult", "outfitColor": "#b23d68" },
+      "voiceId": "host_a"
+    },
+    {
+      "id": "waiter",
+      "appearance": { "gender": "neutral", "skinTone": "tan", "hair": "ponytail", "outfit": "apron", "ageGroup": "adult" },
+      "voiceId": "host_a"
+    }
+  ],
+  "assets": [
+    { "id": "restaurant", "type": "environment", "asset": "restaurant" },
+    { "id": "table", "type": "prop", "asset": "restaurant-table", "position": [0, 0, -3.2] },
+    { "id": "chair-left", "type": "prop", "asset": "dining-chair", "position": [-1.35, 0, -2.6] },
+    { "id": "chair-right", "type": "prop", "asset": "dining-chair", "position": [1.35, 0, -2.6] },
+    { "id": "ring", "type": "prop", "asset": "ring", "position": [0.2, 0, -3.0] },
+    { "id": "tray", "type": "prop", "asset": "serving-tray", "position": [0, 0, -3.0] },
+    { "id": "street", "type": "environment", "asset": "city-street" }
+  ],
+  "scenes": [
+    {
+      "id": "scene-1",
+      "start": 0,
+      "end": 7,
+      "narration": "Chidi had planned this dinner for three months. One detail mattered above all: the ring in his pocket.",
+      "characters": ["chidi"],
+      "environment": "street",
+      "props": [],
+      "actions": [
+        { "characterId": "chidi", "type": "walk", "start": 0.2, "end": 4.6, "heading": 90 },
+        { "characterId": "chidi", "type": "look", "start": 4.8, "end": 6.6 }
+      ],
+      "camera": { "position": [0, 1.5, 6], "lookAt": [0, 1.2, 0], "movement": "static", "shot": "follow" },
+      "lighting": "sunset",
+      "effects": [],
+      "captions": [{ "text": "three months of planning", "start": 0.4, "end": 3.6 }],
+      "soundEffects": [{ "type": "whoosh", "at": 0.3, "volume": 0.25 }],
+      "transition": "fade"
+    },
+    {
+      "id": "scene-2",
+      "start": 7,
+      "end": 15,
+      "narration": "At the restaurant, Nneka was already waiting. Chidi checked his pocket, and his heart stopped. The ring was gone.",
+      "characters": ["chidi", "nneka"],
+      "environment": "restaurant",
+      "props": ["table", "chair-left", "chair-right"],
+      "actions": [
+        { "characterId": "nneka", "type": "sit", "targetId": "chair-left", "start": 7.2, "end": 8.4 },
+        { "characterId": "chidi", "type": "walk", "start": 7.2, "end": 9.6, "heading": -60 },
+        { "characterId": "chidi", "type": "react", "start": 10.0, "end": 11.4 },
+        { "characterId": "chidi", "type": "shake-head", "start": 11.6, "end": 13.0 },
+        { "characterId": "nneka", "type": "listen", "start": 10.2, "end": 13.2 }
+      ],
+      "camera": { "position": [0, 1.6, 6.6], "lookAt": [0, 1.25, -2.8], "movement": "push-in", "shot": "wide" },
+      "lighting": "interior",
+      "effects": [],
+      "captions": [
+        { "text": "the ring was gone", "start": 10.2, "end": 13.4 }
+      ],
+      "soundEffects": [{ "type": "glitch", "at": 10.1, "volume": 0.3 }],
+      "transition": "cut"
+    },
+    {
+      "id": "scene-3",
+      "start": 15,
+      "end": 23,
+      "narration": "The waiter appeared with their drinks, and Chidi quietly explained the disaster. Without a word, the waiter set down a tray and lifted it, and there lay the ring.",
+      "characters": ["chidi", "nneka", "waiter"],
+      "environment": "restaurant",
+      "props": ["table", "chair-left", "chair-right", "tray", "ring"],
+      "actions": [
+        { "characterId": "waiter", "type": "walk", "start": 15.2, "end": 17.4, "heading": -90 },
+        { "characterId": "waiter", "type": "carry", "targetId": "tray", "start": 15.2, "end": 17.4 },
+        { "characterId": "chidi", "type": "talk", "start": 17.6, "end": 19.6 },
+        { "characterId": "waiter", "type": "listen", "start": 17.6, "end": 19.6 },
+        { "characterId": "waiter", "type": "lift", "targetId": "tray", "start": 20.0, "end": 21.6 },
+        { "characterId": "chidi", "type": "react", "start": 21.0, "end": 22.4 }
+      ],
+      "camera": { "position": [1.8, 1.5, 5.6], "lookAt": [0.3, 1.15, -2.4], "movement": "pan-left", "shot": "medium" },
+      "lighting": "interior",
+      "effects": [
+        { "type": "glow", "start": 20.6, "end": 22.4, "targetId": "ring", "color": "#ffe9a8" }
+      ],
+      "captions": [{ "text": "the waiter knew", "start": 19.8, "end": 22.2 }],
+      "soundEffects": [{ "type": "shimmer", "at": 20.6, "volume": 0.4 }],
+      "transition": "cut"
+    },
+    {
+      "id": "scene-4",
+      "start": 23,
+      "end": 32,
+      "narration": "Chidi picked it up, walked to Nneka, and knelt. She said yes before he finished the question.",
+      "characters": ["chidi", "nneka", "waiter"],
+      "environment": "restaurant",
+      "props": ["table", "chair-left", "chair-right", "ring"],
+      "actions": [
+        { "characterId": "chidi", "type": "pickup", "targetId": "ring", "start": 23.2, "end": 24.4 },
+        { "characterId": "chidi", "type": "walk", "start": 24.6, "end": 26.8, "heading": 200 },
+        { "characterId": "chidi", "type": "fall", "start": 27.0, "end": 28.2 },
+        { "characterId": "nneka", "type": "getup", "start": 27.4, "end": 28.8 },
+        { "characterId": "nneka", "type": "cheer", "start": 29.0, "end": 31.4 },
+        { "characterId": "waiter", "type": "cheer", "start": 29.4, "end": 31.4 }
+      ],
+      "camera": { "position": [-1.2, 1.5, 4.8], "lookAt": [-0.8, 1.0, -2.4], "movement": "handheld", "shot": "close" },
+      "lighting": "interior",
+      "effects": [
+        { "type": "sparks", "start": 29.2, "end": 31.2, "position": [-0.8, 1.7, -2.4], "color": "#ffd98a" }
+      ],
+      "captions": [{ "text": "she said yes", "start": 29.2, "end": 31.6 }],
+      "soundEffects": [{ "type": "pop", "at": 29.2, "volume": 0.4 }],
+      "transition": "whip"
+    },
+    {
+      "id": "scene-5",
+      "start": 32,
+      "end": 40,
+      "narration": "The whole restaurant clapped. The ring was small, the night was not, and the waiter got the biggest tip of the year.",
+      "characters": ["chidi", "nneka", "waiter"],
+      "environment": "restaurant",
+      "props": ["table", "chair-left", "chair-right"],
+      "actions": [
+        { "characterId": "chidi", "type": "hug", "targetId": "nneka", "start": 32.2, "end": 34.4 },
+        { "characterId": "nneka", "type": "hug", "targetId": "chidi", "start": 32.2, "end": 34.4 },
+        { "characterId": "waiter", "type": "laugh", "start": 34.6, "end": 36.2 },
+        { "characterId": "chidi", "type": "handshake", "targetId": "waiter", "start": 36.4, "end": 38.2 }
+      ],
+      "camera": { "position": [0, 1.8, 8.2], "lookAt": [0, 1.3, -2.6], "movement": "pull-back", "shot": "wide" },
+      "lighting": "sunset",
+      "effects": [
+        { "type": "glow", "start": 32.4, "end": 36.0, "position": [0, 2.6, -2.8], "color": "#ffc98a" }
+      ],
+      "captions": [{ "text": "the biggest tip of the year", "start": 36.4, "end": 39.0 }],
+      "soundEffects": [{ "type": "shimmer", "at": 32.4, "volume": 0.35 }],
+      "transition": "fade"
+    }
+  ]
+}

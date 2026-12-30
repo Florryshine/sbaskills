@@ -28,15 +28,16 @@ The existing SBA Whiteboard is deliberately excluded. It remains untouched and i
 - explicit adapter compatibility lists;
 - production status.
 
-The preview renderer lives in `remotion/template-studio/TemplateStudioVideo.jsx`. All eight options currently render through a dedicated template-specific branch in that composition. The preview branches are 2D Remotion/SVG artwork. They are not evidence that the corresponding Zach-style 3D production adapter has been implemented; the low-poly, map and voxel previews are style mock-ups, not fully modelled 3D scenes.
+The preview renderer lives in `remotion/template-studio/TemplateStudioVideo.jsx`. All thirteen options render through a dedicated template-specific branch in that composition. The preview branches are 2D Remotion/SVG artwork; they are gallery mock-ups, not the production renderer. Production MP4s come from each skill's own original `build.py`/HyperFrames renderer, run by the render workers through `buildUpstreamTemplate`.
 
 ## Current implementation boundary
 
-- All eight styles are selectable and have animated topic-aware previews.
+- All thirteen styles are selectable and have animated topic-aware previews.
 - Every style maps to an intended production engine and a named visual adapter.
-- Tests verify all eight mappings, supported adapter lists, and the exclusion of Whiteboard.
-- Production integration remains pending. The template renderer is not yet injected into Story Motion or Zach 3D scene generation. Production generation therefore remains disabled.
-- Do not mark a template production-ready until its target engine consumes the template adapter in its own scene planning/render pipeline and a topic-to-MP4 test passes.
+- Tests verify all thirteen mappings, supported adapter lists, and the exclusion of Whiteboard.
+- Production generation runs each skill's original upstream renderer (`buildUpstreamTemplate`): the worker stages the skill's own HTML/GSAP/Three.js builder in an isolated workspace, renders a real MP4, ffprobe-verifies it, uploads it through the existing R2 video storage and links the Social Engine content asset. The required GSAP bundle is vendored at `kit/vendor/gsap.min.js` so workers never depend on a setup step.
+- The smoke test (`npm run smoke:upstream-template-studio`) renders every template through its original builder and verifies each MP4's duration and size; it is the production evidence for these templates.
+- The vendored kit is byte-identical to upstream `e225238`: `kit/anim.py` links every Three.js addon the templates import (RoomEnvironment, RoundedBoxGeometry, BufferGeometryUtils — the pre-e225238 fork linked only the first, which 404'd the five newest styles at render time), and the three fonts those styles use (Newsreader, Archivo Black, Montserrat 800, with their OFL licenses) ship in `kit/fonts`. Tests assert the fonts and the addon link list so a stale kit cannot pass.
 
 ## Shared services
 

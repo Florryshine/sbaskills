@@ -1,0 +1,278 @@
+{
+ "version": 1,
+ "title": "The Heart's Beat",
+ "durationSeconds": 34.8,
+ "aspectRatio": "16:9",
+ "fps": 30,
+ "characters": [
+  {
+   "id": "scientist",
+   "appearance": {
+    "gender": "female",
+    "skinTone": "medium",
+    "hair": "short",
+    "outfit": "lab-coat",
+    "outfitColor": "#ffffff",
+    "bodyType": "average",
+    "ageGroup": "adult"
+   },
+   "voiceId": "host_b"
+  }
+ ],
+ "assets": [
+  {
+   "id": "heart-prop",
+   "type": "prop",
+   "asset": "human-heart"
+  },
+  {
+   "id": "lungs-prop",
+   "type": "prop",
+   "asset": "lungs"
+  },
+  {
+   "id": "body-network-prop",
+   "type": "prop",
+   "asset": "dna"
+  },
+  {
+   "id": "laboratory",
+   "type": "environment",
+   "asset": "laboratory"
+  }
+ ],
+ "scenes": [
+  {
+   "id": "s1",
+   "start": 0,
+   "end": 5.4,
+   "narration": "Your heart is a tireless muscle, pumping blood every single second.",
+   "characters": [
+    "scientist"
+   ],
+   "speakerId": "scientist",
+   "environment": "laboratory",
+   "props": [],
+   "camera": {
+    "shot": "medium",
+    "movement": "static",
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ]
+   },
+   "lighting": "studio",
+   "transition": "cut",
+   "actions": [
+    {
+     "characterId": "scientist",
+     "type": "gesture",
+     "start": 0.81,
+     "end": 4.59
+    }
+   ],
+   "effects": [],
+   "captions": [],
+   "soundEffects": []
+  },
+  {
+   "id": "s2",
+   "start": 5.4,
+   "end": 10.8,
+   "narration": "It has four chambers: two atria and two ventricles.",
+   "characters": [
+    "scientist"
+   ],
+   "speakerId": "scientist",
+   "environment": "laboratory",
+   "props": [
+    "heart-prop"
+   ],
+   "camera": {
+    "shot": "medium",
+    "movement": "push-in",
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ]
+   },
+   "lighting": "studio",
+   "transition": "cut",
+   "actions": [
+    {
+     "characterId": "scientist",
+     "type": "point",
+     "targetId": "heart-prop",
+     "start": 6.210000000000001,
+     "end": 9.99
+    }
+   ],
+   "effects": [],
+   "captions": [],
+   "soundEffects": []
+  },
+  {
+   "id": "s3",
+   "start": 10.8,
+   "end": 17.4,
+   "narration": "Blood low in oxygen enters the right atrium, then flows to the right ventricle. This powerful chamber pumps it to the lungs to get fresh oxygen.",
+   "characters": [
+    "scientist"
+   ],
+   "speakerId": "scientist",
+   "environment": "laboratory",
+   "props": [
+    "heart-prop",
+    "lungs-prop"
+   ],
+   "camera": {
+    "shot": "close",
+    "movement": "orbit",
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ]
+   },
+   "lighting": "dramatic",
+   "effects": [
+    {
+     "type": "glow",
+     "start": 11,
+     "end": 14,
+     "targetId": "heart-prop",
+     "color": "#8b0000"
+    }
+   ],
+   "transition": "cut",
+   "actions": [
+    {
+     "characterId": "scientist",
+     "type": "look",
+     "start": 11.790000000000001,
+     "end": 16.409999999999997
+    }
+   ],
+   "captions": [],
+   "soundEffects": []
+  },
+  {
+   "id": "s4",
+   "start": 17.4,
+   "end": 24,
+   "narration": "Now oxygen-rich blood returns to the left atrium and moves into the left ventricle.",
+   "characters": [
+    "scientist"
+   ],
+   "speakerId": "scientist",
+   "environment": "laboratory",
+   "props": [
+    "heart-prop",
+    "lungs-prop"
+   ],
+   "camera": {
+    "shot": "low-angle",
+    "movement": "pan-left",
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ]
+   },
+   "lighting": "dramatic",
+   "effects": [
+    {
+     "type": "glow",
+     "start": 18,
+     "end": 22,
+     "targetId": "heart-prop",
+     "color": "#ff0000"
+    }
+   ],
+   "transition": "cut",
+   "actions": [
+    {
+     "characterId": "scientist",
+     "type": "wave",
+     "start": 18.39,
+     "end": 23.009999999999998
+    }
+   ],
+   "captions": [],
+   "soundEffects": []
+  },
+  {
+   "id": "s5",
+   "start": 24,
+   "end": 34.8,
+   "narration": "The strongest part of your heart, the left ventricle, then pumps this blood out to the rest of your body, starting the incredible journey all over again.",
+   "characters": [
+    "scientist"
+   ],
+   "speakerId": "scientist",
+   "environment": "laboratory",
+   "props": [
+    "heart-prop",
+    "body-network-prop"
+   ],
+   "camera": {
+    "shot": "wide",
+    "movement": "pull-back",
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ]
+   },
+   "lighting": "studio",
+   "effects": [
+    {
+     "type": "impact-ripple",
+     "start": 32,
+     "end": 34.8,
+     "targetId": "body-network-prop"
+    }
+   ],
+   "transition": "fade",
+   "actions": [
+    {
+     "characterId": "scientist",
+     "type": "think",
+     "start": 25.62,
+     "end": 33.18
+    }
+   ],
+   "captions": [],
+   "soundEffects": []
+  }
+ ],
+ "resolution": "1080p",
+ "visualStyle": "cinematic"
+}

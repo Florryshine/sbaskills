@@ -131,6 +131,8 @@ composer.addPass(grade);
 const capEl = document.getElementById('cap');
 const fadeEl = document.getElementById('fade');
 const hud = document.getElementById('hud');
+// Render passes must never capture the debug HUD.
+if (query.has('render')) hud.style.display = 'none';
 const built = new Map();
 function getShot(i) {
   if (!built.has(i)) built.set(i, SHOTS[i].build({ makeStage, W, H }));

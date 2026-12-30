@@ -15,10 +15,15 @@ const themes = {
   'low-poly':['#1C2D3B','#FFFFFF','#62B8A8','#E6A65C'],
   minecraft:['#6A9CBA','#FFFFFF','#78B84B','#8A6343'],
   'minimalistic-graphics':['#F3F6F5','#26343A','#27766E','#A9CFC7'],
+  anthropic:['#1A2238','#F5F1E8','#E8B15C','#8FA6C8'],
+  ps2:['#0D1B2A','#F6F5FF','#F0C75E','#7E9CD3'],
+  roblox:['#5B8DEE','#FFFFFF','#2F6BFF','#FFC928'],
+  sims:['#77BFA3','#F6F5FF','#57C7A8','#F6D35B'],
+  vox:['#E8DFC8','#3A352B','#FFD800','#E0261C'],
 };
 
 function Artwork({ template, topic }) {
-  const [bg,fg,accent,secondary] = themes[template.id];
+  const [bg,fg,accent,secondary] = themes[template.id] || themes.kurzgesagt;
   const label = (topic.trim() || 'YOUR TOPIC').slice(0,32).toUpperCase();
   return <div className="relative aspect-video w-full overflow-hidden rounded-xl" style={{background:bg,color:fg}}>
     <div className="absolute left-3 top-2 z-10 text-[9px] font-black uppercase tracking-[.2em] opacity-70">{template.name}</div>
@@ -67,7 +72,7 @@ export default function TemplateStudio() {
       <input id="template-topic" value={topic} onChange={e=>setTopic(e.target.value)} maxLength={140} placeholder="Enter a video title..." className="mt-2 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-base text-white outline-none placeholder:text-blue-200 focus:border-yellow-300 sm:max-w-2xl"/><p className="mt-2 max-w-2xl text-xs text-blue-100">This title labels the saved MP4; it does not rewrite the scene. Edit the original renderer JSON below. Some upstream skills depict specific scenes (planets, a phone teardown, a Shibuya station dog, or a voxel cottage), so only use them when that visual matches the lesson.</p>
     </header>
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,.75fr)]">
-      <div><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black text-slate-900">Choose a visual template</h2><span className="text-xs font-semibold text-slate-500">8 animated visual templates · live preview gallery</span></div>
+      <div><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black text-slate-900">Choose a visual template</h2><span className="text-xs font-semibold text-slate-500">{TEMPLATE_CATALOG.length} animated visual templates · live preview gallery</span></div>
         <div className="grid gap-4 sm:grid-cols-2">{TEMPLATE_CATALOG.map(item=><button key={item.id} type="button" onClick={()=>setSelectedId(item.id)} aria-pressed={selectedId===item.id} className={`rounded-2xl border-2 p-2 text-left transition hover:-translate-y-0.5 hover:shadow-lg ${selectedId===item.id?'border-blue-600 bg-blue-50 shadow-md':'border-slate-200 bg-white'}`}>
           <Artwork template={item} topic={topic}/><div className="px-2 pb-2 pt-3"><div className="flex items-center justify-between gap-2"><span className="font-extrabold text-slate-900">{item.name}</span><span className="rounded-full bg-amber-100 px-2 py-1 text-[9px] font-black uppercase text-amber-800">Preview</span></div><p className="mt-1 text-xs leading-5 text-slate-600">{item.description}</p><p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Best for: {item.bestFor}</p></div>
         </button>)}</div>
