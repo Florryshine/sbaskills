@@ -1,5 +1,5 @@
-// app/api/asset-images/[id]/host/route.js
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { downloadImageBuffer } from '@/lib/image-search';
 import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
@@ -8,6 +8,8 @@ const BUCKET = 'asset-images';
 
 export async function POST(request, { params }) {
   const { id } = params;
+  const { response } = await requireAdminApi();
+  if (response) return response;
 
   try {
     const supabase = createAdminClient();

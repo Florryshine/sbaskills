@@ -1,5 +1,5 @@
-// app/api/engines/images/route.js
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { searchPixabayMulti, searchPexelsMulti, searchWikimediaMulti } from '@/lib/image-search';
 
@@ -43,6 +43,9 @@ async function saveCandidateRows(supabase, knowledgeAssetId, candidates, { secti
 }
 
 export async function POST(request) {
+  // Spends external AI quota and writes content with the service-role client: admin only.
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const { knowledgeAssetId } = await request.json();
     if (!knowledgeAssetId) {
