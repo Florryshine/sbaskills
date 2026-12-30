@@ -82,6 +82,7 @@ const sections = [
       { href: '/admin/social-post-drafts', label: 'Legacy Social Dashboard' },
       { href: '/admin/quote-loops', label: 'Quote Loops' },
       { href: '/admin/teaching-loops', label: 'Teaching Loops' },
+      { href: '/admin/lesson-video', label: 'Lesson Video Engine' },
       { href: '/admin/whiteboard-engine', label: 'Whiteboard Animation Studio' },
       { href: '/admin/stickman-engine', label: 'Stickman Animation Studio' },
       { href: '/admin/stickman-engine/image-presenter', label: 'AI Image Presenter' },
