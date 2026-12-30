@@ -15,10 +15,15 @@ const themes = {
   'low-poly':['#1C2D3B','#FFFFFF','#62B8A8','#E6A65C'],
   minecraft:['#6A9CBA','#FFFFFF','#78B84B','#8A6343'],
   'minimalistic-graphics':['#F3F6F5','#26343A','#27766E','#A9CFC7'],
+  anthropic:['#1A2238','#F5F1E8','#E8B15C','#8FA6C8'],
+  ps2:['#0D1B2A','#F6F5FF','#F0C75E','#7E9CD3'],
+  roblox:['#5B8DEE','#FFFFFF','#2F6BFF','#FFC928'],
+  sims:['#77BFA3','#F6F5FF','#57C7A8','#F6D35B'],
+  vox:['#E8DFC8','#3A352B','#FFD800','#E0261C'],
 };
 
 function Artwork({ template, topic }) {
-  const [bg,fg,accent,secondary] = themes[template.id];
+  const [bg,fg,accent,secondary] = themes[template.id] || themes.kurzgesagt;
   const label = (topic.trim() || 'YOUR TOPIC').slice(0,32).toUpperCase();
   return <div className="relative aspect-video w-full overflow-hidden rounded-xl" style={{background:bg,color:fg}}>
     <div className="absolute left-3 top-2 z-10 text-[9px] font-black uppercase tracking-[.2em] opacity-70">{template.name}</div>
