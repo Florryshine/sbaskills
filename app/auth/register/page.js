@@ -150,7 +150,7 @@ export default function RegisterPage() {
         </form>
 
         <p className="text-center text-sm text-gray-500 mt-4">
-          Already have an account? <Link href="/auth/login" className="text-blue-600 hover:underline">Log in</Link>
+          Already have an account? <Link href="/login" className="text-blue-600 hover:underline">Log in</Link>
         </p>
       </div>
     </div>

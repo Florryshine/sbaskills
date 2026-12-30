@@ -10,6 +10,7 @@ function RegisterForm() {
   const searchParams = useSearchParams();
   const refCode = searchParams.get('ref');
   const [loading, setLoading] = useState(false);
+  const [needsEmailConfirmation, setNeedsEmailConfirmation] = useState(false);
   const [form, setForm] = useState({
     email: '',
     password: '',
@@ -40,15 +41,23 @@ function RegisterForm() {
       return;
     }
 
+    // When Supabase requires email confirmation there is a user but no session
+    // yet. Nothing can be written on the student's behalf in that state, and
+    // sending them to /onboarding used to bounce them to /login with no
+    // explanation. Tell them what to do instead.
+    if (authData.user && !authData.session) {
+      setNeedsEmailConfirmation(true);
+      setLoading(false);
+      return;
+    }
+
     if (authData.user) {
       // Generate referral code
       const code = 'SBA' + Math.random().toString(36).substring(2, 8).toUpperCase();
 
-      // Was previously read nowhere — ?ref=CODE just got dropped on the
-      // floor at signup. Now resolved to the referrer's id and stored,
-      // but points are NOT awarded here — see completeActivity() in
-      // gamification.js, which pays out only once this student finishes
-      // their first real activity (anti-abuse, not raw signup).
+      // ?ref=CODE is resolved to the referrer's id and stored. Points are NOT
+      // awarded here — see completeActivity() in gamification.js, which pays out
+      // only once this student finishes their first real activity.
       let referredBy = null;
       if (refCode) {
         const { data: referrer } = await supabase
@@ -61,32 +70,54 @@ function RegisterForm() {
         }
       }
 
-      await supabase
-        .from('profiles')
-        .update({
-          full_name: form.full_name,
-          phone: form.phone,
-          date_of_birth: form.date_of_birth || null,
-          referral_code: code,
-          referred_by: referredBy,
-          onboarding_completed: false,
-        })
-        .eq('id', authData.user.id);
+      // Each column is written on its own so that one optional column missing
+      // from the live schema can never block the others (PostgREST rejects a
+      // whole UPDATE when any listed column is unknown).
+      const profileWrites = [
+        { full_name: form.full_name, phone: form.phone },
+        { date_of_birth: form.date_of_birth || null },
+        { referral_code: code, referred_by: referredBy },
+        { onboarding_completed: false },
+      ];
+      for (const patch of profileWrites) {
+        const { error } = await supabase.from('profiles').update(patch).eq('id', authData.user.id);
+        if (error) console.warn('Registration profile write skipped:', Object.keys(patch).join(','), error.message);
+      }
 
       // Create onboarding steps
       const steps = ['exam', 'subjects', 'level', 'goal'];
       for (const step of steps) {
-        await supabase.from('onboarding_steps').insert({
+        const { error } = await supabase.from('onboarding_steps').insert({
           user_id: authData.user.id,
           step: step,
           completed: false,
         });
+        if (error) console.warn('Registration onboarding step skipped:', step, error.message);
       }
     }
 
     setLoading(false);
     router.push('/onboarding');
   };
+
+  if (needsEmailConfirmation) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-lg max-w-md w-full p-8 text-center">
+          <div className="text-5xl mb-4">📬</div>
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">Check your email</h1>
+          <p className="text-gray-600 text-sm mb-6">
+            We sent a confirmation link to <span className="font-semibold text-gray-900">{form.email}</span>.
+            Click it to activate your account, then log in to start learning.
+          </p>
+          <p className="text-gray-500 text-xs mb-6">Didn’t get it? Check your spam folder, or wait a minute and try again.</p>
+          <Link href="/login" className="inline-block w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg">
+            Go to login
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
