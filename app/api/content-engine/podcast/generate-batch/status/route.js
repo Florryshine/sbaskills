@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 
 // Polled by app/admin/podcasts/paste/page.js after POSTing to
 // generate-batch, which returns almost immediately with { seriesId,
 // status: 'queued' } instead of waiting for every episode to finish.
 export async function GET(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
   const seriesId = request.nextUrl.searchParams.get('seriesId');
   if (!seriesId) {
     return NextResponse.json({ error: 'seriesId is required' }, { status: 400 });

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { generateWithFallback } from '@/lib/llmFallbackChain';
 import { generatePodcastEpisode } from '@/lib/podcastGenerate';
@@ -89,6 +90,8 @@ async function runBatchJob({ jobId, seriesTitle, text, targetMinutes, format, kn
 }
 
 export async function POST(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const { seriesTitle, text, targetMinutes = 5, format } = await request.json();
     if (!seriesTitle || !text) {

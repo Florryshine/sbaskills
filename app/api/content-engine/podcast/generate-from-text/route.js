@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { createPodcastEpisodeRow, runPodcastEpisodePipeline } from '@/lib/podcastGenerate';
 import { DEFAULT_PODCAST_STYLE } from '@/lib/podcastStyles';
@@ -18,6 +19,8 @@ import { runInBackground } from '@/lib/backgroundTask';
 export const maxDuration = 60;
 
 export async function POST(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const {
       title,
