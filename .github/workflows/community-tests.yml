@@ -1,0 +1,46 @@
+name: Community tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/2026123012*_community.sql"
+      - "supabase/migrations/2026123013*_community_polls_mentions.sql"
+      - "lib/community/**"
+      - "app/api/community/**"
+      - "app/api/admin/community/**"
+      - "app/community/**"
+      - "app/admin/community/**"
+      - "app/tutor/live/**"
+      - "components/community/**"
+      - "components/Navbar.js"
+      - "components/DashboardSidebar.js"
+      - "components/AdminSidebar.js"
+      - "middleware.js"
+      - "tests/community/**"
+      - ".github/workflows/community-tests.yml"
+  push:
+    branches:
+      - master
+    paths:
+      - "supabase/migrations/2026123012*_community.sql"
+      - "supabase/migrations/2026123013*_community_polls_mentions.sql"
+      - "lib/community/**"
+      - "tests/community/**"
+      - ".github/workflows/community-tests.yml"
+
+concurrency:
+  group: community-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  community-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run community database + library tests (real PostgreSQL via PGlite)
+        run: node --test --test-concurrency=2 tests/community/*.test.mjs

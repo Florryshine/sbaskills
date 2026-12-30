@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createMiddlewareClient } from '@/lib/supabase-server';
 
-const studentProtectedRoutes = ['/dashboard'];
+const studentProtectedRoutes = ['/dashboard', '/community'];
 const lessonProtectedPrefix = '/courses/';
 const adminProtectedPrefix = '/admin';
 
@@ -44,5 +44,5 @@ export async function middleware(request) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/courses/:path*/lessons/:path*', '/admin/:path*']
+  matcher: ['/dashboard/:path*', '/community/:path*', '/courses/:path*/lessons/:path*', '/admin/:path*']
 };
