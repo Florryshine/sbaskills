@@ -72,7 +72,7 @@ function sph(r, mat, pos = [0, 0, 0], scl = [1, 1, 1], seg = 32) {
 function shadowAll(o) { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); }
 
 // ---------- head ----------
-function buildHead(M, { helmet = false, hood = false, hairStyle = 'short' } = {}) {
+function buildHead(M, { helmet = false, hood = false, hairStyle = 'short', faceShape = 'oval', facialHair = 'full' } = {}) {
   const head = new THREE.Group();
   const jaw = new THREE.Group(); jaw.position.set(0, 0.06, 0.0); head.add(jaw);
   const parts = {};
@@ -92,8 +92,11 @@ function buildHead(M, { helmet = false, hood = false, hairStyle = 'short' } = {}
     shadowAll(head);
     return { head, jaw, setMouth() {}, setExpression() {} };
   }
-  const skull = sph(0.1, M.skin, [0, 0.095, 0], [0.88, 1.1, 1.0], 48); head.add(skull);
-  const cheeks = sph(0.08, M.skin, [0, 0.06, 0.022], [1.05, 0.85, 1.0], 40); head.add(cheeks);
+  const faceProfiles = { oval:[0.88,1.1,1.0], round:[1.08,1.02,1.04], angular:[0.92,1.05,0.92], broad:[1.15,1.0,1.05], long:[0.9,1.2,0.92] };
+  const faceScale = faceProfiles[faceShape] || faceProfiles.oval;
+  const skull = sph(0.1, M.skin, [0, 0.095, 0], faceScale, 48); head.add(skull);
+  const cheekScale = faceShape === 'oval' || !faceShape ? [1.05,0.85,1.0] : [faceScale[0]*1.19, faceScale[1]*0.77, faceScale[2]];
+  const cheeks = sph(0.08, M.skin, [0, 0.06, 0.022], cheekScale, 40); head.add(cheeks);
   const chin = sph(0.05, M.skin, [0, -0.04, 0.06], [1.0, 0.9, 0.85], 32); jaw.add(chin);
   const jawM = sph(0.07, M.skin, [0, -0.02, 0.02], [1.08, 0.75, 1.0], 32); jaw.add(jawM);
   // nose
@@ -147,15 +150,17 @@ function buildHead(M, { helmet = false, hood = false, hairStyle = 'short' } = {}
     tail.position.set(0, -0.06, -0.13); tail.rotation.x = -0.35; head.add(tail);
   }
   for (const s of [-1, 1]) head.add(sph(0.02, M.hair, [s * 0.083, 0.118, -0.002], [0.32, 1.3, 0.9]));
-  // goatee + moustache
-  jaw.add(sph(0.02, M.beard, [0, -0.055, 0.088], [1.0, 1.1, 0.45]));
-  const mst = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.042, 4, 8), M.beard);
-  mst.scale.z = 0.6; mst.rotation.z = Math.PI / 2; mst.position.set(0, 0.043, 0.104); head.add(mst);
-  parts.mst = mst;
-  // stubble shell on jaw
-  const stub = sph(0.071, M.beard, [0, -0.02, 0.022], [1.09, 0.76, 1.01], 32);
-  stub.material = M.beard.clone(); stub.material.transparent = true; stub.material.opacity = 0.2;
-  jaw.add(stub);
+  // Facial hair is presentation-aware: female and neutral characters stay clean-shaven.
+  if (facialHair !== 'none') {
+    jaw.add(sph(0.02, M.beard, [0, -0.055, 0.088], [1.0, 1.1, 0.45]));
+    const mst = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.042, 4, 8), M.beard);
+    mst.scale.z = 0.6; mst.rotation.z = Math.PI / 2; mst.position.set(0, 0.043, 0.104); head.add(mst);
+    parts.mst = mst;
+    // stubble shell on jaw
+    const stub = sph(0.071, M.beard, [0, -0.02, 0.022], [1.09, 0.76, 1.01], 32);
+    stub.material = M.beard.clone(); stub.material.transparent = true; stub.material.opacity = 0.2;
+    jaw.add(stub);
+  }
   // mouth
   const mouth = sph(0.02, M.mouth, [0, 0.026, 0.097], [1.1, 0.1, 0.45]); head.add(mouth);
   const lipU = sph(0.02, M.lip, [0, 0.031, 0.099], [1.1, 0.16, 0.42]); head.add(lipU);
@@ -172,7 +177,7 @@ function buildHead(M, { helmet = false, hood = false, hairStyle = 'short' } = {}
     mouth.position.y = 0.026 - v * 0.012;
     teeth.visible = v > 0.15; teeth.position.y = 0.03 + v * 0.002;
     lipU.position.y = 0.032 + v * 0.004;
-    parts.mst.position.y = 0.043 + v * 0.004;
+    if (parts.mst) parts.mst.position.y = 0.043 + v * 0.004;
     parts['brow-1'].position.y = parts['brow1'].position.y = 0.136 - v * 0.006;
     parts['brow-1'].rotation.z = Math.PI / 2 - 0.18 - v * 0.25;
     parts['brow1'].rotation.z = Math.PI / 2 + 0.18 + v * 0.25;
@@ -218,12 +223,14 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   if (skinTones[opts.skinTone]) M.skin.color.setHex(skinTones[opts.skinTone]);
   if (typeof opts.skinColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.skinColor)) M.skin.color.set(opts.skinColor);
   if (typeof opts.hairColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.hairColor)) { M.hair.color.set(opts.hairColor); M.beard.color.set(opts.hairColor); }
-  const outfitColors = { 'lab-coat': '#edf2f7', scrubs: '#268a9a', suit: '#26364a', uniform: '#526579', shirt: '#2873a6', jacket: '#34516a' };
+  const outfitColors = { 'lab-coat': '#edf2f7', scrubs: '#268a9a', suit: '#26364a', uniform: '#526579', shirt: '#2873a6', jacket: '#34516a', dress: '#b23d68', apron: '#e9e1d2', 'chef-uniform': '#f2f2ee' };
   if (typeof opts.outfitColor === 'string' && /^#[0-9a-f]{6}$/i.test(opts.outfitColor)) M.cloth.color.set(opts.outfitColor);
   else if (outfitColors[outfit]) M.cloth.color.set(outfitColors[outfit]);
   const knight = outfit === 'knight';
   const limbMat = knight ? M.steel : (outfit === 'archer' ? M.clothGrey : M.cloth);
-  const legMat = knight ? M.steel : M.cloth;
+  // Modern tops read as shirt + trousers: darken the leg material instead of
+  // reusing the shirt colour, so standing characters don't look like dresses.
+  const legMat = knight ? M.steel : (['shirt', 'jacket', 'uniform', 'suit'].includes(outfit) ? (() => { const t = M.cloth.clone(); t.color.multiplyScalar(0.42); return t; })() : M.cloth);
   const handMat = knight ? M.steelDark : M.skin;
   const thick = knight ? 0.014 : 0;
 
@@ -238,12 +245,25 @@ export function makeHuman(outfit = 'plate', opts = {}) {
   const lower = new THREE.Mesh(torsoShell(-0.18, 0.2, 0), bodyMat); spine.add(lower);
   const upperG = torsoShell(0.18, 0.58, 0); upperG.translate(0, -0.2, 0);
   const upper = new THREE.Mesh(upperG, bodyMat); chest.add(upper);
+  if (outfit === 'dress') {
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 0.48, 40, 1, false), M.cloth);
+    skirt.position.set(0, -0.27, 0); pelvis.add(skirt);
+  }
+  if (outfit === 'apron' || outfit === 'chef-uniform') {
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.43, 0.035), M.cloth);
+    apron.position.set(0, -0.12, 0.135); chest.add(apron);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.18, 0.035), M.cloth);
+    for (const side of [-1, 1]) { const shoulderStrap=strap.clone(); shoulderStrap.position.set(side*0.09,0.16,0.12); chest.add(shoulderStrap); }
+    if (outfit === 'chef-uniform') {
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.07,0.07), M.cloth); collar.position.set(0,0.22,0.12); chest.add(collar);
+    }
+  }
 
   // neck + head
   const neck = new THREE.Group(); neck.position.y = 0.36; chest.add(neck);
   const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.12, 24), knight ? M.steelDark : M.skin);
   neckM.position.y = 0.04; neck.add(neckM);
-  const H = buildHead(M, { helmet: knight, hood: outfit === 'archer', hairStyle: opts.hairStyle });
+  const H = buildHead(M, { helmet: knight, hood: outfit === 'archer', hairStyle: opts.hairStyle, faceShape: opts.faceShape, facialHair: opts.facialHair ?? (opts.gender === 'female' || opts.gender === 'neutral' ? 'none' : 'full') });
   H.head.position.y = 0.085; neck.add(H.head);
   j.neck = neck; j.head = H.head;
 

@@ -121,10 +121,49 @@ test('accepts each supported content input mode', () => {
 
 test('validates per-character voice IDs and scene speaker references', () => {
   const plan = validPlan();
-  plan.characters[0].voiceId = 'host_a';
+  plan.version = 2; plan.productionType = 'story';
+  plan.characters[0].voiceId = 'host_f';
+  plan.characters[0].appearance.outfit = 'dress';
+  plan.characters[0].appearance.faceShape = 'round';
   plan.scenes[0].speakerId = 'alex';
   assert.equal(validateZachScenePlan(plan).scenes[0].speakerId, 'alex');
+  assert.equal(validateZachScenePlan(plan).characters[0].voiceId, 'host_f');
+  assert.equal(validateZachScenePlan(plan).characters[0].appearance.faceShape, 'round');
   const invalid = validPlan();
   invalid.characters[0].voiceId = 'celebrity-voice-api';
   assert.throws(() => validateZachScenePlan(invalid), /voiceId/i);
+});
+
+test('v2 scene plan supports multiple character dialogue lines in one continuous scene',()=>{
+ const plan=validPlan();
+ plan.version=2; plan.productionType='story';
+ plan.scenes[0].narration='Are you okay? I am fine.';
+ plan.scenes[0].dialogue=[
+  {characterId:'alex',text:'Are you okay?',emotion:'curious'},
+  {characterId:'maya',text:'I am fine.',emotion:'calm'},
+ ];
+ plan.scenes[0].actions=[
+  {characterId:'alex',type:'talk',start:1,end:2},
+  {characterId:'maya',type:'talk',start:2,end:3},
+ ];
+ assert.equal(validateZachScenePlan(plan).scenes[0].dialogue.length,2);
+ const invalid=structuredClone(plan);
+ invalid.scenes[0].dialogue[1].characterId='ghost';
+ assert.throws(()=>validateZachScenePlan(invalid),/non-participating character/);
+});
+
+test('v1 plans reject v2-only cast features to preserve legacy contract',()=>{
+ // Wardrobe is shared between versions: the engine renders every outfit, so
+ // v1 characters may wear dresses/aprons just like v2 characters.
+ const dress=validPlan(); dress.characters[0].appearance.outfit='dress';
+ assert.doesNotThrow(()=>validateZachScenePlan(dress));
+ const face=validPlan(); face.characters[0].appearance.faceShape='round';
+ assert.throws(()=>validateZachScenePlan(face),/unsupported faceShape for scene-plan v1/);
+ const voice=validPlan(); voice.characters[0].voiceId='host_f';
+ assert.throws(()=>validateZachScenePlan(voice),/voiceId is unsupported for scene-plan v1/);
+});
+
+test('v1 plans reject v2-only lighting presets',()=>{
+ const plan=validPlan(); plan.scenes[0].lighting='space';
+ assert.throws(()=>validateZachScenePlan(plan),/unsupported lighting for scene-plan v1/);
 });

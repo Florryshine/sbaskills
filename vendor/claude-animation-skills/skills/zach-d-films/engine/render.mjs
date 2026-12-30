@@ -45,11 +45,15 @@ try {
 const page = await browser.newPage({ viewport: { width: renderWidth, height: renderHeight } });
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
 page.on('pageerror', e => console.log('[pageerror]', e.message));
-const fastRender = process.env.ZACH_3D_FAST_RENDER === '1';
-await page.goto(`http://127.0.0.1:${port}/index.html?render=1${hasGeneratedPlan ? '&generated=1' : ''}${fastRender ? '&fast=1' : ''}`);
+const v2Render = process.env.ZACH_3D_ENGINE_V2 === '1';
+const fastRender = process.env.ZACH_3D_STANDARD_RENDER === '1' ? false : process.env.ZACH_3D_FAST_RENDER === '1';
+// ZACH_3D_JPEG_FRAMES keeps the full cinematic pipeline (shadows, DOF, bloom)
+// but captures frames as JPEG to cut PNG-encode readback cost.
+const jpegFrames = !fastRender && process.env.ZACH_3D_JPEG_FRAMES === '1';
+await page.goto(`http://127.0.0.1:${port}/index.html?render=1${hasGeneratedPlan ? '&generated=1' : ''}${fastRender ? '&fast=1' : ''}${v2Render ? '&v2=1' : ''}`);
 await page.waitForFunction(() => window.renderAt && window.ready);
 await page.evaluate(() => window.ready);
-const shot = () => page.screenshot({ clip: { x: 0, y: 0, width: renderWidth, height: renderHeight }, type: fastRender ? 'jpeg' : 'png', ...(fastRender ? { quality: 88 } : {}) });
+const shot = () => page.screenshot({ clip: { x: 0, y: 0, width: renderWidth, height: renderHeight }, type: fastRender || jpegFrames ? 'jpeg' : 'png', ...((fastRender || jpegFrames) ? { quality: 88 } : {}) });
 
 const [mode, a, b, c, d, e] = process.argv.slice(2);
 if (mode === 'stills') {
@@ -57,14 +61,15 @@ if (mode === 'stills') {
   for (const t of a.split(',').map(Number)) {
     const t0 = Date.now();
     await page.evaluate(t => window.renderAt(t), t);
-    fs.writeFileSync(path.join(b, `t_${t.toFixed(2)}.png`), await shot());
+    const extension = fastRender ? 'jpg' : 'png';
+    fs.writeFileSync(path.join(b, `t_${t.toFixed(2)}.${extension}`), await shot());
     console.log('still', t, Date.now() - t0, 'ms');
   }
 } else {
   const fps = Number(b || 30), dur = await page.evaluate(() => window.DURATION);
   const from = Number(c || 0), to = Math.min(Number(d || dur), dur);
   const n0 = Math.round(from * fps), n1 = Math.floor(to * fps);
-  const imageCodec = fastRender ? 'mjpeg' : 'png';
+  const imageCodec = fastRender || jpegFrames ? 'mjpeg' : 'png';
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', imageCodec, '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', a], { stdio: ['pipe', 'inherit', 'inherit'] });
   const T0 = Date.now();
   let lastScene = -1;

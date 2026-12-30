@@ -11,3 +11,6 @@ tsconfig.tsbuildinfo
 *.tsbuildinfo
 music-studio-fixes.patch
 stickman-studio-fix.patch
+zach-3d-production-engine-upgrade.patch
+render-output/
+public/story-animation/stick-figure/fonts/

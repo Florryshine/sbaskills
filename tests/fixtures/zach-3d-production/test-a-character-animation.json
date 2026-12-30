@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "title": "How Friction Slows Things Down",
+  "durationSeconds": 30,
+  "aspectRatio": "16:9",
+  "resolution": "1080p",
+  "fps": 30,
+  "visualStyle": "cinematic",
+  "characters": [
+    {
+      "id": "alex",
+      "appearance": {
+        "gender": "male",
+        "skinTone": "medium",
+        "hair": "short",
+        "outfit": "shirt",
+        "bodyType": "athletic",
+        "ageGroup": "adult",
+        "outfitColor": "#2873a6"
+      },
+      "voiceId": "host_b"
+    }
+  ],
+  "assets": [
+    { "id": "street", "type": "environment", "asset": "city-street" },
+    { "id": "ball", "type": "prop", "asset": "ball", "position": [1.6, 0, -0.6] }
+  ],
+  "scenes": [
+    {
+      "id": "scene-1",
+      "start": 0,
+      "end": 5,
+      "narration": "Friction is the quiet force that resists motion between two surfaces.",
+      "characters": ["alex"],
+      "environment": "street",
+      "props": [],
+      "actions": [
+        { "characterId": "alex", "type": "walk", "start": 0.1, "end": 4.6, "heading": 90 },
+        { "characterId": "alex", "type": "talk", "start": 0, "end": 5 }
+      ],
+      "camera": { "position": [0, 1.8, 4.5], "lookAt": [0, 1.4, 0], "movement": "handheld", "shot": "follow" },
+      "lighting": "daylight",
+      "effects": [],
+      "captions": [
+        { "text": "friction", "start": 0.3, "end": 2.0 },
+        { "text": "resists motion", "start": 2.2, "end": 4.6 }
+      ],
+      "soundEffects": [{ "type": "whoosh", "at": 0.4, "volume": 0.3 }],
+      "transition": "cut"
+    },
+    {
+      "id": "scene-2",
+      "start": 5,
+      "end": 10,
+      "narration": "Watch Alex walk. Every step pushes back against the ground, and the ground pushes forward.",
+      "characters": ["alex"],
+      "environment": "street",
+      "props": [],
+      "actions": [
+        { "characterId": "alex", "type": "turn", "start": 5.2, "end": 6.4, "heading": 0 },
+        { "characterId": "alex", "type": "gesture", "start": 6.8, "end": 9.6 },
+        { "characterId": "alex", "type": "talk", "start": 5, "end": 10 }
+      ],
+      "camera": { "position": [0, 1.6, 4.7], "lookAt": [0, 1.4, 0], "movement": "push-in", "shot": "medium" },
+      "lighting": "daylight",
+      "effects": [],
+      "captions": [
+        { "text": "every step", "start": 5.4, "end": 7.0 },
+        { "text": "pushes back", "start": 7.2, "end": 9.4 }
+      ],
+      "soundEffects": [],
+      "transition": "match"
+    },
+    {
+      "id": "scene-3",
+      "start": 10,
+      "end": 15,
+      "narration": "When he kicks, the ball flies. But friction with the air and the road steals its speed.",
+      "characters": ["alex"],
+      "environment": "street",
+      "props": ["ball"],
+      "actions": [
+        { "characterId": "alex", "type": "point", "targetId": "ball", "start": 10.2, "end": 11.4 },
+        { "characterId": "alex", "type": "kick", "targetId": "ball", "start": 11.6, "end": 12.4 },
+        { "characterId": "alex", "type": "react", "start": 12.6, "end": 13.8 },
+        { "characterId": "alex", "type": "talk", "start": 13.9, "end": 14.9 }
+      ],
+      "camera": { "position": [0.6, 1.6, 4.4], "lookAt": [0.8, 1.1, -0.4], "movement": "pan-right", "shot": "medium" },
+      "lighting": "daylight",
+      "effects": [
+        { "type": "impact-ripple", "start": 11.6, "end": 12.8, "targetId": "ball" }
+      ],
+      "captions": [
+        { "text": "friction steals speed", "start": 10.4, "end": 13.2 }
+      ],
+      "soundEffects": [{ "type": "impact", "at": 11.7, "volume": 0.5, "targetId": "ball" }],
+      "transition": "impact"
+    },
+    {
+      "id": "scene-4",
+      "start": 15,
+      "end": 20,
+      "narration": "Rough surfaces grip harder. Smooth ones let go. That grip is friction at work.",
+      "characters": ["alex"],
+      "environment": "street",
+      "props": ["ball"],
+      "actions": [
+        { "characterId": "alex", "type": "pickup", "targetId": "ball", "start": 15.2, "end": 16.4 },
+        { "characterId": "alex", "type": "hold", "targetId": "ball", "start": 16.5, "end": 18.6 },
+        { "characterId": "alex", "type": "gesture", "start": 18.8, "end": 19.8 }
+      ],
+      "camera": { "position": [0.8, 1.55, 3.6], "lookAt": [0.4, 1.4, 0], "movement": "static", "shot": "close" },
+      "lighting": "daylight",
+      "effects": [],
+      "captions": [
+        { "text": "rough grips harder", "start": 15.4, "end": 17.6 },
+        { "text": "smooth lets go", "start": 17.8, "end": 19.6 }
+      ],
+      "soundEffects": [{ "type": "tick", "at": 15.3, "volume": 0.35 }],
+      "transition": "cut"
+    },
+    {
+      "id": "scene-5",
+      "start": 20,
+      "end": 25,
+      "narration": "Without friction, this ball would roll forever.",
+      "characters": ["alex"],
+      "environment": "street",
+      "props": ["ball"],
+      "actions": [
+        { "characterId": "alex", "type": "drop", "targetId": "ball", "start": 20.1, "end": 20.8 },
+        { "characterId": "alex", "type": "look", "targetId": "ball", "start": 21.0, "end": 23.6 },
+        { "characterId": "alex", "type": "shrug", "start": 23.8, "end": 24.8 }
+      ],
+      "camera": { "position": [0, 1.5, 6.8], "lookAt": [0.4, 0.9, -0.4], "movement": "orbit", "shot": "wide" },
+      "lighting": "dramatic",
+      "effects": [
+        { "type": "glow", "start": 20.6, "end": 24.6, "targetId": "ball", "color": "#6ec9ff" }
+      ],
+      "captions": [
+        { "text": "roll forever", "start": 20.4, "end": 23.4 }
+      ],
+      "soundEffects": [{ "type": "riser", "at": 20.2, "volume": 0.3 }],
+      "transition": "whip"
+    },
+    {
+      "id": "scene-6",
+      "start": 25,
+      "end": 30,
+      "narration": "Friction slows things down, and that is exactly why we can walk at all.",
+      "characters": ["alex"],
+      "environment": "street",
+      "props": [],
+      "actions": [
+        { "characterId": "alex", "type": "wave", "start": 25.2, "end": 26.6 },
+        { "characterId": "alex", "type": "cheer", "start": 27.0, "end": 28.8 },
+        { "characterId": "alex", "type": "talk", "start": 25, "end": 25.2 }
+      ],
+      "camera": { "position": [0, 1.6, 4.6], "lookAt": [0, 1.5, 0], "movement": "handheld", "shot": "medium" },
+      "lighting": "sunset",
+      "effects": [
+        { "type": "sparks", "start": 27.2, "end": 28.6, "position": [0, 1.9, 0.2], "color": "#ffd98a" }
+      ],
+      "captions": [
+        { "text": "why we can walk", "start": 25.3, "end": 28.4 }
+      ],
+      "soundEffects": [{ "type": "shimmer", "at": 27.1, "volume": 0.4 }],
+      "transition": "fade"
+    }
+  ]
+}

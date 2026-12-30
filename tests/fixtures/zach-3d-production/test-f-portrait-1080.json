@@ -1,0 +1,390 @@
+{
+ "version": 1,
+ "title": "10 Reasons You Forget What You Read",
+ "durationSeconds": 30,
+ "aspectRatio": "9:16",
+ "fps": 30,
+ "characters": [
+  {
+   "id": "host_a",
+   "appearance": {
+    "gender": "male",
+    "skinTone": "medium",
+    "hair": "short",
+    "outfit": "lab-coat",
+    "outfitColor": "#3a3a3a",
+    "bodyType": "average",
+    "ageGroup": "adult"
+   },
+   "voiceId": "host_a"
+  }
+ ],
+ "assets": [
+  {
+   "id": "human-brain",
+   "type": "prop",
+   "asset": "human-brain"
+  },
+  {
+   "id": "book",
+   "type": "prop",
+   "asset": "book"
+  },
+  {
+   "id": "desk",
+   "type": "prop",
+   "asset": "table"
+  },
+  {
+   "id": "chair",
+   "type": "prop",
+   "asset": "chair"
+  },
+  {
+   "id": "smartphone",
+   "type": "prop",
+   "asset": "smartphone"
+  },
+  {
+   "id": "laptop",
+   "type": "prop",
+   "asset": "laptop"
+  },
+  {
+   "id": "moon",
+   "type": "prop",
+   "asset": "moon"
+  },
+  {
+   "id": "key",
+   "type": "prop",
+   "asset": "key"
+  },
+  {
+   "id": "laboratory",
+   "type": "environment",
+   "asset": "laboratory"
+  }
+ ],
+ "scenes": [
+  {
+   "id": "s1",
+   "start": 0,
+   "end": 5,
+   "narration": "Your brain isn't a hard drive; it's a filter. Information that doesn't connect to existing knowledge gets discarded",
+   "characters": [
+    "host_a"
+   ],
+   "speakerId": "host_a",
+   "environment": "laboratory",
+   "props": [
+    "human-brain",
+    "book"
+   ],
+   "actions": [
+    {
+     "characterId": "host_a",
+     "type": "talk",
+     "start": 0,
+     "end": 5
+    },
+    {
+     "characterId": "host_a",
+     "type": "point",
+     "targetId": "human-brain",
+     "start": 1,
+     "end": 3
+    },
+    {
+     "characterId": "host_a",
+     "type": "gesture",
+     "start": 3,
+     "end": 5
+    }
+   ],
+   "camera": {
+    "shot": "medium",
+    "movement": "static",
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ]
+   },
+   "lighting": "studio",
+   "effects": [
+    {
+     "type": "glow",
+     "start": 2,
+     "end": 4,
+     "targetId": "human-brain",
+     "color": "#4da6ff"
+    }
+   ],
+   "transition": "cut",
+   "captions": [],
+   "soundEffects": []
+  },
+  {
+   "id": "s2",
+   "start": 5,
+   "end": 10,
+   "narration": "Weak attention, like multitasking, prevents encoding. Without rehearsal, memories fade fast",
+   "characters": [
+    "host_a"
+   ],
+   "speakerId": "host_a",
+   "environment": "laboratory",
+   "props": [
+    "desk",
+    "chair",
+    "book",
+    "smartphone",
+    "laptop"
+   ],
+   "actions": [
+    {
+     "characterId": "host_a",
+     "type": "sit",
+     "targetId": "chair",
+     "start": 5,
+     "end": 10
+    },
+    {
+     "characterId": "host_a",
+     "type": "talk",
+     "start": 5,
+     "end": 10
+    },
+    {
+     "characterId": "host_a",
+     "type": "react",
+     "start": 7,
+     "end": 8
+    }
+   ],
+   "camera": {
+    "shot": "over-shoulder",
+    "movement": "push-in",
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ]
+   },
+   "lighting": "interior",
+   "effects": [
+    {
+     "type": "glow",
+     "start": 6,
+     "end": 8,
+     "targetId": "book",
+     "color": "#ffcc00"
+    }
+   ],
+   "transition": "fade",
+   "captions": [],
+   "soundEffects": []
+  },
+  {
+   "id": "s3",
+   "start": 10,
+   "end": 16,
+   "narration": "Stress floods your brain with cortisol, blocking recall. Reading passively is like watching a movie without caring about the plot. Your brain prioritizes survival skills over abstract text",
+   "characters": [
+    "host_a"
+   ],
+   "speakerId": "host_a",
+   "environment": "laboratory",
+   "props": [],
+   "actions": [
+    {
+     "characterId": "host_a",
+     "type": "talk",
+     "start": 10,
+     "end": 16
+    },
+    {
+     "characterId": "host_a",
+     "type": "gesture",
+     "start": 12,
+     "end": 14
+    },
+    {
+     "characterId": "host_a",
+     "type": "think",
+     "start": 14,
+     "end": 16
+    }
+   ],
+   "camera": {
+    "shot": "medium",
+    "movement": "orbit",
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ]
+   },
+   "lighting": "dramatic",
+   "effects": [
+    {
+     "type": "impact-ripple",
+     "start": 13,
+     "end": 15,
+     "position": [
+      0,
+      1.5,
+      0
+     ]
+    }
+   ],
+   "transition": "cut",
+   "captions": [],
+   "soundEffects": []
+  },
+  {
+   "id": "s4",
+   "start": 16,
+   "end": 21,
+   "narration": "Lack of sleep cripples memory consolidation",
+   "characters": [
+    "host_a"
+   ],
+   "speakerId": "host_a",
+   "environment": "laboratory",
+   "props": [
+    "moon"
+   ],
+   "actions": [
+    {
+     "characterId": "host_a",
+     "type": "talk",
+     "start": 16,
+     "end": 21
+    },
+    {
+     "characterId": "host_a",
+     "type": "look",
+     "targetId": "moon",
+     "start": 17,
+     "end": 19
+    }
+   ],
+   "camera": {
+    "shot": "close",
+    "movement": "static",
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ]
+   },
+   "lighting": "night",
+   "effects": [
+    {
+     "type": "glow",
+     "start": 18,
+     "end": 20,
+     "targetId": "moon",
+     "color": "#b3d9ff"
+    }
+   ],
+   "transition": "fade",
+   "captions": [],
+   "soundEffects": []
+  },
+  {
+   "id": "s5",
+   "start": 21,
+   "end": 30,
+   "narration": "And finally, if you never apply what you read, it never truly sticks.",
+   "characters": [
+    "host_a"
+   ],
+   "speakerId": "host_a",
+   "environment": "laboratory",
+   "props": [
+    "book",
+    "key"
+   ],
+   "actions": [
+    {
+     "characterId": "host_a",
+     "type": "talk",
+     "start": 21,
+     "end": 30
+    },
+    {
+     "characterId": "host_a",
+     "type": "pickup",
+     "targetId": "book",
+     "start": 23,
+     "end": 25
+    },
+    {
+     "characterId": "host_a",
+     "type": "hold",
+     "targetId": "key",
+     "start": 25,
+     "end": 28
+    },
+    {
+     "characterId": "host_a",
+     "type": "gesture",
+     "start": 28,
+     "end": 30
+    }
+   ],
+   "camera": {
+    "shot": "wide",
+    "movement": "pull-back",
+    "position": [
+     0,
+     1.5,
+     6
+    ],
+    "lookAt": [
+     0,
+     1.2,
+     0
+    ]
+   },
+   "lighting": "studio",
+   "effects": [
+    {
+     "type": "sparks",
+     "start": 26,
+     "end": 29,
+     "targetId": "key",
+     "color": "#ffcc00"
+    }
+   ],
+   "transition": "cut",
+   "captions": [],
+   "soundEffects": []
+  }
+ ],
+ "resolution": "1080p",
+ "visualStyle": "cinematic"
+}

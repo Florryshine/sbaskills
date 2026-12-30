@@ -46,7 +46,7 @@ jobs:
         run: npm run test:upstream-animation-restoration
       - name: Install original upstream render stack
         run: bash vendor/claude-animation-skills/kit/setup.sh
-      - name: Run all eight original renderers
+      - name: Run every original renderer
         run: npm run smoke:upstream-template-studio
       - name: Upload actual MP4s and contact sheets
         uses: actions/upload-artifact@v4

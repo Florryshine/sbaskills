@@ -33,11 +33,23 @@ The workflow installs FFmpeg, the original vendored Playwright/Three.js kit and 
 
 ## Local verification
 
-- `npm run test:zach-3d` — contracts, generation pipeline, deterministic action timing, audio alignment, procedural soundtrack generation and production wiring.
+- `npm run test:zach-3d` — contracts, generation pipeline, deterministic action timing, audio alignment, procedural soundtrack generation, production wiring, variety audit and narration re-segmentation (71 tests).
+- `node scripts/zach-3d-render-plan.mjs <plan.json> --out DIR --label NAME` — full offline production render of an approved scene plan: TTS narration (or a silent bed with `--no-tts`), audio alignment, procedural music/SFX, engine render, mix/mux and FFprobe verification, plus QC frame extraction. `--fast` selects the JPEG render profile.
+- `node scripts/zach-3d-topic-to-video.mjs "Any topic" --duration 60 --aspect 16:9` — complete topic-to-video run through the same production prompts and validators (script → scene plan → variety repair → rendered MP4). Uses the local `z-ai chat` CLI as the LLM provider, or the standard provider chain with `--provider chain` when GEMINI/GROQ keys are configured.
 - `node scripts/zach-3d-render-smoke.mjs` — real Playwright/Three.js generated-scene render, still-frame inspection, procedural music/SFX mix and FFprobe MP4 verification (requires the kit setup below).
 - `bash vendor/claude-animation-skills/kit/setup.sh` — install the original Zach renderer dependencies.
 - The original demonstration can still be initialized/rendered with the existing `scripts/animation-engines/upstream-runner.mjs` CLI.
 - A production smoke test must submit a new topic, approve its generated script/scene plan, render a real MP4, inspect multiple frames and verify the uploaded audio/video file with FFprobe. Unit/contract tests alone are not proof of a successful production render.
+
+## Engine capabilities (2026-12 rebuild)
+
+- **Actions (50):** idle, walk, run, turn, look, point, wave, sit, stand, fall, jump, react, hold, pickup, throw, push, pull, defend, block, punch, kick, fight, talk, gesture, lift, dance, climb, crawl, listen, carry, drop, catch, open, close, hug, handshake, dodge, getup, laugh, cry, nod, shake-head, drink, read, write, type, phone, think, shrug, cheer, sneak, land. Movement actions accept `heading` degrees; targeted actions auto-aim at their target.
+- **Environments (18 families):** classroom, laboratory, hospital, office, home, restaurant, library, gym, factory, farm, city-street, park, beach, museum, stage, space, underwater, outdoor — each with distinct procedural set dressing. Per-scene lighting presets (daylight/studio/night/sunset/interior/dramatic/warm-interior/space) drive the light rig.
+- **Props:** the original library plus human-heart, human-brain, lungs, DNA, cell, atom, moon, key, clock, calendar, chair, bed, trophy, flag, laptop. Substitutions are reported in `asset-substitutions.json` (no silent crate swaps with on-screen labels).
+- **Camera:** `camera.shot` (wide/medium/close/extreme-close/low-angle/high-angle/over-shoulder/follow) composes from the staged cast; movement presets (static/push-in/pull-back/orbit/pan-left/pan-right/handheld); transitions (cut/fade/whip/impact/match).
+- **Characters:** gender-aware facial hair, 5 face shapes, 7 hairstyles, 14 outfits, skin tone palettes, body types, age groups, per-scene `wardrobe` changes with identity preservation, seat snapping for sit actions, conversation partners that face each other.
+- **Production intelligence:** deterministic narration re-segmentation (`lib/zach-3d/narration-split.mjs`), semantic-variety audit + seeded repair (`lib/zach-3d/variety-audit.mjs`, persisted to `variety_audit`/`variety_repairs` job columns), LLM output normalization (ids, references, colours, enum vocabulary, timings), anti-static default staging for scenes without actions, and per-scene lighting that finally renders.
+- See `docs/ZACH-3D-ENGINEERING-REPORT.md` for the full investigation, changes and render evidence.
 
 ## Boundaries
 

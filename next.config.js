@@ -1,4 +1,12 @@
 /** @type {import('next').NextConfig} */
+// The stick-figure admin preview must render captions in the same typeface as
+// the rendered MP4; the font binaries live with the upstream skill (with their
+// OFL licenses) and are restored into the public mirror instead of committed
+// twice. Runs on every dev-server start and production build, never throws.
+try {
+  require('./scripts/restore-stick-figure-preview-fonts.js').restoreStickFigurePreviewFonts({ quiet: true })
+} catch {}
+
 const withPWA = require('next-pwa')({
   dest: 'public',
   register: true,

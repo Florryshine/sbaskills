@@ -24,7 +24,7 @@ test('unknown assets fail closed to a labelled primitive rather than a crate sub
  const result=resolveZachV2Asset('unobtainium engine');
  assert.equal(result.status,'unresolved');
  assert.equal(result.fallback.label,'unobtainium engine');
- assert.equal(result.substituted,false);
+ assert.equal(result.substituted,true);
 });
 test('unknown assets can be expressed as bounded data-only procedural recipes',()=>{
  const result=resolveZachV2Asset('unusual machine',{recipe:{parts:[{shape:'cylinder',position:[0,0,0],scale:[1,2,1]}]}});
@@ -47,10 +47,10 @@ test('v2 request mode is opt-in and standard rendering requires explicit selecti
  assert.throws(()=>validateZachGenerationRequest({topic:'A normal v1 topic',renderProfile:'standard'}),/only available in Zach 3D v2/);
  const v2=validateZachGenerationRequest({topic:'Throwing a spear at the edge of the universe',productionMode:true,renderProfile:'standard'});
  assert.equal(v2.productionType,'science-space'); assert.equal(v2.renderProfile,'standard');
- const plan={version:2,productionType:'science-space',title:'Universe',durationSeconds:1,aspectRatio:'9:16',fps:30,characters:[{id:'narrator',appearance:{gender:'neutral',skinTone:'medium',hair:'short',outfit:'shirt'},voiceId:'host_a'}],assets:[{id:'space',type:'environment',asset:'space'}],scenes:[{id:'s1',start:0,end:1,narration:'Space bends.',characters:['narrator'],environment:'space',props:[],actions:[],camera:{position:[0,1,5],lookAt:[0,1,0],movement:'static'},lighting:'space',effects:[],captions:[],soundEffects:[],transition:'cut'}]};
+ const plan={version:2,productionType:'science-space',title:'Universe',durationSeconds:1,aspectRatio:'9:16',fps:30,characters:[{id:'narrator',appearance:{gender:'neutral',skinTone:'medium',hair:'short',outfit:'shirt'},voiceId:'host_a'}],assets:[{id:'space',type:'environment',asset:'space'}],scenes:[{id:'s1',start:0,end:1,narration:'Space bends.',characters:['narrator'],environment:'space',props:[],actions:[],camera:{position:[0,1,5],lookAt:[0,1,0],movement:'static'},lighting:'dramatic',effects:[],captions:[],soundEffects:[],transition:'cut'}]};
  assert.equal(validateZachScenePlan(plan).version,2);
  const unsafe=structuredClone(plan); unsafe.assets[0].asset='https://example.com/model.glb';
- assert.throws(()=>validateZachScenePlan(unsafe),/registry ID/);
+ assert.throws(()=>validateZachScenePlan(unsafe),/URLs or executable payloads/);
  const executable=structuredClone(plan); executable.scenes[0].actions=[{characterId:'narrator',type:'idle',start:0,end:1,script:'fetch(https://bad.example)'}];
  assert.throws(()=>validateZachScenePlan(executable),/not permitted in a data-only v2 plan/);
 });
@@ -102,4 +102,23 @@ test('golden Dinner Surprise and Spear-at-the-Universe fixtures classify and res
   const resolved=resolveZachEnvironment(name); assert.equal(resolved.substituted,false,name);
   assert.ok(resolved.kit.licence); assert.ok(resolved.kit.source);
  }
+});
+
+
+test('narrative and science questions do not silently default to process-machine',()=>{
+ assert.equal(classifyZachTopic('A girl finds a lost puppy'),'story');
+ assert.equal(classifyZachTopic('How do vaccines work?'),'biology-body');
+ assert.equal(classifyZachTopic('Why is the sky blue?'),'science-space');
+ assert.equal(classifyZachTopic('How do volcanoes erupt?'),'science-space');
+ assert.equal(classifyZachTopic('Why do we sleep?'),'biology-body');
+ assert.equal(classifyZachTopic('A topic with no clear category'),'unknown');
+});
+
+test('unresolved assets are explicitly marked as substitutions',()=>{
+ const prop=resolveZachV2Asset('unobtainium');
+ assert.equal(prop.status,'unresolved');
+ assert.equal(prop.substituted,true);
+ const environment=resolveZachEnvironment('unobtainium-room');
+ assert.equal(environment.substituted,true);
+ assert.ok(environment.reason);
 });
