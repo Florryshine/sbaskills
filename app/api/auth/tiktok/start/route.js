@@ -8,6 +8,7 @@
 // in your environment. Nothing below substitutes for that approval step.
 
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import crypto from 'crypto';
 
 function base64url(buf) {
@@ -15,6 +16,9 @@ function base64url(buf) {
 }
 
 export async function GET() {
+  // Only an admin may connect (or finish connecting) a business social channel.
+  const { response: authResponse } = await requireAdminApi();
+  if (authResponse) return authResponse;
   if (!process.env.TIKTOK_CLIENT_KEY || !process.env.TIKTOK_REDIRECT_URI) {
     return NextResponse.json(
       { error: 'TIKTOK_CLIENT_KEY / TIKTOK_REDIRECT_URI not configured' },

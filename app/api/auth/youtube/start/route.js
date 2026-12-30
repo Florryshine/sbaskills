@@ -5,10 +5,14 @@
 // domain and returning to another causes a false state mismatch.
 
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { google } from 'googleapis';
 import crypto from 'crypto';
 
 export async function GET(req) {
+  // Only an admin may connect (or finish connecting) a business social channel.
+  const { response: authResponse } = await requireAdminApi();
+  if (authResponse) return authResponse;
   const clientId = process.env.YOUTUBE_CLIENT_ID;
   const redirectUri = process.env.YOUTUBE_REDIRECT_URI;
 

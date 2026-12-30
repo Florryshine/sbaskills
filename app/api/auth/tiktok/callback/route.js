@@ -1,8 +1,12 @@
 // app/api/auth/tiktok/callback/route.js
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 
 export async function GET(req) {
+  // Only an admin may connect (or finish connecting) a business social channel.
+  const { response: authResponse } = await requireAdminApi();
+  if (authResponse) return authResponse;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.com.ng';
   const code = req.nextUrl.searchParams.get('code');
   const state = req.nextUrl.searchParams.get('state');
