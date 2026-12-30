@@ -792,7 +792,7 @@ export default function AIPlaybookLandingPage() {
       >
         <div>© 2026 Shiney Brain Academy. All rights reserved.</div>
         <div className="flex justify-center space-x-4 text-[11px] text-blue-300">
-          <Link href="/privacy-policy" className="hover:underline">Privacy Policy</Link>
+          <Link href="/privacy" className="hover:underline">Privacy Policy</Link>
           <span>•</span>
           <Link href="/terms" className="hover:underline">Terms of Service</Link>
         </div>
