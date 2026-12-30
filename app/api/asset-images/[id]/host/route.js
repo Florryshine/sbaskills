@@ -1,3 +1,4 @@
+// app/api/asset-images/[id]/host/route.js
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';

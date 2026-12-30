@@ -53,10 +53,10 @@ function buildBlogFromAssetPrompt(asset, availableTools, availableBlogTitles, ed
   const keyConcepts = (asset.key_concepts || []).join(', ') || 'none listed';
   const definitions = (asset.definitions || [])
     .map((d) => `${d.term}: ${d.definition}`)
-    .join('\n') || 'none';
-  const examples = (asset.examples || []).join('\n') || 'none';
-  const facts = (asset.facts || []).join('\n') || 'none';
-  const mistakes = (asset.common_mistakes || []).join('\n') || 'none';
+    .join('\n') || 'none listed';
+  const examples = (asset.examples || []).join('\n') || 'none listed';
+  const facts = (asset.facts || []).join('\n') || 'none listed';
+  const mistakes = (asset.common_mistakes || []).join('\n') || 'none listed';
 
   return `You are an expert content writer for Shiney Brain Academy. The research below has ALREADY been gathered — use it as your source material, do not invent facts beyond it, but explain and expand it in your own engaging words.
 

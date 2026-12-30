@@ -1,3 +1,4 @@
+// app/api/boss-battles/[draftId]/publish/route.js
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
