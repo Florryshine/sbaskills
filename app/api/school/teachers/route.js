@@ -35,7 +35,7 @@ export async function PATCH(request) {
     return NextResponse.json({ error: 'Missing school, teacher_id, or assigned_classes.' }, { status: 400 });
   }
 
-  const { supabase, school, error } = await requireSchoolStaff(schoolSlug);
+  const { supabase, profile, school, error } = await requireSchoolStaff(schoolSlug);
   if (error) return NextResponse.json({ error: error.message }, { status: error.status });
   if (!['principal', 'admin'].includes(profile.role)) return NextResponse.json({ error: 'Only the principal or platform admin can assign teacher classes.' }, { status: 403 });
 

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 
 // Polled by app/admin/podcasts/paste/page.js (single-episode mode) and
@@ -6,6 +7,8 @@ import { createAdminClient } from '@/lib/supabase-admin';
 // the same pattern already used for batch series
 // (generate-batch/status/route.js).
 export async function GET(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
   const episodeId = request.nextUrl.searchParams.get('episodeId');
   if (!episodeId) {
     return NextResponse.json({ error: 'episodeId is required' }, { status: 400 });

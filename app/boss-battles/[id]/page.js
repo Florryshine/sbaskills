@@ -134,7 +134,7 @@ export default function BossBattleDetail() {
             <p className="text-lg text-gray-600">{percentage}% correct</p>
             <p className="text-lg text-brand-yellow font-bold mt-2">+{xpEarned} XP earned</p>
             {score === total && <p className="text-green-600 font-bold mt-2">🔥 Perfect! You defeated the boss!</p>}
-            <a href="/boss-battles" className="inline-block mt-4 bg-brand-yellow px-6 py-2 rounded-xl font-bold">Back to Bosses</a>
+            <a href="/boss" className="inline-block mt-4 bg-brand-yellow px-6 py-2 rounded-xl font-bold">Back to Bosses</a>
           </div>
         </div>
         <Footer />

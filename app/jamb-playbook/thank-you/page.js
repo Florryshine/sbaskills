@@ -4,13 +4,12 @@ import { Suspense } from 'react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-const TELEGRAM_URL = 'https://t.me/+rtQ4PBtFxCtkYWNk';
-
 // Separate component that uses useSearchParams
 function ThankYouContent() {
   const searchParams = useSearchParams();
   const reference = searchParams.get('reference') || searchParams.get('trxref');
   const [status, setStatus] = useState('checking');
+  const [inviteUrl, setInviteUrl] = useState('');
 
   useEffect(() => {
     if (!reference) {
@@ -20,10 +19,11 @@ function ThankYouContent() {
     fetch(`/api/landing/verify?reference=${encodeURIComponent(reference)}`)
       .then((r) => r.json())
       .then((data) => {
-        if (data.success) {
+        if (data.success && data.inviteUrl) {
+          setInviteUrl(data.inviteUrl);
           setStatus('success');
           setTimeout(() => {
-            window.location.href = TELEGRAM_URL;
+            window.location.href = data.inviteUrl;
           }, 1500);
         } else {
           setStatus('failed');
@@ -44,7 +44,7 @@ function ThankYouContent() {
         <>
           <h1 style={{ fontSize: 22, fontWeight: 700 }}>Payment confirmed 🎉</h1>
           <p style={{ color: '#9aa4bb' }}>Taking you to the Telegram group now…</p>
-          <a href={TELEGRAM_URL} style={{ color: '#5eead4', textDecoration: 'underline', fontSize: 14 }}>Tap here if it doesn't open automatically</a>
+          <a href={inviteUrl} style={{ color: '#5eead4', textDecoration: 'underline', fontSize: 14 }}>Tap here if it doesn't open automatically</a>
         </>
       )}
       {status === 'failed' && (

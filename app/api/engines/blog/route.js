@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { uploadStoredAsset } from '@/lib/storage/videoStorage.js';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { generateWithFallback } from '@/lib/llmFallbackChain';
@@ -138,6 +139,9 @@ async function uploadImage(supabase, buffer, ext = 'jpg', folder = 'blog-images'
 }
 
 export async function POST(request) {
+  // Spends external AI quota and writes content with the service-role client: admin only.
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const { knowledgeAssetId, editorialBrief = '' } = await request.json();
     if (!knowledgeAssetId) {

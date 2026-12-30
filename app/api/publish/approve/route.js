@@ -6,9 +6,12 @@
 // call. This route never talks to any external platform API.
 
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 
 export async function POST(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const { contentAssetId, channelIds } = await request.json();
     if (!contentAssetId || !Array.isArray(channelIds) || channelIds.length === 0) {

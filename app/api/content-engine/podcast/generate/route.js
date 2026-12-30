@@ -15,6 +15,8 @@ import { recordComponentUse } from '@/lib/ka-package';
 export const maxDuration = 60;
 
 export async function POST(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
   const auth = await requireAdminApi();
   if (auth.response) return auth.response;
   try {

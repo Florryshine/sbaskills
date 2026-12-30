@@ -193,7 +193,7 @@ export default function JAMBProgress() {
       <div className="mt-10 rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
         <p className="text-5xl">📚</p><h2 className="mt-4 text-2xl font-black text-brand-blue">Your JAMB target is not configured yet.</h2>
         <p className="mt-2 text-slate-500">Choose JAMB in your exam target so the mastery engine can personalise your preparation.</p>
-        <Link href="/profile" className="mt-6 inline-block rounded-xl bg-brand-yellow px-5 py-3 font-extrabold text-brand-dark">Open profile</Link>
+        <Link href="/student-profile" className="mt-6 inline-block rounded-xl bg-brand-yellow px-5 py-3 font-extrabold text-brand-dark">Open profile</Link>
       </div>
     ) : !hasMappedTopics ? (
       <div className="mt-10 rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">

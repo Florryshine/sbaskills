@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase-server';
+import { createAdminClient } from '@/lib/supabase-admin';
 
 export async function POST(request) {
   try {
@@ -42,7 +43,10 @@ export async function POST(request) {
 
     const { data: duplicateReference } = await supabase.from('enrollments').select('id').eq('payment_reference', reference).maybeSingle();
     if (duplicateReference) return NextResponse.json({ success: false, message: 'This payment reference has already been used.' }, { status: 409 });
-    const { error: insertError } = await supabase.from('enrollments').insert({ student_id: user.id, course_id: courseId, payment_reference: reference, amount_paid: Number(transaction.amount) / 100, status: 'active', payment_type: 'paystack' });
+    // Paid enrolments are written with the service role: the enrollments RLS
+    // policy only lets students self-enrol in free courses, and Paystack has
+    // already confirmed this transaction above.
+    const { error: insertError } = await createAdminClient().from('enrollments').insert({ student_id: user.id, course_id: courseId, payment_reference: reference, amount_paid: Number(transaction.amount) / 100, status: 'active', payment_type: 'paystack' });
     if (insertError) {
       console.error('Paid enrollment insert failed:', insertError);
       return NextResponse.json({ success: false, message: 'Payment was verified but enrollment could not be recorded. Contact support with your payment reference.' }, { status: 500 });

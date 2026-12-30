@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { generateWithFallback } from '@/lib/llmFallbackChain';
 import { parseJsonFromText } from '@/lib/robustJsonParse';
@@ -335,6 +336,8 @@ function validBatch(value, count) {
 }
 
 export async function POST(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const body = await request.json();
     const subjects = Array.isArray(body.subjects) ? [...new Set(body.subjects.map(clean).filter(Boolean))] : [];

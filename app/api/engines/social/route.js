@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { generateWithFallback } from '@/lib/llmFallbackChain';
 import { parseJsonFromText } from '@/lib/robustJsonParse';
@@ -93,6 +94,9 @@ validatePosts.describe = (parsed) => {
 };
 
 export async function POST(request) {
+  // Spends external AI quota and writes content with the service-role client: admin only.
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const { knowledgeAssetId } = await request.json();
     if (!knowledgeAssetId) {

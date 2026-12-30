@@ -1,51 +1,37 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { checkCoupon } from '@/lib/landingCoupons';
+import { getProduct } from '@/lib/landingProducts';
 
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
-
+// POST { product, coupon?, email, name? }
+// The amount charged is ALWAYS derived from the server-side product catalogue
+// (lib/landingProducts.js) and the coupon table. Any `basePrice` sent by the
+// client is ignored — previously it was charged as-is, so a tampered request
+// could pay ₦1 for a ₦5,000 product.
 export async function POST(req) {
   try {
-    const body = await req.json();
-    const { basePrice, coupon, product, email } = body;
+    const body = await req.json().catch(() => ({}));
+    const { coupon, product, email, name } = body || {};
+    const productSlug = typeof product === 'string' && getProduct(product) ? product : 'jamb-playbook';
+    const productInfo = getProduct(productSlug);
 
-    if (!basePrice || basePrice <= 0) {
-      return NextResponse.json(
-        { error: 'Invalid amount' },
-        { status: 400 }
-      );
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail) || cleanEmail.length > 254) {
+      return NextResponse.json({ error: 'A valid email is required.' }, { status: 400 });
     }
 
-    // Never trust a client-sent final amount — recompute it here from the
-    // coupon table so a tampered request can't pay less than it should.
-    let amount = basePrice;
-    let appliedCoupon = null;
-    if (coupon) {
-      const { data: couponRow } = await supabaseAdmin
-        .from('landing_coupons')
-        .select('*')
-        .eq('code', coupon.toUpperCase())
-        .eq('product_slug', product || 'jamb-playbook')
-        .eq('active', true)
-        .single();
-
-      if (couponRow && (!couponRow.max_uses || couponRow.used_count < couponRow.max_uses)) {
-        if (couponRow.discount_type === 'fixed_price') {
-          amount = couponRow.discount_value;
-        } else if (couponRow.discount_type === 'amount_off') {
-          amount = basePrice - couponRow.discount_value;
-        }
-        amount = Math.max(0, Math.round(amount));
-        appliedCoupon = couponRow.code;
-      }
-      // If the coupon doesn't validate here, silently fall back to
-      // basePrice rather than trusting anything else from the client.
+    const check = await checkCoupon(coupon, productSlug);
+    if (!check.valid) {
+      return NextResponse.json({ error: 'That coupon code is not valid or has expired.' }, { status: 400 });
+    }
+    const amount = Math.max(0, Math.round(check.finalPrice));
+    if (!(amount > 0)) {
+      return NextResponse.json({ error: 'Invalid amount' }, { status: 400 });
     }
 
     // Generate unique reference
     const reference = 'JAMB-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://shineybrainacademy.com.ng';
 
     // Initialize Paystack transaction
     const response = await fetch('https://api.paystack.co/transaction/initialize', {
@@ -55,24 +41,21 @@ export async function POST(req) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        email: email || 'customer@example.com',
+        email: cleanEmail,
         amount: amount * 100, // Paystack uses kobo
         reference: reference,
-        callback_url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://shineybrainacademy.com.ng'}/jamb-playbook/thank-you`,
+        callback_url: `${baseUrl}/jamb-playbook/thank-you`,
         metadata: {
+          product_slug: productSlug,
+          product_name: productInfo.name,
+          base_price: productInfo.price,
+          coupon_code: check.coupon ? check.coupon.code : null,
+          customer_name: typeof name === 'string' ? name.slice(0, 120) : null,
           custom_fields: [
-            {
-              display_name: "Product",
-              variable_name: "product",
-              value: product || 'jamb-playbook'
-            },
-            {
-              display_name: "Coupon",
-              variable_name: "coupon",
-              value: appliedCoupon || 'none'
-            }
-          ]
-        }
+            { display_name: 'Product', variable_name: 'product', value: productSlug },
+            { display_name: 'Coupon', variable_name: 'coupon', value: check.coupon ? check.coupon.code : 'none' },
+          ],
+        },
       }),
     });
 
@@ -82,6 +65,7 @@ export async function POST(req) {
       return NextResponse.json({
         authorization_url: data.data.authorization_url,
         reference: data.data.reference,
+        amount,
       });
     } else {
       return NextResponse.json(
