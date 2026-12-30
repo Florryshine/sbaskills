@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createBrowserClient } from '@/lib/supabase';
+import { storedAnswer, isAnswerCorrect, formatAnswer } from '@/lib/quizAnswerFormat';
 
 export default function QuizReviewPage() {
   const { id } = useParams();
@@ -64,7 +65,8 @@ export default function QuizReviewPage() {
 
   const { attempt, questions } = view;
   const answers = attempt.answers || {};
-  const matched = questions.some((q) => answers[q.id] !== undefined);
+  // Accepts both attempt shapes (letter keyed by id, or option text keyed by index).
+  const matched = questions.some((q, index) => storedAnswer(answers, q, index) !== undefined);
 
   return (
     <main className="max-w-2xl mx-auto p-6">
@@ -79,13 +81,11 @@ export default function QuizReviewPage() {
       )}
       <div className="space-y-4">
         {questions.map((q, index) => {
-          const selected = String(answers[q.id] ?? answers[String(index)] ?? '').trim();
-          const correct = String(q.correct_answer || '').trim();
-          const text = (letter) => q[`option_${letter}`] || '';
-          const isLetter = /^[a-d]$/i.test(correct);
-          const ok = selected.toLowerCase() === correct.toLowerCase();
-          const selectedDisplay = q._draft ? (selected || 'Not answered') : (isLetter ? (selected ? `${selected.toUpperCase()}. ${text(selected.toLowerCase())}` : 'Not answered') : (selected || 'Not answered'));
-          const correctDisplay = q._draft ? (correct || 'Not available') : (isLetter ? `${correct.toUpperCase()}. ${text(correct.toLowerCase())}` : (correct || 'Not available'));
+          const selectedRaw = String(storedAnswer(answers, q, index) ?? '').trim();
+          const correctRaw = String(q.correct_answer || '').trim();
+          const selectedDisplay = q._draft ? (selectedRaw || 'Not answered') : (formatAnswer(q, selectedRaw) || 'Not answered');
+          const correctDisplay = q._draft ? (correctRaw || 'Not available') : (formatAnswer(q, correctRaw) || 'Not available');
+          const ok = q._draft ? (!!selectedRaw && selectedRaw === correctRaw) : isAnswerCorrect(q, answers, index);
           return (
             <article key={q.id} className={`rounded-xl border p-4 ${ok ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
               <p className="font-bold">{index + 1}. {q.question}</p>
