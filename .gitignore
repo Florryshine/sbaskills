@@ -1,13 +1,31 @@
-```
-.env.local
-```sba-channels-oauth-fix.zip 
-sba-channels-oauth-fix/ 
+# Local environment & secrets — never commit these
+.env
+.env.*
+!.env.example
+
+# Dependencies & build output
 node_modules/
+.next/
+out/
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# Archives & one-off patch bundles that were already applied
 *.zip
+
+# Scratch directories from past patch drops
 /fix2/
 /quote-loop-save-fix/
 /tiktok-debug-route/
-tsconfig.tsbuildinfo
-*.tsbuildinfo
+sba-channels-oauth-fix/
 music-studio-fixes.patch
 stickman-studio-fix.patch
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# next-pwa build output (regenerated on every build)
+/public/sw.js
+/public/workbox-*.js
+/public/fallback-*.js

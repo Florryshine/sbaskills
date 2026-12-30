@@ -14,6 +14,7 @@ export default function AdminDashboardPage() {
     totalRevenue: 0,
     todayRevenue: 0,
     todayEnrollments: 0,
+    revenueBreakdown: null,
   });
   const [recentStudents, setRecentStudents] = useState([]);
   const [recentCourses, setRecentCourses] = useState([]);
@@ -79,6 +80,23 @@ export default function AdminDashboardPage() {
         todayRevenue,
         todayEnrollments: todayEnrollmentsData?.length || 0,
       });
+      // Course revenue above is what the browser can see; the server summary
+      // also includes book sales and playbook orders (which RLS hides from the
+      // browser client). Falls back to the course-only figures if it fails.
+      try {
+        const r = await fetch('/api/admin/revenue-summary', { cache: 'no-store' });
+        if (r.ok) {
+          const rev = await r.json();
+          setStats((prev) => ({
+            ...prev,
+            totalRevenue: rev.grand_total,
+            todayRevenue: rev.courses.today + rev.books.today + rev.playbooks.today,
+            revenueBreakdown: rev,
+          }));
+        }
+      } catch (revenueError) {
+        console.warn('Revenue summary unavailable:', revenueError?.message);
+      }
       setRecentStudents(recentStudentsData || []);
       setRecentCourses(recentCoursesData || []);
       setRecentEnrollments(recentEnrollmentsData || []);
@@ -145,6 +163,11 @@ export default function AdminDashboardPage() {
             <div>
               <p className="text-2xl font-extrabold">₦{stats.todayRevenue.toLocaleString()}</p>
               <p className="text-sm text-blue-100">revenue recorded today</p>
+              {stats.revenueBreakdown && (
+                <p className="mt-1 text-[11px] text-blue-200">
+                  Courses ₦{Number(stats.revenueBreakdown.courses?.total || 0).toLocaleString()} · Books ₦{Number(stats.revenueBreakdown.books?.total || 0).toLocaleString()} · Playbooks ₦{Number(stats.revenueBreakdown.playbooks?.total || 0).toLocaleString()}
+                </p>
+              )}
             </div>
             <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">
               {stats.todayEnrollments} enrollment{stats.todayEnrollments === 1 ? '' : 's'}
