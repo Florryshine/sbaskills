@@ -14,6 +14,7 @@ import {ImageExplainerVideo} from './ImageExplainerVideo';
 import {StudioComposition} from './StudioComposition';
 import {CharacterEngineVideo, characterEngineDuration} from './character-engine/CharacterEngineVideo';
 import {CharacterEngine3DVideo} from './character-engine/CharacterEngine3DVideo';
+import {LessonVideoVideo, lessonVideoDurationFrames} from './lesson-video/LessonVideoVideo';
 
 const FPS = 30;
 const calculateMetadata = ({props}) => {
@@ -240,6 +241,21 @@ export const Root = () => (
       height={1080}
       calculateMetadata={calculateCharacterMetadata}
       defaultProps={characterDefaults}
+    />
+    <Composition
+      id="SBALessonVideo"
+      component={LessonVideoVideo}
+      durationInFrames={lessonVideoDurationFrames(null)}
+      fps={FPS}
+      width={1920}
+      height={1080}
+      calculateMetadata={({props}) => {
+        const size = props.project?.aspect === '9:16' ? {width: 1080, height: 1920} : props.project?.aspect === '1:1' ? {width: 1080, height: 1080} : {width: 1920, height: 1080};
+        const scenes = props.timeline?.scenes || props.project?.scenes || [];
+        const total = scenes.reduce((sum, s) => sum + (Number(s.durationSeconds) || 8), 0);
+        return {durationInFrames: Math.max(60, Math.round(total * FPS)), fps: FPS, ...size};
+      }}
+      defaultProps={{project: {title: 'Lesson preview', aspect: '16:9', palette: {background: '#5B4FA8', accent: '#F2A72E', text: '#FFFFFF', secondary: '#3BBFBF', highlight: '#E8402A'}, quantities: [], scenes: [{id: 's1', type: 'title', durationSeconds: 6, narration: 'In this lesson we learn something useful.', transition: 'fade', title: {headline: 'A LESSON', subjectTag: 'Lesson', badges: ['Idea one', 'Idea two']}}]}, timeline: null}}
     />
     <Composition
       id="CharacterEngine3DVideo"
