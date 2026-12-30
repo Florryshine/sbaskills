@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation';
 import LogoutButton from '@/components/LogoutButton';
 
 const links = [
-  { href: '/dashboard', label: 'Dashboard' }
+  { href: '/dashboard', label: 'Dashboard' },
+  { href: '/community', label: '💬 Community' }
 ];
 
 export default function DashboardSidebar() {

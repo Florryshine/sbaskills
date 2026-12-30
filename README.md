@@ -121,3 +121,12 @@ The transcript you pasted (with a "Discover Your Nineveh"-style
 Worth keeping in mind if that transcript is guiding other changes too —
 it may be from a different session, a different branch, or just
 inaccurate.
+
+## Community (messaging + live audio)
+
+Subject communities with threaded messaging, file/voice-note sharing, polls and voting, @mentions (people, groups, @everyone), moderation, notifications and live audio lessons. See [`docs/COMMUNITY.md`](docs/COMMUNITY.md) for architecture, database changes, environment variables, deployment (Vercel + R2 + LiveKit), costs and known limitations.
+
+- Students: `/community` — Admin console: `/admin/community` — Tutor live sessions: `/tutor/live`
+- Migrations: `supabase/migrations/20261230120000_community.sql`, then `supabase/migrations/20261230130000_community_polls_mentions.sql`
+- Tests (real PostgreSQL via PGlite): `npm run test:community`
+- Local development without Supabase: `node scripts/community/local-stack.mjs` then `npm run dev` with the printed env values.

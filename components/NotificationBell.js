@@ -29,17 +29,25 @@ export default function NotificationBell() {
       if (currentUserId !== auth.user.id) {
         currentUserId = auth.user.id;
         if (notificationChannel) supabase.removeChannel(notificationChannel);
-        notificationChannel = supabase
-          .channel(`student-notifications-${auth.user.id}`)
-          .on('postgres_changes', {
-            event: '*',
-            schema: 'public',
-            table: 'student_notifications',
-            filter: `user_id=eq.${auth.user.id}`,
-          }, () => {
-            loadUnread();
-          })
-          .subscribe();
+        const topic = `student-notifications-${auth.user.id}`;
+        try {
+          notificationChannel = supabase
+            .channel(topic)
+            .on('postgres_changes', {
+              event: '*',
+              schema: 'public',
+              table: 'student_notifications',
+              filter: `user_id=eq.${auth.user.id}`,
+            }, () => {
+              loadUnread();
+            })
+            .subscribe();
+        } catch (error) {
+          // Realtime caches channels by name; if a previous mount has not finished
+          // tearing down its subscription, keep the existing channel instead of
+          // attaching callbacks to an already-subscribed one (which throws).
+          notificationChannel = supabase.getChannels().find((channel) => channel.topic === topic) || null;
+        }
       }
 
       const { count, error } = await supabase
@@ -59,9 +67,15 @@ export default function NotificationBell() {
 
     const handleNotificationChange = () => loadUnread();
     window.addEventListener('sba-notifications-changed', handleNotificationChange);
+    // Fallback: refresh the badge periodically while the tab is visible, so a
+    // missed Realtime event (or Realtime being unavailable) never leaves a stale count.
+    const refreshTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') loadUnread();
+    }, 60000);
 
     return () => {
       active = false;
+      clearInterval(refreshTimer);
       listener?.subscription.unsubscribe();
       if (notificationChannel) supabase.removeChannel(notificationChannel);
       window.removeEventListener('sba-notifications-changed', handleNotificationChange);

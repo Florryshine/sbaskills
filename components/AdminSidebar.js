@@ -13,6 +13,7 @@ const sections = [
       { href: '/admin/student-interventions', label: 'Student Follow-up Queue' },
       { href: '/admin/tutor-activity', label: 'Tutors / Teachers' },
       { href: '/admin/roles', label: 'Roles & Permissions' },
+      { href: '/admin/community', label: 'Community' },
     ],
   },
   {
