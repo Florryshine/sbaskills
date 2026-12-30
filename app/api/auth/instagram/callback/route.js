@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createAdminClient } from '@/lib/supabase-admin';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://shineybrainacademy.com.ng';
@@ -54,6 +55,9 @@ function safeTokenDebug(data) {
 }
 
 export async function GET(req) {
+  // Only an admin may connect (or finish connecting) a business social channel.
+  const { response: authResponse } = await requireAdminApi();
+  if (authResponse) return authResponse;
   const code = req.nextUrl.searchParams.get('code');
   const state = req.nextUrl.searchParams.get('state');
   const oauthError = req.nextUrl.searchParams.get('error_description') || req.nextUrl.searchParams.get('error');
