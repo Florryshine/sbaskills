@@ -115,6 +115,7 @@ const sections = [
   {
     label: 'OTHERS',
     items: [
+      { href: '/admin/landing/orders', label: 'Playbook Orders' },
       { href: '/admin/landing/coupons', label: 'Landing Coupons' },
       { href: '/admin/landing/testimonials', label: 'Landing Page Testimonials' },
       { href: '/jamb-playbook', label: 'Edit Landing Page' },

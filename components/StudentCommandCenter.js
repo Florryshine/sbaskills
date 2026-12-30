@@ -49,8 +49,11 @@ export default function StudentCommandCenter() {
       // Keep the existing streak system, but do not award a new login bonus here.
       await updateStreak(userId);
 
-      const [profileResult, pointsResult, targetResult, attemptsResult, notificationsResult] = await Promise.all([
+      const [profileResult, onboardingResult, pointsResult, targetResult, attemptsResult, notificationsResult] = await Promise.all([
         supabase.from('profiles').select('full_name, target_score, target_course, preferred_institution, utme_subjects, interests, target_exams, student_level, goal_title, goal_target, state, guardian_name, guardian_phone, guardian_email, avatar_url').eq('id', userId).maybeSingle(),
+        // Fetched apart from the main profile query: if the live schema lacks
+        // this column the dashboard must still load instead of failing wholesale.
+        supabase.from('profiles').select('onboarding_completed').eq('id', userId).maybeSingle().then((r) => r.data?.onboarding_completed, () => undefined),
         getUserPoints(userId),
         supabase.from('student_exam_targets').select('exam_type, exam_year, curriculum_id').eq('user_id', userId).eq('status', 'active').eq('exam_type', 'JAMB').order('exam_year', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('jamb_practice_attempts').select('id, subject, topic, score, total_questions, weak_topics, completed_at').eq('user_id', userId).order('completed_at', { ascending: false }).limit(20),
@@ -118,7 +121,8 @@ export default function StudentCommandCenter() {
       }
 
       if (!active) return;
-      setProfile(profileResult.data);
+      // onboarding_completed is read in its own query (see above); merge it back in.
+      setProfile(profileResult.data ? { ...profileResult.data, onboarding_completed: onboardingResult ?? profileResult.data.onboarding_completed } : profileResult.data);
       setPoints(pointsResult.total_points || 0);
       setStreak(pointsResult.streak_days || 0);
       setAttempts(attemptsResult.data || []);
