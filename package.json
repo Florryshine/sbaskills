@@ -29,7 +29,8 @@
     "smoke:upstream-template-studio": "node scripts/smoke-template-studio-upstream.mjs",
     "test:zach-3d": "node --test tests/zach-3d-audio-paths.test.mjs tests/zach-3d-scene-contract.test.mjs tests/zach-3d-pipeline.test.mjs tests/zach-3d-animation.test.mjs tests/zach-3d-audio-sync.test.mjs tests/zach-3d-audio-mix.test.mjs tests/zach-3d-production.test.mjs",
     "test:stick-figure-production": "node --test tests/stick-figure-production.test.mjs tests/stick-figure-production-integration.test.mjs tests/stick-figure-audio-mix.test.mjs",
-    "test:music-studio-2": "node --test tests/music-studio-2.test.mjs"
+    "test:music-studio-2": "node --test tests/music-studio-2.test.mjs",
+    "test:lesson-video": "node --test tests/lesson-video-contract.test.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
@@ -39,7 +40,7 @@
     "@radix-ui/react-collapsible": "^1.2.1",
     "@radix-ui/react-dialog": "^1.3.1",
     "@radix-ui/react-label": "^2.1.17",
-    "@radix-ui/react-progress": "^1.2.1",
+    "@radix-ui/react-progress": "^2.1.2",
     "@radix-ui/react-scroll-area": "^1.4.0",
     "@radix-ui/react-select": "^2.4.1",
     "@radix-ui/react-separator": "^1.2.0",
