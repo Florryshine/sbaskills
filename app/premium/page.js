@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import PremiumCheckout from '@/components/premium/PremiumCheckout';
 
 export const metadata = {
   title: 'JAMB 2027 Premium Class',
@@ -41,7 +42,7 @@ export default function PremiumPage() {
             <div className="flex aspect-video flex-col items-center justify-center px-6 text-center text-white">
               <span className="text-5xl" aria-hidden="true">▶</span>
               <p className="mt-4 text-lg font-bold">Mentor Florryshine’s programme introduction</p>
-              <p className="mt-2 max-w-md text-sm text-slate-300">The video will appear here when its media URL is configured.</p>
+              <p className="mt-2 max-w-md text-sm text-slate-300">Our programme introduction video is being prepared. The video will appear here once published.</p>
             </div>
           )}
         </div>
@@ -69,14 +70,9 @@ export default function PremiumPage() {
       <section className="px-4 py-14 sm:py-16">
         <div className="mx-auto max-w-4xl rounded-3xl bg-brand-blue p-7 text-center text-white shadow-xl sm:p-12">
           <p className="text-xs font-extrabold uppercase tracking-widest text-brand-yellow">Premium class</p>
-          <h2 className="mt-3 text-3xl font-black">Start with the monthly plan</h2>
-          <p className="mt-3 text-blue-100">Monthly access · ₦2,000</p>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-blue-100">Your premium access is tied to your SBA student account. Sign in or create an account to continue.</p>
-          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link href="/register?next=%2Fpremium" className="rounded-full bg-brand-yellow px-7 py-3.5 text-sm font-extrabold text-brand-dark hover:opacity-90">Create an SBA account</Link>
-            <Link href="/login?next=%2Fpremium" className="rounded-full border border-white/50 px-7 py-3.5 text-sm font-bold text-white hover:bg-white/10">Already have an account? Log in</Link>
-          </div>
-          <p className="mt-5 text-xs text-blue-200">Payment checkout is being connected to the verified SBA enrollment flow. Do not send money outside the official SBA checkout.</p>
+          <h2 className="mt-3 text-3xl font-black">Choose your Premium plan</h2>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-blue-100">Secure checkout with Paystack. Once payment is verified, your SBA account is automatically added to the Premium Community.</p>
+          <PremiumCheckout />
         </div>
       </section>
 
@@ -85,9 +81,10 @@ export default function PremiumPage() {
           <h2 className="text-2xl font-black text-slate-900">Frequently asked questions</h2>
           <div className="mt-5 divide-y divide-slate-200">
             <details className="py-4"><summary className="cursor-pointer font-bold">Which subjects are covered?</summary><p className="mt-2 text-sm leading-6 text-slate-600">English, Biology, Chemistry and Physics.</p></details>
-            <details className="py-4"><summary className="cursor-pointer font-bold">How much is the monthly plan?</summary><p className="mt-2 text-sm leading-6 text-slate-600">The monthly plan is ₦2,000. Any other plan will be displayed when its price and duration are officially configured.</p></details>
-            <details className="py-4"><summary className="cursor-pointer font-bold">Do I need an SBA account?</summary><p className="mt-2 text-sm leading-6 text-slate-600">Yes. Your account keeps your learning activity and programme access connected to you.</p></details>
-            <details className="py-4"><summary className="cursor-pointer font-bold">What if I have a payment problem?</summary><p className="mt-2 text-sm leading-6 text-slate-600">Keep your Paystack transaction reference and contact SBA support if a verified payment does not reflect in your account.</p></details>
+            <details className="py-4"><summary className="cursor-pointer font-bold">How much does Premium cost?</summary><p className="mt-2 text-sm leading-6 text-slate-600">The current plan and duration are displayed above and are managed by SBA administrators.</p></details>
+            <details className="py-4"><summary className="cursor-pointer font-bold">Do I need an SBA account?</summary><p className="mt-2 text-sm leading-6 text-slate-600">Yes. Sign in or create an account before checkout so your payment and learning access are attached to the correct student account.</p></details>
+            <details className="py-4"><summary className="cursor-pointer font-bold">When will I get access?</summary><p className="mt-2 text-sm leading-6 text-slate-600">Your Premium Community access is activated automatically after Paystack confirms the payment.</p></details>
+            <details className="py-4"><summary className="cursor-pointer font-bold">What happens when my plan expires?</summary><p className="mt-2 text-sm leading-6 text-slate-600">Access to the Premium Community is removed. Your SBA account, payment history and learning records remain intact.</p></details>
           </div>
         </div>
       </section>
