@@ -42,9 +42,10 @@ test('verified premium payment grants membership and extends access idempotently
   assert.equal(counts.rows[0].payments, 1);
 });
 
-test('premium fulfilment rejects mismatched amount and unknown plans', async () => {
+test('premium fulfilment rejects an amount that differs from the immutable checkout intent', async () => {
   const db = await createTestDb();
   const student = await createUser(db, { name: 'Invalid Student' });
+  await createIntent(db, 'SBAPREMIUM-invalid-reference-01', student);
   await assert.rejects(
     asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-invalid-reference-01', $1, 'monthly', 100, now())`, [student])),
     /details do not match/i
