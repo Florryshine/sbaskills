@@ -163,3 +163,46 @@ revoke execute on function public.premium_fulfil_payment(text, uuid, text, integ
 revoke execute on function public.premium_expire_memberships(timestamptz) from public, anon, authenticated;
 grant execute on function public.premium_fulfil_payment(text, uuid, text, integer, timestamptz) to service_role;
 grant execute on function public.premium_expire_memberships(timestamptz) to service_role;
+
+
+-- Enforce the subscription timestamp in the community authorization helper as
+-- well as cleaning up the membership row in the scheduled expiry job. This
+-- closes the short window between expiry and the next cron execution.
+create or replace function public.community_role(p_community_id uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when public.community_is_admin() then 'admin'
+    when public.community_is_staff() then 'staff'
+    when public.community_is_banned(p_community_id) then 'banned'
+    when exists (
+      select 1 from public.communities c
+      where c.id = p_community_id and c.slug = 'premium-class'
+    ) and not exists (
+      select 1 from public.premium_subscriptions s
+      where s.user_id = auth.uid() and s.status = 'active' and s.expires_at > now()
+    ) then 'none'
+    else coalesce((
+      select case when m.status = 'active' then m.role else m.status end
+      from public.community_members m
+      where m.community_id = p_community_id and m.user_id = auth.uid()
+    ), 'none')
+  end;
+$$;
+
+create or replace function public.premium_admin_analytics()
+returns table (
+  total_payments bigint,
+  gross_revenue_kobo bigint,
+  active_students bigint,
+  expired_students bigint
+)
+language sql stable security definer set search_path = public as $$
+  select
+    (select count(*) from public.premium_payments where status = 'success'),
+    (select coalesce(sum(amount_kobo), 0)::bigint from public.premium_payments where status = 'success'),
+    (select count(*) from public.premium_subscriptions where status = 'active' and expires_at > now()),
+    (select count(*) from public.premium_subscriptions where status = 'expired' or expires_at <= now());
+$$;
+
+revoke execute on function public.premium_admin_analytics() from public, anon, authenticated;
+grant execute on function public.premium_admin_analytics() to service_role;
