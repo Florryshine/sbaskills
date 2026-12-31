@@ -17,7 +17,7 @@ export const repoRoot = path.resolve(here, '..', '..', '..');
 // local dev stack must run exactly what Supabase will run).
 const migrationsDir = path.join(repoRoot, 'supabase', 'migrations');
 export const migrationPaths = readdirSync(migrationsDir)
-  .filter((name) => /^\d+_community.*\.sql$/.test(name))
+  .filter((name) => /^\d+_(?:community.*|premium_class)\.sql$/.test(name))
   .sort()
   .map((name) => path.join(migrationsDir, name));
 export const migrationPath = migrationPaths[0];
