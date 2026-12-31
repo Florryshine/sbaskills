@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTestDb, asService, asAdmin, createUser } from './helpers/db.mjs';
+import { createTestDb, asService, asAdmin, asUser, createUser } from './helpers/db.mjs';
 
 async function createIntent(db, reference, userId, amount = 200000, duration = 30) {
   await asService(db, (d) => d.query(
