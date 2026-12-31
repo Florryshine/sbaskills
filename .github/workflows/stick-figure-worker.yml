@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   render-one-job:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -44,7 +44,7 @@ jobs:
       - name: Install FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg python3 unzip
       - name: Install SBA dependencies
         run: npm ci
       - name: Install original Stick Figure Playwright renderer
