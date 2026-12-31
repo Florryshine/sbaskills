@@ -33,7 +33,7 @@ permissions:
 jobs:
   test:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +41,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Install system renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg python3 unzip
       - name: Install SBA and Zach renderer dependencies
         run: |
           npm ci
@@ -53,7 +57,7 @@ jobs:
 
   render-one-job:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 55
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
