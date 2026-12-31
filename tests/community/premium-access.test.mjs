@@ -71,3 +71,12 @@ test('expiry removes only premium community membership and preserves the student
   assert.equal(state.rows[0].premium_member, false);
   assert.equal(state.rows[0].subscription_status, 'expired');
 });
+
+test('a separate successful purchase extends an active subscription instead of replacing it', async () => {
+  const db = await createTestDb();
+  const student = await createUser(db, { name: 'Renewing Student' });
+  await asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-renewal-reference-01', $1, 'monthly', 200000, now())`, [student]));
+  await asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-renewal-reference-02', $1, 'monthly', 200000, now())`, [student]));
+  const subscription = await asAdmin(db, (d) => d.query(`select expires_at from public.premium_subscriptions where user_id = $1`, [student]));
+  assert.ok(new Date(subscription.rows[0].expires_at).getTime() > Date.now() + 59 * 24 * 60 * 60 * 1000);
+});
