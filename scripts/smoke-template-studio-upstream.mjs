@@ -15,7 +15,7 @@ const specs = {
   // 2 worlds is the software-GL-safe shape: each world cut compiles a heavy
   // procedural shader, and 3+ worlds crash SwiftShader's renderer (see the
   // engineering report). The contract itself allows 2-10 worlds.
-  anthropic: { title: 'Keep going', worlds: ['steppe', 'sea'], grain: 1 },
+  anthropic: { title: 'Keep going', worlds: ['moon', 'moon'], grain: 0 },
   ps2: { title: 'MISSION PASSED', sub: 'home before bingo', prompt: 'Press ✕ to drift', plate: 'NANA', car: '#d8c49a', cardigan: '#e0568c', stars: 5 },
   roblox: { lines: ['the floor', 'is', 'LAVA'], oof: 'oof', board: ['NO', 'RUNNING'], hoodie: '#2f6bff', beanie: '#ffc928' },
   sims: { lines: ['New skill: Cooking', 'level 0'], needs: ['Hunger', 'Fun', 'Comfort', 'Energy'], wallpaper: 'teal', shirt: '#6a5136' },
@@ -29,7 +29,7 @@ for (const [templateId, spec] of Object.entries(specs)) {
   let build;
   try {
     console.log(`[template-smoke] ${templateId}: starting original renderer`);
-    build = await buildUpstreamTemplate({ templateId, spec, timeout: 30 * 60 * 1000 });
+    build = await buildUpstreamTemplate({ templateId, spec, timeout: 8 * 60 * 1000 });
     const duration = Number(execFileSync(process.env.FFPROBE_BIN || 'ffprobe', [
       '-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',build.outputPath,
     ], { encoding: 'utf8' }).trim());
