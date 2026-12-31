@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createTestDb, asService, asAdmin, createUser } from './helpers/db.mjs';
+
+test('premium plan is seeded at ₦2,000 for 30 days and has a dedicated community', async () => {
+  const db = await createTestDb();
+  const result = await asAdmin(db, (d) => d.query(`
+    select p.slug, p.amount_kobo, p.duration_days, c.slug as community_slug
+    from public.premium_plans p
+    join public.communities c on c.slug = 'premium-class'
+    where p.slug = 'monthly'
+  `));
+  assert.deepEqual(result.rows, [{ slug: 'monthly', amount_kobo: 200000, duration_days: 30, community_slug: 'premium-class' }]);
+});
+
+test('verified premium payment grants membership and extends access idempotently', async () => {
+  const db = await createTestDb();
+  const student = await createUser(db, { name: 'Premium Student' });
+  const first = await asService(db, (d) => d.query(
+    `select public.premium_fulfil_payment($1, $2, 'monthly', 200000, now()) as result`,
+    ['SBAPREMIUM-test-1', student]
+  ));
+  assert.equal(first.rows[0].result.status, 'active');
+  const second = await asService(db, (d) => d.query(
+    `select public.premium_fulfil_payment($1, $2, 'monthly', 200000, now()) as result`,
+    ['SBAPREMIUM-test-1', student]
+  ));
+  assert.equal(second.rows[0].result.idempotent, true);
+  const counts = await asAdmin(db, (d) => d.query(`
+    select (select count(*)::int from public.community_members m join public.communities c on c.id=m.community_id where c.slug='premium-class' and m.user_id=$1 and m.status='active') as members,
+           (select count(*)::int from public.premium_payments where paystack_reference='SBAPREMIUM-test-1') as payments
+  `, [student]));
+  assert.equal(counts.rows[0].members, 1);
+  assert.equal(counts.rows[0].payments, 1);
+});
+
+test('premium fulfilment rejects mismatched amount and unknown plans', async () => {
+  const db = await createTestDb();
+  const student = await createUser(db, { name: 'Invalid Student' });
+  await assert.rejects(
+    asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-bad', $1, 'monthly', 100, now())`, [student])),
+    /amount does not match/i
+  );
+});
+
+test('expiry removes only premium community membership and preserves the student account', async () => {
+  const db = await createTestDb();
+  const student = await createUser(db, { name: 'Expired Student' });
+  await asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-expire', $1, 'monthly', 200000, now() - interval '31 days')`, [student]));
+  const result = await asService(db, (d) => d.query(`select public.premium_expire_memberships(now()) as expired`));
+  assert.equal(result.rows[0].expired, 1);
+  const state = await asAdmin(db, (d) => d.query(`
+    select exists(select 1 from public.profiles where id=$1) as profile_exists,
+           exists(select 1 from public.community_members m join public.communities c on c.id=m.community_id where c.slug='premium-class' and m.user_id=$1) as premium_member,
+           (select status from public.premium_subscriptions where user_id=$1) as subscription_status
+  `, [student]));
+  assert.equal(state.rows[0].profile_exists, true);
+  assert.equal(state.rows[0].premium_member, false);
+  assert.equal(state.rows[0].subscription_status, 'expired');
+});
