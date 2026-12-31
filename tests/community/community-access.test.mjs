@@ -38,10 +38,10 @@ test('anon role has no access to any community table or function', async () => {
   await asAnon(db, (d) => expectError(d, `select public.community_join($1)`, ['00000000-0000-0000-0000-000000000000'], ['42501']));
 });
 
-test('seed creates the six required communities with channels and auto-join for General', async () => {
+test('seed creates the six subject/general communities plus Premium with channels and auto-join for General', async () => {
   const { db } = await setup();
   const communities = await asAdmin(db, (d) => d.query(`select slug, kind, auto_join_new_students from public.communities order by slug`));
-  assert.deepEqual(communities.rows.map((r) => r.slug), ['biology', 'chemistry', 'english', 'general', 'mathematics', 'physics']);
+  assert.deepEqual(communities.rows.map((r) => r.slug), ['biology', 'chemistry', 'english', 'general', 'mathematics', 'physics', 'premium-class']);
   assert.equal(communities.rows.find((r) => r.slug === 'general').auto_join_new_students, true);
   const channels = await asAdmin(db, (d) => d.query(`select community_id, count(*)::int as n from public.community_channels group by community_id`));
   assert.ok(channels.rows.every((r) => r.n === 5), 'every community has five channels');
@@ -62,7 +62,7 @@ test('new students are auto-joined to General with read state seeded; tutors are
 test('non-members can discover communities but cannot read messages or post', async () => {
   const { db, student, other, mathematics } = await setup();
   const directory = await asUser(db, student, (d) => d.query(`select slug from public.communities order by slug`));
-  assert.equal(directory.rows.length, 6);
+  assert.equal(directory.rows.length, 7);
   const channels = await asUser(db, student, (d) => d.query(`select slug from public.community_channels where community_id = $1`, [mathematics.id]));
   assert.equal(channels.rows.length, 5);
 
@@ -182,8 +182,8 @@ test('archived communities disappear from the directory for students but stay vi
   const { db, student, tutor, general } = await setup();
   await asAdmin(db, (d) => d.query(`update public.communities set is_archived = true where id = $1`, [general.id]));
   const asStudent = await asUser(db, student, (d) => d.query(`select count(*)::int as n from public.communities`));
-  assert.equal(asStudent.rows[0].n, 5);
+  assert.equal(asStudent.rows[0].n, 6);
   const asTutor = await asUser(db, tutor, (d) => d.query(`select count(*)::int as n from public.communities`));
-  assert.equal(asTutor.rows[0].n, 6);
+  assert.equal(asTutor.rows[0].n, 7);
   await asUser(db, student, (d) => expectError(d, `select public.community_join($1)`, [general.id], ['P0002']));
 });
