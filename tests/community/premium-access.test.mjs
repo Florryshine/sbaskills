@@ -46,7 +46,8 @@ test('premium fulfilment rejects mismatched amount and unknown plans', async () 
 test('expiry removes only premium community membership and preserves the student account', async () => {
   const db = await createTestDb();
   const student = await createUser(db, { name: 'Expired Student' });
-  await asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-expiry-reference-01', $1, 'monthly', 200000, now())`, [student]));\n  await asAdmin(db, (d) => d.query(`update public.premium_subscriptions set expires_at = now() - interval '1 day' where user_id = $1`, [student]));
+  await asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-expiry-reference-01', $1, 'monthly', 200000, now())`, [student]));
+  await asAdmin(db, (d) => d.query(`update public.premium_subscriptions set expires_at = now() - interval '1 day' where user_id = $1`, [student]));
   const result = await asService(db, (d) => d.query(`select public.premium_expire_memberships(now()) as expired`));
   assert.equal(result.rows[0].expired, 1);
   const state = await asAdmin(db, (d) => d.query(`
