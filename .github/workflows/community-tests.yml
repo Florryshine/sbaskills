@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/migrations/2026123012*_community.sql"
       - "supabase/migrations/2026123013*_community_polls_mentions.sql"
+      - "supabase/migrations/20261231160000_premium_class.sql"
       - "lib/community/**"
       - "app/api/community/**"
       - "app/api/admin/community/**"
