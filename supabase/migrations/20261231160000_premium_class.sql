@@ -11,6 +11,18 @@ create table if not exists public.premium_plans (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.premium_payment_intents (
+  paystack_reference text primary key,
+  user_id uuid not null references public.profiles(id) on delete restrict,
+  plan_slug text not null references public.premium_plans(slug) on delete restrict,
+  amount_kobo integer not null check (amount_kobo > 0),
+  duration_days integer not null check (duration_days between 1 and 366),
+  status text not null default 'pending' check (status in ('pending', 'success', 'failed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists premium_payment_intents_user_idx on public.premium_payment_intents(user_id, created_at desc);
+
 create table if not exists public.premium_payments (
   id uuid primary key default gen_random_uuid(),
   paystack_reference text not null unique,
@@ -33,6 +45,7 @@ create table if not exists public.premium_subscriptions (
 create index if not exists premium_subscriptions_expiry_idx on public.premium_subscriptions(expires_at) where status = 'active';
 
 alter table public.premium_plans enable row level security;
+alter table public.premium_payment_intents enable row level security;
 alter table public.premium_payments enable row level security;
 alter table public.premium_subscriptions enable row level security;
 
@@ -47,11 +60,12 @@ create policy premium_subscriptions_own_read on public.premium_subscriptions
   for select to authenticated using (user_id = auth.uid());
 
 revoke insert, update, delete on public.premium_plans from anon, authenticated;
+revoke all on public.premium_payment_intents from anon, authenticated;
 revoke all on public.premium_payments from anon, authenticated;
 revoke all on public.premium_subscriptions from anon, authenticated;
 grant select on public.premium_plans to anon, authenticated;
 grant select on public.premium_payments, public.premium_subscriptions to authenticated;
-grant all on public.premium_plans, public.premium_payments, public.premium_subscriptions to service_role;
+grant all on public.premium_plans, public.premium_payment_intents, public.premium_payments, public.premium_subscriptions to service_role;
 
 insert into public.premium_plans (slug, name, amount_kobo, duration_days, active, position)
 values ('monthly', 'Monthly Premium Class', 200000, 30, true, 1)
@@ -89,7 +103,7 @@ create or replace function public.premium_fulfil_payment(
 ) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
-  v_plan public.premium_plans;
+  v_intent public.premium_payment_intents;
   v_existing public.premium_payments;
   v_expiry timestamptz;
   v_community_id uuid;
@@ -97,11 +111,12 @@ begin
   if p_reference is null or p_reference !~ '^SBAPREMIUM-[A-Za-z0-9_-]{8,100}$' then
     raise exception 'Invalid premium payment reference' using errcode = '22023';
   end if;
-  select * into v_plan from public.premium_plans where slug = p_plan_slug and active = true;
-  if not found then raise exception 'Premium plan is not available' using errcode = '22023'; end if;
-  if p_amount_kobo <> v_plan.amount_kobo then
-    raise exception 'Payment amount does not match the selected plan' using errcode = '22023';
+  select * into v_intent from public.premium_payment_intents where paystack_reference = p_reference for update;
+  if not found then raise exception 'Premium payment intent not found' using errcode = 'P0002'; end if;
+  if v_intent.user_id <> p_user_id or v_intent.plan_slug <> p_plan_slug or v_intent.amount_kobo <> p_amount_kobo then
+    raise exception 'Payment details do not match the original checkout' using errcode = '23505';
   end if;
+  if v_intent.status = 'failed' then raise exception 'This checkout attempt is no longer valid' using errcode = '22023'; end if;
   if not exists (select 1 from public.profiles where id = p_user_id) then
     raise exception 'Student account not found' using errcode = '23503';
   end if;
@@ -117,14 +132,15 @@ begin
 
   insert into public.premium_payments (paystack_reference, user_id, plan_slug, amount_kobo, paid_at)
   values (p_reference, p_user_id, p_plan_slug, p_amount_kobo, coalesce(p_paid_at, now()));
+  update public.premium_payment_intents set status = 'success', updated_at = now() where paystack_reference = p_reference;
 
   insert into public.premium_subscriptions (user_id, starts_at, expires_at, status, updated_at)
   values (p_user_id, greatest(now(), coalesce(p_paid_at, now())),
-          greatest(now(), coalesce(p_paid_at, now())) + make_interval(days => v_plan.duration_days),
+          greatest(now(), coalesce(p_paid_at, now())) + make_interval(days => v_intent.duration_days),
           'active', now())
   on conflict (user_id) do update set
     starts_at = case when public.premium_subscriptions.expires_at > now() then public.premium_subscriptions.starts_at else greatest(now(), coalesce(p_paid_at, now())) end,
-    expires_at = greatest(public.premium_subscriptions.expires_at, now(), coalesce(p_paid_at, now())) + make_interval(days => v_plan.duration_days),
+    expires_at = greatest(public.premium_subscriptions.expires_at, now(), coalesce(p_paid_at, now())) + make_interval(days => v_intent.duration_days),
     status = 'active',
     updated_at = now()
   returning expires_at into v_expiry;
