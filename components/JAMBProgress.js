@@ -7,12 +7,43 @@ import Footer from '@/components/Footer';
 import { createBrowserClient } from '@/lib/supabase';
 
 const pct = (score, total) => total ? Math.round((score / total) * 100) : 0;
+const MODE_BADGES = {
+  cbt: { label: 'CBT exam', className: 'bg-blue-100 text-blue-800' },
+  mock: { label: 'Mock exam', className: 'bg-purple-100 text-purple-700' },
+  topic: { label: 'Topic practice', className: 'bg-slate-200 text-slate-700' },
+  subject: { label: 'Subject practice', className: 'bg-slate-200 text-slate-700' },
+  mixed: { label: 'Mixed practice', className: 'bg-slate-200 text-slate-700' },
+};
+const modeBadge = (mode) => MODE_BADGES[mode] || { label: 'Practice', className: 'bg-slate-200 text-slate-700' };
 const practiceHref = (subject, topic) => {
   const p = new URLSearchParams();
   if (subject) p.set('subject', subject);
   if (topic) p.set('topic', topic);
   return `/jamb/practice?${p.toString()}`;
 };
+
+// Attempts history. The subject_scores / time_taken_seconds columns arrive
+// with the 2026-12-31 migration; until then (or if it is not applied yet)
+// the same query retries without them so this page never breaks.
+async function loadAttempts(supabase, userId) {
+  const baseSelect = 'id, mode, subject, topic, score, total_questions, completed_at';
+  const { data, error } = await supabase
+    .from('jamb_practice_attempts')
+    .select(`${baseSelect}, time_taken_seconds, subject_scores`)
+    .eq('user_id', userId)
+    .order('completed_at', { ascending: false })
+    .limit(20);
+  if (error && /subject_scores|time_taken_seconds|column/i.test(error.message || '')) {
+    const fallback = await supabase
+      .from('jamb_practice_attempts')
+      .select(baseSelect)
+      .eq('user_id', userId)
+      .order('completed_at', { ascending: false })
+      .limit(20);
+    return fallback;
+  }
+  return { data, error };
+}
 
 export default function JAMBProgress() {
   const supabase = createBrowserClient();
@@ -84,12 +115,7 @@ export default function JAMBProgress() {
               .eq('curriculum_id', curriculumId)
               .maybeSingle()
           : Promise.resolve({ data: null }),
-        supabase
-          .from('jamb_practice_attempts')
-          .select('id, mode, subject, topic, score, total_questions, completed_at')
-          .eq('user_id', auth.user.id)
-          .order('completed_at', { ascending: false })
-          .limit(20),
+        loadAttempts(supabase, auth.user.id),
       ]);
 
       if (masteryResult.error) console.error('JAMB mastery load error:', masteryResult.error);
@@ -129,6 +155,10 @@ export default function JAMBProgress() {
       .filter(t => t.status === 'learning')
       .sort((a, b) => a.mastery_score - b.mastery_score);
 
+    const strong = topics
+      .filter(t => t.questions_attempted >= 5 && t.mastery_score >= 80)
+      .sort((a, b) => b.mastery_score - a.mastery_score);
+
     const subjects = [...new Set(topics.map(t => t.subject))].map(subject => {
       const rows = topics.filter(t => t.subject === subject);
       const mastered = rows.filter(t => t.status === 'mastered').length;
@@ -145,9 +175,12 @@ export default function JAMBProgress() {
       started,
       weak,
       learning,
+      strong,
       subjects,
       totalQuestions,
       overallAccuracy: pct(correct, totalQuestions),
+      mockCount: attempts.filter(a => a.mode === 'mock').length,
+      cbtCount: attempts.filter(a => a.mode === 'cbt').length,
       nextTopic: weak[0] || learning[0] || topics.find(t => t.status === 'not_started') || null,
     };
   }, [mastery, attempts]);
@@ -175,6 +208,8 @@ export default function JAMBProgress() {
           ['📝', 'Practice sessions saved', attempts.length + (attempts.length === 20 ? '+' : '')],
           ['📚', 'Questions in recent sessions', stats.totalQuestions],
           ['🎯', 'Accuracy in recent sessions', attempts.length ? stats.overallAccuracy + '%' : '—'],
+          ['💻', 'Full CBT exams', stats.cbtCount],
+          ['🧪', 'Mock exams taken', stats.mockCount],
           ['🏁', 'Latest session', latestAttempt ? pct(latestAttempt.score, latestAttempt.total_questions) + '%' : '—'],
         ].map(([icon, label, value]) => <div key={label} className="rounded-2xl border bg-white p-5 shadow-sm"><p className="text-2xl">{icon}</p><p className="mt-3 text-2xl font-black text-brand-blue">{value}</p><p className="mt-1 text-xs text-slate-500">{label}</p></div>)}
       </div>
@@ -183,7 +218,28 @@ export default function JAMBProgress() {
         <h2 className="mt-2 text-2xl font-black text-brand-blue">Your latest saved sessions</h2>
         <p className="mt-1 text-xs text-slate-500">Showing up to the 20 most recent sessions. Accuracy above is calculated from these sessions, not your lifetime total.</p>
         <div className="mt-5 space-y-3">
-          {attempts.map(a => <div key={a.id} className="flex flex-col gap-2 rounded-2xl bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-extrabold text-slate-800">{a.topic || a.subject || 'Mixed JAMB Practice'}</p><p className="text-xs text-slate-500">{a.mode || 'Practice'} • {a.completed_at ? new Date(a.completed_at).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}) : 'Date unavailable'}</p></div><p className="font-black text-brand-blue">{a.score}/{a.total_questions} • {pct(a.score,a.total_questions)}%</p></div>)}
+          {attempts.map(a => {
+            const badge = modeBadge(a.mode);
+            const sections = Array.isArray(a.subject_scores) ? a.subject_scores : [];
+            return <div key={a.id} className="flex flex-col gap-2 rounded-2xl bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 font-extrabold text-slate-800">
+                  {a.topic || a.subject || 'Mixed JAMB Practice'}
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${badge.className}`}>{badge.label}</span>
+                </p>
+                <p className="text-xs text-slate-500">{a.completed_at ? new Date(a.completed_at).toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'}) : 'Date unavailable'}</p>
+                {sections.length > 1 && (
+                  <p className="mt-1 flex flex-wrap gap-1.5">
+                    {sections.map(s => {
+                      const sPct = pct(s.correct, s.total);
+                      return <span key={s.subject} className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${sPct >= 50 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{s.subject} {s.correct}/{s.total}</span>;
+                    })}
+                  </p>
+                )}
+              </div>
+              <p className="font-black text-brand-blue">{a.score}/{a.total_questions} • {pct(a.score,a.total_questions)}%</p>
+            </div>;
+          })}
           {!attempts.length && <div className="rounded-2xl border border-dashed p-6 text-center"><p className="font-bold text-slate-700">No saved practice sessions yet.</p><p className="mt-1 text-sm text-slate-500">Complete a practice set and your saved result will appear here.</p><Link href="/jamb/practice" className="mt-4 inline-block rounded-xl bg-brand-yellow px-4 py-2 font-extrabold text-brand-dark">Start practising →</Link></div>}
         </div>
       </div>
@@ -228,6 +284,10 @@ export default function JAMBProgress() {
           <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-brand-yellow">NEXT BEST MOVE</p>
           <h2 className="mt-2 text-2xl font-black">Close the biggest gap.</h2>
           {stats.nextTopic ? <><p className="mt-3 text-sm leading-6 text-blue-100">Your next focus is <strong className="text-white">{stats.nextTopic.title}</strong> in {stats.nextTopic.subject}. Current mastery: {stats.nextTopic.mastery_score}%.</p><Link href={stats.nextTopic.practiceHref} className="mt-5 inline-block rounded-xl bg-brand-yellow px-5 py-3 text-sm font-extrabold text-brand-dark">Practise this topic →</Link></> : <p className="mt-3 text-sm text-blue-100">Complete mapped practice and the engine will recommend your next topic.</p>}
+          <p className="mt-5 border-t border-white/20 pt-4 text-sm leading-6 text-blue-100">
+            Test yourself properly: a full <Link href="/jamb/cbt" className="font-extrabold text-white underline">CBT exam</Link> or a{' '}
+            <Link href="/jamb/mock" className="font-extrabold text-white underline">timed mock</Link> shows how all four subjects hold up together.
+          </p>
         </section>
       </div>
 
@@ -238,6 +298,15 @@ export default function JAMBProgress() {
           <div className="mt-5 space-y-3">
             {(stats.weak.length ? stats.weak : stats.learning).slice(0, 8).map(t => <Link key={t.id} href={t.practiceHref} className="flex items-center justify-between gap-3 rounded-2xl border p-4 hover:border-brand-blue"><div><p className="font-extrabold text-slate-800">{t.title}</p><p className="text-xs text-slate-500">{t.subject} • {t.questions_attempted} questions • {t.mastery_score}% mastery</p></div><span className="text-sm font-extrabold text-brand-blue">Practise →</span></Link>)}
             {!stats.weak.length && !stats.learning.length && <p className="text-sm text-slate-500">No weak topics yet. Keep practising to build your mastery profile.</p>}
+          </div>
+        </section>
+
+        <section className="rounded-3xl border bg-white p-6 shadow-sm">
+          <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-brand-yellow">STRONG AREAS</p>
+          <h2 className="mt-2 text-2xl font-black text-brand-blue">Topics you have nailed</h2>
+          <div className="mt-5 space-y-3">
+            {stats.strong.slice(0, 6).map(t => <div key={t.id} className="flex items-center justify-between gap-3 rounded-2xl border border-green-100 bg-green-50/50 p-4"><div><p className="font-extrabold text-slate-800">{t.title}</p><p className="text-xs text-slate-500">{t.subject} • {t.questions_attempted} questions • {t.mastery_score}% mastery</p></div><span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-black text-green-700">Mastered</span></div>)}
+            {!stats.strong.length && <p className="text-sm text-slate-500">No strong topics yet — a topic counts as strong after 5+ questions at 80%+ mastery. Keep practising!</p>}
           </div>
         </section>
 

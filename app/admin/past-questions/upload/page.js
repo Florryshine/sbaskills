@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { createBrowserClient } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -9,10 +8,10 @@ export default function UploadPastQuestions() {
   const [file, setFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [preview, setPreview] = useState([]);
   const fileInputRef = useRef(null);
   const router = useRouter();
-  const supabase = createBrowserClient();
 
   // Parses one CSV line, respecting quoted fields that may contain commas
   // (e.g. "What is 2, 4, 6, 8 the next number in?"). A naive line.split(',')
@@ -46,6 +45,7 @@ export default function UploadPastQuestions() {
     if (!selected) return;
     setFile(selected);
     setMessage('');
+    setError('');
 
     // Preview CSV
     const reader = new FileReader();
@@ -61,12 +61,13 @@ export default function UploadPastQuestions() {
 
   const handleUpload = async () => {
     if (!file) {
-      alert('Please select a CSV file.');
+      setError('Please select a CSV file.');
       return;
     }
 
     setUploading(true);
     setMessage('');
+    setError('');
 
     const reader = new FileReader();
     reader.onload = async (event) => {
@@ -91,27 +92,44 @@ export default function UploadPastQuestions() {
       }
 
       if (questions.length === 0) {
-        alert('No valid rows found. Check that every row has the same number of columns as the header.');
+        setError('No valid rows found. Check that every row has the same number of columns as the header.');
         setUploading(false);
         return;
       }
 
-      // Insert into Supabase
-      const { error } = await supabase
-        .from('past_questions')
-        .insert(questions);
-
-      if (error) {
-        alert('Error: ' + error.message);
-      } else {
-        let msg = `✅ Successfully uploaded ${questions.length} questions!`;
-        if (skipped.length > 0) {
-          msg += ` (Skipped ${skipped.length} row(s) with a mismatched column count: line ${skipped.join(', ')})`;
+      // Send rows to the server API. The browser client cannot insert into
+      // past_questions (RLS allows service-role writes only), so the upload
+      // must go through /api/admin/past-questions/upload.
+      try {
+        const res = await fetch('/api/admin/past-questions/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rows: questions }),
+        });
+        const result = await res.json();
+        if (result.error) {
+          setError(`Upload failed: ${result.error}`);
+        } else {
+          const parts = [
+            `✅ ${result.inserted} question${result.inserted === 1 ? '' : 's'} added`,
+            result.updated ? `, ${result.updated} updated in place` : '',
+            result.skipped_duplicates ? `, ${result.skipped_duplicates} skipped as duplicates` : '',
+            result.invalid ? `, ${result.invalid} invalid` : '',
+          ];
+          setMessage(parts.join('') + '.');
+          if (result.invalid_examples?.length) {
+            setError(
+              'Some rows need attention: ' +
+                result.invalid_examples.map((x) => `line ${x.row} (${x.errors.join('; ')})`).join(' · ')
+            );
+          }
+          setFile(null);
+          setPreview([]);
+          if (fileInputRef.current) fileInputRef.current.value = '';
         }
-        setMessage(msg);
-        setFile(null);
-        setPreview([]);
-        if (fileInputRef.current) fileInputRef.current.value = '';
+      } catch (uploadError) {
+        setError('Upload failed — please check your connection and try again.');
+        console.error('Past question upload failed:', uploadError);
       }
       setUploading(false);
     };
@@ -152,6 +170,12 @@ export default function UploadPastQuestions() {
         {message && (
           <div className="mt-4 bg-green-50 border border-green-200 rounded-xl p-4 text-green-700">
             {message}
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-4 bg-red-50 border border-red-200 rounded-xl p-4 text-red-700">
+            {error}
           </div>
         )}
 

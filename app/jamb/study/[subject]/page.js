@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { createServerClient } from '@/lib/supabase-server';
+import { subjectClassroomHref } from '@/lib/subjectClassrooms';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,10 +40,19 @@ export default async function JAMBSubjectPage({ params }) {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="mb-8 flex flex-wrap gap-3">
           <Link
+            href={`/jamb/cbt?run=1&subjects=${encodeURIComponent('English')},${encodeURIComponent(subject)}`}
+            className="rounded-xl bg-brand-blue px-5 py-3 text-sm font-extrabold text-white"
+          >
+            💻 CBT exam with {subject}
+          </Link>
+          <Link
             href={`/jamb/practice?subject=${encodeURIComponent(subject)}`}
             className="rounded-xl bg-brand-yellow px-5 py-3 text-sm font-extrabold text-brand-dark"
           >
             📝 Practise all {subject} questions
+          </Link>
+          <Link href={subjectClassroomHref(subject)} className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-extrabold text-brand-blue">
+            💬 {subject} classroom
           </Link>
           <Link href="/jamb" className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-extrabold text-brand-blue">
             JAMB command centre

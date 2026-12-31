@@ -8,12 +8,31 @@ export async function GET(request) {
   if (authError) return authError;
 
   const supabase = createAdminClient();
-  const { data: curriculum } = await supabase
+  // Resolve the active JAMB curriculum by exam type and effective years.
+  // (The curriculum row was renamed from JAMB_UTME_2027 to JAMB_UTME_2026_2029
+  // by the 2026-10-06 versioning migration, so a hardcoded code no longer
+  // matches — this looks it up the same way daily-missions-v2 does.)
+  let { data: curriculum } = await supabase
     .from('curricula')
     .select('id, code, exam_type')
-    .eq('code', 'JAMB_UTME_2027')
+    .eq('exam_type', 'JAMB')
     .eq('status', 'active')
-    .single();
+    .lte('effective_from_year', 2027)
+    .gte('effective_to_year', 2027)
+    .order('effective_from_year', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!curriculum) {
+    // Fallback: newest active JAMB curriculum regardless of effective years.
+    ({ data: curriculum } = await supabase
+      .from('curricula')
+      .select('id, code, exam_type')
+      .eq('exam_type', 'JAMB')
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle());
+  }
 
   if (!curriculum) return NextResponse.json({ error: 'JAMB curriculum not configured' }, { status: 500 });
 
