@@ -2,6 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTestDb, asService, asAdmin, createUser } from './helpers/db.mjs';
 
+async function createIntent(db, reference, userId, amount = 200000, duration = 30) {
+  await asService(db, (d) => d.query(
+    `insert into public.premium_payment_intents (paystack_reference, user_id, plan_slug, amount_kobo, duration_days) values ($1, $2, 'monthly', $3, $4)`,
+    [reference, userId, amount, duration]
+  ));
+}
+
 test('premium plan is seeded at ₦2,000 for 30 days and has a dedicated community', async () => {
   const db = await createTestDb();
   const result = await asAdmin(db, (d) => d.query(`
@@ -16,6 +23,7 @@ test('premium plan is seeded at ₦2,000 for 30 days and has a dedicated communi
 test('verified premium payment grants membership and extends access idempotently', async () => {
   const db = await createTestDb();
   const student = await createUser(db, { name: 'Premium Student' });
+  await createIntent(db, 'SBAPREMIUM-test-reference-01', student);
   const first = await asService(db, (d) => d.query(
     `select public.premium_fulfil_payment($1, $2, 'monthly', 200000, now()) as result`,
     ['SBAPREMIUM-test-reference-01', student]
@@ -39,7 +47,7 @@ test('premium fulfilment rejects mismatched amount and unknown plans', async () 
   const student = await createUser(db, { name: 'Invalid Student' });
   await assert.rejects(
     asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-invalid-reference-01', $1, 'monthly', 100, now())`, [student])),
-    /amount does not match/i
+    /details do not match/i
   );
 });
 
@@ -55,6 +63,7 @@ test('only service role can fulfil premium payments', async () => {
 test('expiry removes only premium community membership and preserves the student account', async () => {
   const db = await createTestDb();
   const student = await createUser(db, { name: 'Expired Student' });
+  await createIntent(db, 'SBAPREMIUM-expiry-reference-01', student);
   await asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-expiry-reference-01', $1, 'monthly', 200000, now())`, [student]));
   await asAdmin(db, (d) => d.query(`update public.premium_subscriptions set expires_at = now() - interval '1 day' where user_id = $1`, [student]));
   const premiumCommunity = await asAdmin(db, (d) => d.query(`select id from public.communities where slug='premium-class'`));
@@ -75,6 +84,8 @@ test('expiry removes only premium community membership and preserves the student
 test('a separate successful purchase extends an active subscription instead of replacing it', async () => {
   const db = await createTestDb();
   const student = await createUser(db, { name: 'Renewing Student' });
+  await createIntent(db, 'SBAPREMIUM-renewal-reference-01', student);
+  await createIntent(db, 'SBAPREMIUM-renewal-reference-02', student);
   await asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-renewal-reference-01', $1, 'monthly', 200000, now())`, [student]));
   await asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-renewal-reference-02', $1, 'monthly', 200000, now())`, [student]));
   const subscription = await asAdmin(db, (d) => d.query(`select expires_at from public.premium_subscriptions where user_id = $1`, [student]));
