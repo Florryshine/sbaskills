@@ -2,6 +2,7 @@ import './globals.css';
 import Script from 'next/script';
 import { UnlockSystemProvider } from '@/context/UnlockSystemContext';
 import NotificationContainer from '@/components/NotificationContainer';
+import PremiumTicker from '@/components/PremiumTicker';
 
 const SBA_LOGO = 'https://user24606.cn.imgto.link/public/20260926/1003107782.avif';
 
@@ -31,6 +32,7 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <UnlockSystemProvider>
+          <PremiumTicker />
           {children}
           <NotificationContainer />
         </UnlockSystemProvider>
