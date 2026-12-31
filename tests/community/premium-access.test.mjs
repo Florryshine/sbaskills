@@ -43,11 +43,23 @@ test('premium fulfilment rejects mismatched amount and unknown plans', async () 
   );
 });
 
+test('only service role can fulfil premium payments', async () => {
+  const db = await createTestDb();
+  const student = await createUser(db, { name: 'Regular Student' });
+  await assert.rejects(
+    asUser(db, student, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-forged-reference-01', $1, 'monthly', 200000, now())`, [student])),
+    /permission denied/i
+  );
+});
+
 test('expiry removes only premium community membership and preserves the student account', async () => {
   const db = await createTestDb();
   const student = await createUser(db, { name: 'Expired Student' });
   await asService(db, (d) => d.query(`select public.premium_fulfil_payment('SBAPREMIUM-expiry-reference-01', $1, 'monthly', 200000, now())`, [student]));
   await asAdmin(db, (d) => d.query(`update public.premium_subscriptions set expires_at = now() - interval '1 day' where user_id = $1`, [student]));
+  const premiumCommunity = await asAdmin(db, (d) => d.query(`select id from public.communities where slug='premium-class'`));
+  const accessBeforeCleanup = await asUser(db, student, (d) => d.query(`select public.community_role($1) as role`, [premiumCommunity.rows[0].id]));
+  assert.equal(accessBeforeCleanup.rows[0].role, 'none', 'expired subscription loses access even before cron cleanup');
   const result = await asService(db, (d) => d.query(`select public.premium_expire_memberships(now()) as expired`));
   assert.equal(result.rows[0].expired, 1);
   const state = await asAdmin(db, (d) => d.query(`
