@@ -11,6 +11,12 @@ export async function POST(request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: 'Sign in to join the Premium Class.' }, { status: 401 });
 
+    const { data: profile, error: profileError } = await supabase.from('profiles').select('id, email').eq('id', user.id).maybeSingle();
+    if (profileError) throw profileError;
+    if (!profile) return NextResponse.json({ error: 'Your SBA student profile is not ready. Please complete registration first.' }, { status: 403 });
+    const payerEmail = user.email || profile.email;
+    if (!payerEmail) return NextResponse.json({ error: 'Add an email address to your SBA account before making payment.' }, { status: 400 });
+
     const body = await request.json().catch(() => ({}));
     const planSlug = String(body.planSlug || 'monthly').trim();
     const admin = createAdminClient();
@@ -29,7 +35,7 @@ export async function POST(request) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        email: user.email,
+        email: payerEmail,
         amount: Number(plan.amount_kobo),
         currency: 'NGN',
         reference,
