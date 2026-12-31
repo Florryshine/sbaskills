@@ -50,7 +50,7 @@ try{
   const start=Date.now();
   await run(process.execPath,['render.mjs','video',path.join(out,'sample-1_5s-benchmark.mp4'),'30','0',String(BENCHMARK_SECONDS)],project,env);
   const elapsedMs=Date.now()-start, frameCount=Math.round(BENCHMARK_SECONDS*plan.fps);
-  const videoInfo=probe(path.join(out,'six-second-benchmark.mp4'));
+  const videoInfo=probe(path.join(out,'sample-1_5s-benchmark.mp4'));
   const video=videoInfo.streams.find(stream=>stream.codec_type==='video');
   assert.equal(video.width,1080); assert.equal(video.height,1920);
   assert.ok(Math.abs(Number(video.r_frame_rate.split('/')[0])/Number(video.r_frame_rate.split('/')[1])-30)<0.1);
