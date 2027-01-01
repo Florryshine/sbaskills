@@ -53,7 +53,9 @@ const SceneWithCamera = ({ scene, direction, overlapFrames, totalFrames }) => {
   const remain = durationInFrames - frame;
   const exiting = frame > durationInFrames - overlapFrames;
   const exitP = exiting ? 1 - remain / overlapFrames : 0;
-  const enterP = Math.min(1, frame / Math.max(1, overlapFrames));
+  // The first scene has no overlap window, so it must be fully on-screen from
+  // frame 0 — otherwise the video opens on a blank pushed-off-screen frame.
+  const enterP = overlapFrames > 0 ? Math.min(1, frame / overlapFrames) : 1;
   const style = exiting
     ? exitStyle(scene.transition?.type || 'push', exitP, scene.transition?.direction || 'left')
     : enterStyle(scene.transition?.type || 'push', enterP, scene.transition?.direction || 'left', theme.palette.accent);
@@ -179,6 +181,9 @@ export const MotionGraphicsVideo = ({
           musicReactivity={musicReactivity}
         />
       ) : null}
+      {/* Uploaded narration: one shared track over the whole video, never
+          restarted at every scene boundary. */}
+      {audio.sharedNarration?.url ? <Audio src={resolveAudioSrc(audio.sharedNarration.url)} volume={audio.sharedNarration.volume ?? 1} /> : null}
       {audio.musicUrl ? <Audio src={resolveAudioSrc(audio.musicUrl)} volume={audio.musicVolume ?? 0.9} /> : null}
 
       <ProgressBar color={theme.palette.accent} progress={frame / (totalDurationSeconds(spec) * fps)} />

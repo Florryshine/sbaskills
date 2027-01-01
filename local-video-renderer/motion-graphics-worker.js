@@ -41,7 +41,11 @@ let currentJobId = null;
 let lastClaimError = null;
 
 const { buildCreativeDirection } = await import('../lib/motion/direction-engine.js');
-const { wordsFor, estimateDurationSeconds } = await import('../lib/motion/estimate.js');
+const {
+  wordsFor, estimateDurationSeconds, alignMusicPlan,
+  sharedNarrationTrack, sceneNarrationForComposition,
+  silentNarrationForScene, scriptWordBudget, sceneBudgetForTarget,
+} = await import('../lib/motion/production.mjs');
 const { renderMusicBed } = await import('../lib/motion/audio/music.js');
 const { buildSfxKit } = await import('../lib/motion/audio/sfx.js');
 const { synthesizeLine, getAudioMimeType, getAudioExtension } = await import('../lib/podcastTTS.js');
@@ -141,23 +145,55 @@ async function ensureKnowledgeAsset(project, spec, subject) {
 
 // ---------------------------------------------------------------------------
 // LLM script generation with a deterministic fallback (source = 'topic').
-function fallbackScript(topic, subject) {
+function fallbackScript(topic, subject, targetDurationSeconds = null) {
   const t = String(topic || subject || 'this idea').trim().replace(/\.$/, '');
-  return [
+  const beats = [
     `Here is what nobody tells you about ${t}.`,
     `Most people get ${t} wrong from day one, and it costs them more than they realize.`,
     `Why does it matter? Because the students who master ${t} move twice as fast as everyone else.`,
     `First: learn the core idea. Next: practice it daily. Finally: teach someone else what you learned.`,
     `Numbers do not lie — the top 10 percent spend 30 minutes every single day on ${t}.`,
     `Start today. Your future self will thank you for it.`,
-  ].join(' ');
+  ];
+  // A ~6-beat script narrates to roughly 25–35s. For a longer target, extend
+  // the deterministic skeleton with concrete, non-fabricated generic beats.
+  const seconds = Number(targetDurationSeconds) || 30;
+  if (seconds > 45) {
+    beats.splice(3, 0,
+      `Mistake number one: cramming everything the night before.`,
+      `Mistake number two: rereading instead of recalling.`,
+      `Mistake number three: practicing what is already easy.`);
+  }
+  if (seconds > 90) {
+    beats.splice(6, 0,
+      `Here is the routine that works: plan tomorrow tonight.`,
+      `Study in short focused bursts with real breaks between them.`,
+      `Test yourself before you feel ready, every single time.`,
+      `Review what you missed after one day, then three days, then a week.`,
+      `Keep the cycle going and the compound effect becomes obvious.`);
+  }
+  if (seconds > 180) {
+    beats.splice(9, 0,
+      `Track your progress in one simple notebook.`,
+      `Sleep is part of studying; the brain files the work at night.`,
+      `Ask better questions in class instead of taking more notes.`,
+      `Teach the idea to a friend without looking at your book.`,
+      `Stay consistent on the boring days; that is where the results hide.`);
+  }
+  return beats.join(' ');
 }
 
 async function generateScript(project, subject, chapterSource = '', chapterReference = '') {
   const topic = String(project.custom_topic || project.title || subject).trim();
   if (project.script_text && project.script_text.trim().length > 40) return { script: project.script_text, usedAI: false, error: null };
+  const targetSeconds = Number(project.target_duration_seconds) || null;
+  const wordBudget = targetSeconds ? scriptWordBudget(targetSeconds) : null;
+  const sentenceBudget = targetSeconds ? Math.max(5, Math.round(targetSeconds / 6)) : null;
   try {
     const { generateWithFallback } = await import('../lib/llmFallbackChain.js');
+    const durationLine = wordBudget
+      ? `The video must run for approximately ${targetSeconds} seconds, so use about ${wordBudget} spoken words across roughly ${sentenceBudget} short sentences.`
+      : 'Keep the whole script between 5 and 8 short sentences.';
     const prompt = chapterSource
       ? `Write a concise, accurate motion-graphics chapter recap for Shiney Brain Academy.
 
@@ -165,26 +201,27 @@ Novel: ${topic}
 Chapter: ${chapterReference || 'supplied chapter'}
 ${buildChapterEvidenceInstructions(chapterSource, chapterReference)}
 
-Write 5–8 short spoken sentences in the actual order of the chapter. Focus on concrete events, character names, relationships, decisions, locations and small details a careful reader could be tested on. Preserve exact names and sequence. Do not invent dialogue, motivations, statistics, dates or events. Do not add generic motivational claims or outside plot knowledge. Every sentence must be supported by the supplied source.`
+${durationLine}
+Write short spoken sentences in the actual order of the chapter. Focus on concrete events, character names, relationships, decisions, locations and small details a careful reader could be tested on. Preserve exact names and sequence. Do not invent dialogue, motivations, statistics, dates or events. Do not add generic motivational claims or outside plot knowledge. Every sentence must be supported by the supplied source.`
       : `Write a short, punchy motion graphics video script about "${topic}" (subject: ${subject}).
 Rules:
-- 5 to 8 short sentences, each under 20 words.
+- ${durationLine}
 - Every sentence must stand alone as a screen beat.
 - Include at least one concrete number or percentage.
 - Include one question and one imperative call to action.
 - No markdown, no headings, no scene labels — plain sentences only.`;
-    const script = await generateWithFallback(prompt, { maxTokens: 1000, temperature: chapterSource ? 0.35 : 0.8 });
+    const script = await generateWithFallback(prompt, { maxTokens: 2000, temperature: chapterSource ? 0.35 : 0.8 });
     const text = String(script || '').trim();
     if (text.split(/(?<=[.!?])\s+/).length >= 4) return { script: text, usedAI: true, error: null };
     throw new Error('Script too short');
   } catch (error) {
     log('script generation fallback:', error.message.slice(0, 200));
     if (chapterSource) {
-      const sourceSentences = chapterSource.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter((part) => part.length > 20).slice(0, 8);
+      const sourceSentences = chapterSource.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter((part) => part.length > 20).slice(0, sentenceBudget || 8);
       if (sourceSentences.length >= 3) return { script: sourceSentences.join(' '), usedAI: false, error: error.message };
       throw new Error('The supplied chapter does not contain enough complete source sentences for a safe Motion Graphics fallback.');
     }
-    return { script: fallbackScript(topic, subject), usedAI: false, error: error.message };
+    return { script: fallbackScript(topic, subject, targetSeconds), usedAI: false, error: error.message };
   }
 }
 
@@ -219,7 +256,7 @@ async function makeDirection(job, project) {
     seed: job.payload?.regenSeed ? Number(job.payload.regenSeed) >>> 0 : undefined,
     intensity: project.visual_intensity || 'balanced',
     musicStyle: project.music_style || null,
-    maxScenes: 10,
+    maxScenes: sceneBudgetForTarget(project.target_duration_seconds),
   });
   if (!spec.scenes?.length) throw new Error('Direction engine produced no scenes.');
 
@@ -289,8 +326,20 @@ async function narrateScenes(job, project, spec) {
   await mkdir(workDir, { recursive: true });
   const useSfx = project.use_sfx !== false;
 
-  // Uploaded full-track narration: one audio file, scenes distributed by word share.
-  if (project.narration_mode === 'uploaded' && project.narration_url) {
+  // Explicit silent mode: no TTS at all. Scenes keep word-count-based durations
+  // and captions stay available from the estimated word timings. This is the
+  // mode the Studio offers as "Silent (music only)" — it must not run TTS and
+  // must not fail when no TTS provider is reachable.
+  if (project.narration_mode === 'silent') {
+    if (Object.keys(existing).length === scenes.length) return existing;
+    await setStage(job, 'narrating', 22, 'Silent mode: timing scenes without narration...');
+    for (const scene of scenes) {
+      if (existing[scene.id]?.durationSeconds) { scene.durationSeconds = existing[scene.id].durationSeconds; continue; }
+      existing[scene.id] = silentNarrationForScene(scene);
+      scene.durationSeconds = existing[scene.id].durationSeconds;
+    }
+  } else if (project.narration_mode === 'uploaded' && project.narration_url) {
+    // Uploaded full-track narration: one audio file, scenes distributed by word share.
     if (Object.keys(existing).length === scenes.length) return existing;
     await setStage(job, 'narrating', 20, 'Probing the uploaded narration track...');
     const trackPath = path.join(workDir, 'track.mp3');
@@ -380,7 +429,7 @@ async function narrateScenes(job, project, spec) {
   const audioMeta = { ...(project.audio_meta && typeof project.audio_meta === 'object' ? project.audio_meta : {}) };
   if (!audioMeta.music?.url) {
     const music = renderMusicBed({
-      musicPlan: spec.musicPlan || spec.direction?.musicPlan,
+      musicPlan: alignMusicPlan(spec.musicPlan || spec.direction?.musicPlan, scenes),
       totalDuration: totalSeconds,
       narrationWindows,
       seed: spec.seed || 7,
@@ -442,11 +491,19 @@ async function renderVideo(job, project, spec) {
   const dims = orientation === '16:9' ? { width: 1920, height: 1080 }
     : orientation === '1:1' ? { width: 1080, height: 1080 }
     : { width: 1080, height: 1920 };
+  const narrationMap = project.narration || {};
+  // Uploaded full-track narration plays ONCE over the whole video. The
+  // per-scene map entries only carry timing/words for captions; the audio
+  // itself is a single shared track at the root of the composition.
+  const sharedTrack = sharedNarrationTrack(narrationMap);
+  const sceneNarration = sharedTrack
+    ? sceneNarrationForComposition(narrationMap)
+    : narrationMap;
   const inputProps = {
     spec: {
       direction: spec.direction,
       scenes: spec.scenes,
-      musicPlan: spec.musicPlan,
+      musicPlan: alignMusicPlan(spec.musicPlan, spec.scenes),
       title: spec.title,
       seed: spec.seed,
     },
@@ -454,7 +511,8 @@ async function renderVideo(job, project, spec) {
     audio: {
       musicUrl: project.audio_meta?.music?.url || null,
       musicVolume: 0.9,
-      narration: project.narration || {},
+      narration: sceneNarration,
+      sharedNarration: sharedTrack,
       sfx: project.use_sfx === false ? {} : (project.audio_meta?.sfx || {}),
       narrationVolume: 1,
     },
@@ -496,7 +554,35 @@ async function renderVideo(job, project, spec) {
   assertLease(job);
   const buffer = await readFile(outputLocation);
   if (!buffer.length) throw new Error('Remotion produced an empty MP4.');
-  return { outputLocation, buffer, durationSeconds: composition.durationInFrames / composition.fps, dimensions: dims };
+  // Final output gate: a job is only allowed to complete when the MP4 is a
+  // real, playable, correctly sized video of the planned duration that is not
+  // black. Black frames, missing audio, dimension drift or duration drift fail
+  // the job with a concrete error instead of being uploaded as a success.
+  const { validateRenderedVideo } = await import('../lib/video-validation.mjs');
+  const plannedSeconds = composition.durationInFrames / composition.fps;
+  let verification;
+  try {
+    verification = await validateRenderedVideo(outputLocation, {
+      width: dims.width,
+      height: dims.height,
+      fps: composition.fps,
+      expectedDurationSeconds: plannedSeconds,
+      durationToleranceSeconds: Math.max(1.5, plannedSeconds * 0.08),
+      requireAudio: project.narration_mode !== 'silent' || Boolean(project.audio_meta?.music?.url),
+      maxBlackRunSeconds: 0.9,
+      maxBlackFrameRatio: 0.06,
+    });
+  } catch (error) {
+    throw new Error(`Rendered motion graphics failed output validation: ${error.message}`);
+  }
+  log('output verified:', `${verification.durationSeconds.toFixed(2)}s`, `${verification.width}x${verification.height}`,
+    `${verification.videoCodec}/${verification.audioCodec || 'silent'}`, `black=${verification.blackSeconds ?? 0}s`);
+  return {
+    outputLocation, buffer,
+    durationSeconds: verification.durationSeconds || plannedSeconds,
+    dimensions: dims,
+    verification,
+  };
 }
 
 async function registerVideo(job, project, rendered) {
@@ -626,7 +712,12 @@ async function processJob(job) {
 
 async function tick() {
   await registerWorker();
-  const { data, error } = await supabase.rpc('claim_motion_job', { p_worker_id: WORKER_ID });
+  // MOTION_JOB_ID (set by the workflow_dispatch job_id input) targets exactly
+  // one job instead of draining the whole queue.
+  const targetJobId = process.env.MOTION_JOB_ID ? String(process.env.MOTION_JOB_ID).trim() : null;
+  const { data, error } = targetJobId
+    ? await supabase.rpc('claim_motion_job_by_id', { p_worker_id: WORKER_ID, p_job_id: targetJobId })
+    : await supabase.rpc('claim_motion_job', { p_worker_id: WORKER_ID });
   if (error) {
     lastClaimError = error.message;
     log('claim failed:', error.message);

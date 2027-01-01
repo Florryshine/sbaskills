@@ -95,4 +95,5 @@ jobs:
           MOTION_RUN_ONCE: '1'
           MOTION_RUN_ONCE_MAX_MS: '2700000'
           MOTION_RENDER_CONCURRENCY: '2'
+          MOTION_JOB_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.job_id || '' }}
         run: bun local-video-renderer/motion-graphics-worker.js
