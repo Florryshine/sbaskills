@@ -46,6 +46,11 @@ export default function TemplateStudio() {
   const [rendering,setRendering] = useState(false);
   const [renderError,setRenderError] = useState('');
   const [renderNotice,setRenderNotice] = useState('');
+  const [videoTopic,setVideoTopic] = useState('');
+  const [videoTarget,setVideoTarget] = useState(30);
+  const [videoOrientation,setVideoOrientation] = useState('9:16');
+  const [videoVoice,setVideoVoice] = useState('host_a');
+  const [topicBusy,setTopicBusy] = useState(false);
   const selected = useMemo(()=>getTemplateById(selectedId),[selectedId]);
   const visualAdapter = useMemo(()=>getTemplateVisualAdapter(selectedId),[selectedId]);
   const engineAdapter = useMemo(()=>getTemplateEngineAdapter(selectedId),[selectedId]);
@@ -62,6 +67,18 @@ export default function TemplateStudio() {
     }catch(error){setRenderError(error.message||'Could not queue render.');}
     finally{setRendering(false);}
   };
+  const createTopicVideo = async()=>{
+    setTopicBusy(true);setRenderError('');setRenderNotice('');
+    try{
+      const r=await fetch('/api/admin/template-studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        action:'create-topic-video', templateId:selectedId, topic:videoTopic,
+        targetDurationSeconds:videoTarget, orientation:videoOrientation, voiceId:videoVoice,
+      })});
+      const j=await r.json();if(!r.ok)throw new Error(j.error||'Could not queue the topic video.');
+      setRenderNotice('Topic video queued. The engine will write the script, storyboard the scenes, narrate and render a complete MP4 in the selected template style.');refreshJobs();
+    }catch(error){setRenderError(error.message||'Could not queue the topic video.');}
+    finally{setTopicBusy(false);}
+  };
   const retryRender = async(id)=>{const r=await fetch('/api/admin/template-studio',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action:'retry'})});const j=await r.json();if(!r.ok)setRenderError(j.error||'Retry failed.');else refreshJobs();};
   return <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
     <header className="rounded-3xl bg-gradient-to-r from-slate-950 via-blue-950 to-slate-900 p-6 text-white sm:p-8">
@@ -71,6 +88,27 @@ export default function TemplateStudio() {
       <label className="mt-6 block text-xs font-bold uppercase tracking-wider text-blue-100" htmlFor="template-topic">Video title for the SBA library</label>
       <input id="template-topic" value={topic} onChange={e=>setTopic(e.target.value)} maxLength={140} placeholder="Enter a video title..." className="mt-2 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-base text-white outline-none placeholder:text-blue-200 focus:border-yellow-300 sm:max-w-2xl"/><p className="mt-2 max-w-2xl text-xs text-blue-100">This title labels the saved MP4; it does not rewrite the scene. Edit the original renderer JSON below. Some upstream skills depict specific scenes (planets, a phone teardown, a Shibuya station dog, or a voxel cottage), so only use them when that visual matches the lesson.</p>
     </header>
+    <section className="space-y-4 rounded-3xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white p-5 shadow-sm">
+      <div><h2 className="text-xl font-black text-slate-950">Topic-to-Video production</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">Give the selected template a topic and the engine develops the whole video: it writes the script, splits it into scenes, generates a template spec per scene, narrates each scene, extends each rendered clip to its narration, adds music and validates the final MP4. No manual scene entry.</p></div>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <input value={videoTopic} onChange={e=>setVideoTopic(e.target.value)} maxLength={280} placeholder='e.g. "How to study effectively for JAMB 2027"' className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-blue-600"/>
+        <div className="flex flex-wrap gap-3">
+          <select value={videoTarget} onChange={e=>setVideoTarget(Number(e.target.value))} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" aria-label="Target duration">
+            {[15,30,45,60,90,120].map(s=><option key={s} value={s}>{s<60?s+' seconds':(s/60)+' minute'+(s>60?'s':'')}</option>)}
+          </select>
+          <select value={videoOrientation} onChange={e=>setVideoOrientation(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" aria-label="Format">
+            <option value="9:16">9:16 (native template)</option><option value="1:1">1:1</option><option value="16:9">16:9 (blurred fill)</option>
+          </select>
+          <select value={videoVoice} onChange={e=>setVideoVoice(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" aria-label="Narration voice">
+            <option value="host_a">Ezinne (female)</option><option value="host_b">Abeo (male)</option><option value="host_c">Guy (male)</option><option value="host_d">Jenny (female)</option>
+          </select>
+          <button type="button" onClick={createTopicVideo} disabled={topicBusy||videoTopic.trim().length<3} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-extrabold text-white disabled:opacity-50">{topicBusy?'Queueing…':`Produce ${selected.name} video`}</button>
+        </div>
+      </div>
+      {renderNotice&&<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{renderNotice}</p>}
+      {renderError&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{renderError}</p>}
+    </section>
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,.75fr)]">
       <div><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-black text-slate-900">Choose a visual template</h2><span className="text-xs font-semibold text-slate-500">{TEMPLATE_CATALOG.length} animated visual templates · live preview gallery</span></div>
         <div className="grid gap-4 sm:grid-cols-2">{TEMPLATE_CATALOG.map(item=><button key={item.id} type="button" onClick={()=>setSelectedId(item.id)} aria-pressed={selectedId===item.id} className={`rounded-2xl border-2 p-2 text-left transition hover:-translate-y-0.5 hover:shadow-lg ${selectedId===item.id?'border-blue-600 bg-blue-50 shadow-md':'border-slate-200 bg-white'}`}>
@@ -81,7 +119,7 @@ export default function TemplateStudio() {
         <div><p className="text-xs font-black uppercase tracking-[.2em] text-blue-700">Selected template</p><h2 className="mt-1 text-2xl font-black text-slate-950">{selected.name}</h2><p className="mt-1 text-xs font-semibold text-slate-500">{selected.family}</p></div>
         <div className="overflow-hidden rounded-xl bg-slate-950"><Player component={TemplateStudioVideo} inputProps={{topic,template:selected.id}} durationInFrames={240} fps={30} compositionWidth={1920} compositionHeight={1080} controls loop style={{width:'100%',aspectRatio:'16/9'}}/></div><p className="text-sm leading-6 text-slate-600">{selected.description}</p>
         <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-bold text-slate-700">Intended production engine</p><p className="mt-1 text-sm font-extrabold text-slate-900">{engineAdapter.label}</p><p className="mt-1 text-xs text-slate-500">Adapter: {visualAdapter.id} · {visualAdapter.mode} preview</p><p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-amber-700">Original renderer production path</p></div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><p className="text-xs font-extrabold text-emerald-900">Original upstream renderer connected</p><p className="mt-1 text-xs leading-5 text-emerald-800">This produces the original skill's 9:16 MP4 using its own HTML, GSAP and (where required) Three.js renderer—not the gallery preview. These original quick skills create silent visual clips; narration and voice synchronisation are not included in this first production connection.</p></div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3"><p className="text-xs font-extrabold text-emerald-900">Original upstream renderer connected</p><p className="mt-1 text-xs leading-5 text-emerald-800">Both paths produce real MP4s with the template's own HTML, GSAP and (where required) Three.js renderer — not the gallery preview. Topic-to-Video mode additionally writes the script, narrates every scene and mixes music. The single-clip spec mode renders the visual exactly as configured (silent clip, as the original skill produces).</p></div>
         <button type="button" onClick={()=>document.getElementById('upstream-production')?.scrollIntoView({behavior:'smooth'})} className="w-full rounded-xl bg-blue-700 px-4 py-3 text-sm font-extrabold text-white">Configure & render original MP4</button>
       </aside>
     </section>
@@ -92,7 +130,7 @@ export default function TemplateStudio() {
       {renderError&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{renderError}</p>}
       {renderNotice&&<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{renderNotice}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-slate-500">The finished MP4 is saved as an SBA Social Engine draft.</span><button type="button" onClick={createRender} disabled={rendering||!topic.trim()} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-extrabold text-white disabled:opacity-50">{rendering?'Queueing…':'Generate video with original renderer'}</button></div>
-      <div><h3 className="font-extrabold text-slate-900">Recent renders</h3><div className="mt-2 space-y-2">{jobs.length===0?<p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">No upstream MP4 renders yet.</p>:jobs.map(job=><div key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-slate-900">{job.title}</p><p className="text-xs text-slate-500">{job.template_id} · {job.stage_message||job.status} · {job.duration_seconds?Math.round(job.duration_seconds)+'s':'duration pending'}</p>{job.error_message&&<p className="mt-1 text-xs text-red-700">{job.error_message}</p>}</div><div className="flex gap-2">{job.video_url&&<a href={job.video_url} target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-800">Open MP4</a>}{job.status==='failed'&&<button type="button" onClick={()=>retryRender(job.id)} className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800">Retry</button>}<span className="rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">{job.status}</span></div></div>)}</div></div>
+      <div><h3 className="font-extrabold text-slate-900">Recent renders</h3><div className="mt-2 space-y-2">{jobs.length===0?<p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">No upstream MP4 renders yet.</p>:jobs.map(job=><div key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"><div className="min-w-0"><p className="truncate text-sm font-bold text-slate-900">{job.title}</p><p className="text-xs text-slate-500">{job.template_id}{job.mode==='topic'?' · topic video':''} · {job.stage_message||job.status}{job.total_scenes?` · scene ${job.current_scene||0}/${job.total_scenes}`:''} · {job.duration_seconds?Math.round(job.duration_seconds)+'s':'duration pending'}</p>{job.error_message&&<p className="mt-1 text-xs text-red-700">{job.error_message}</p>}</div><div className="flex gap-2">{job.video_url&&<a href={job.video_url} target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-800">Open MP4</a>}{job.status==='failed'&&<button type="button" onClick={()=>retryRender(job.id)} className="rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800">Retry</button>}<span className="rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">{job.status}</span></div></div>)}</div></div>
     </section>
     <p className="rounded-xl bg-blue-50 p-4 text-xs leading-5 text-blue-900">The existing SBA Whiteboard is intentionally not included in this catalogue. It remains a separate established animation engine and is not modified by Template Studio.</p>
   </main>;
