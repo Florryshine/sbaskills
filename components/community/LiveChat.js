@@ -44,6 +44,12 @@ export function LiveChat({ session, community }) {
   return (
     <section className="flex min-h-[220px] flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-label="Live chat">
       <h3 className="border-b border-slate-100 px-3 py-2 text-xs font-bold uppercase tracking-wide text-slate-500">Live chat</h3>
+      {!session.chat_channel_id ? (
+        <p className="flex flex-1 items-center justify-center px-3 py-6 text-center text-xs text-slate-400">
+          Live chat is not available for this session. Speak with the host using the 🖐 raise-hand button.
+        </p>
+      ) : (
+      <>
       {error && <p className="px-3 py-2 text-xs text-red-600">{error}</p>}
       <div ref={listRef} className="flex-1 space-y-1.5 overflow-y-auto px-3 py-2" role="log" aria-live="polite">
         {messages.length === 0 && !error && <p className="py-6 text-center text-xs text-slate-400">Say hello or ask a question while you listen.</p>}
@@ -58,6 +64,8 @@ export function LiveChat({ session, community }) {
         <input value={value} onChange={(event) => setValue(event.target.value)} maxLength={400} placeholder="Ask a question…" aria-label="Live chat message" className="min-w-0 flex-1 rounded-full border border-slate-300 px-3 py-2 text-sm focus:border-brand-blue focus:outline-none" />
         <button type="submit" disabled={sending || !value.trim()} className="rounded-full bg-brand-blue px-3 py-2 text-sm font-bold text-white disabled:opacity-40">Send</button>
       </form>
+      </>
+      )}
     </section>
   );
 }

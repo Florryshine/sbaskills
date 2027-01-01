@@ -330,3 +330,46 @@ test('reports are private to the reporter and moderators; duplicates update in p
   const resolved = await asUser(db, student, (d) => d.query(`select status from public.community_reports where id = $1`, [id]));
   assert.equal(resolved.rows[0].status, 'resolved');
 });
+
+// ---------------------------------------------------------------------------
+// The production send path goes through PostgREST, which binds named RPC
+// arguments "as-is": a JS array arrives as a jsonb array, a JSON.stringify'd
+// value arrives as a string scalar. The 2027-01-01 outage ("A message can have
+// at most 5 attachments" for every plain text message) was exactly that
+// double-encoding, hidden by a check that lumped "not an array" together with
+// "too many". These tests pin both sides.
+// ---------------------------------------------------------------------------
+test('sends and edits bind attachments the way PostgREST does: arrays work, string scalars fail with a clear type error', async () => {
+  const { db, student, general, send } = await setup();
+  // Zero attachments as a real jsonb array: a plain "Hi" must succeed.
+  const plain = await asUser(db, student, (d) =>
+    d.query(`select public.community_send_message($1, 'Hi', '[]'::jsonb) as r`, [general.general]));
+  assert.equal(plain.rows[0].r.message.content, 'Hi');
+
+  // The old bug: the client pre-stringified the array, so PostgREST delivered
+  // the JSON string "[]" to the jsonb parameter. This must fail - but as a
+  // type error, never as the misleading 5-attachment error.
+  const err = await asUser(db, student, (d) =>
+    expectError(d, `select public.community_send_message($1, 'Hi', $2::jsonb)`, [general.general, JSON.stringify('[]')], ['22023']));
+  assert.match(err.message, /Attachments must be a list/);
+
+  // Five valid attachments pass; six fail with the real count error.
+  const five = Array.from({ length: 5 }, (_, i) => ({ kind: 'file', url: `https://files.example/community/x/${i}.pdf`, mime: 'application/pdf', size: 10 }));
+  const ok = await asUser(db, student, (d) =>
+    d.query(`select public.community_send_message($1, 'five files', $2::jsonb) as r`, [general.general, JSON.stringify(five)]));
+  assert.equal(ok.rows[0].r.message.attachments.length, 5);
+  const six = [...five, { kind: 'file', url: 'https://files.example/community/x/5.pdf', mime: 'application/pdf', size: 10 }];
+  const countErr = await asUser(db, student, (d) =>
+    expectError(d, `select public.community_send_message($1, 'six files', $2::jsonb)`, [general.general, JSON.stringify(six)], ['22023']));
+  assert.match(countErr.message, /at most 5 attachments/);
+
+  // The same double-encoding used to break every edit; the type error must
+  // now be explicit there too.
+  const editErr = await asUser(db, student, (d) =>
+    expectError(d, `select public.community_edit_message($1, 'edited', $2::jsonb)`, [plain.rows[0].r.message.id, JSON.stringify('[]')], ['22023']));
+  assert.match(editErr.message, /Attachments must be a list/);
+  const edited = await asUser(db, student, (d) =>
+    d.query(`select public.community_edit_message($1, 'edited', '[]'::jsonb) as r`, [plain.rows[0].r.message.id]));
+  assert.equal(edited.rows[0].r.message.content, 'edited');
+  void send;
+});

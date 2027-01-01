@@ -364,3 +364,66 @@ test('notifications: @everyone and @group use the chunked job and respect "none"
   await asUser(db, tutor, (d) => expectError(d, `select public.community_notification_job_create('mention', $1, '{}'::jsonb)`, [general.id], ['42501']));
   await asUser(db, tutor, (d) => expectError(d, `select public.community_notification_job_process($1)`, [everyoneJob], ['42501']));
 });
+
+// ---------------------------------------------------------------------------
+// Regression: results must MERGE across ballots and expired polls must be
+// reopenable (both shipped broken on 2027-01-01).
+// ---------------------------------------------------------------------------
+test('poll results merge across ballots: untouched options keep their counts', async () => {
+  const { db, student, other, third, tutor, createPoll, vote } = await setup();
+  const { poll } = await createPoll(tutor, { resultsVisibility: 'always', question: 'Which revision topic?' });
+  await vote(student, poll.id, [0]);
+  await vote(other, poll.id, [1]);
+  // The old trigger rebuilt vote_counts from only the current ballot's
+  // options: this exact sequence produced {"1":1} - option 0's vote vanished.
+  let state = await asUser(db, third, (d) => d.query(`select public.community_poll_state($1) as s`, [poll.id]));
+  assert.deepEqual(state.rows[0].s.vote_counts, { '0': 1, '1': 1 });
+  assert.equal(state.rows[0].s.total_votes, 2);
+
+  // A voter switching options must not corrupt the other option's count.
+  await vote(other, poll.id, [0]);
+  state = await asUser(db, third, (d) => d.query(`select public.community_poll_state($1) as s`, [poll.id]));
+  assert.deepEqual(state.rows[0].s.vote_counts, { '0': 2, '1': 0 });
+  assert.equal(state.rows[0].s.total_votes, 2, 'changing a vote does not add a ballot');
+
+  // Counts survive a fresh read (persistence, not in-memory state).
+  const stored = await asAdmin(db, (d) => d.query(`select vote_counts, total_votes from public.community_polls where id = $1`, [poll.id]));
+  assert.deepEqual(stored.rows[0].vote_counts, { '0': 2, '1': 0 });
+  assert.equal(stored.rows[0].total_votes, 2);
+});
+
+test('an expired poll can genuinely be reopened and closes on time', async () => {
+  const { db, student, tutor, createPoll, vote } = await setup();
+  const { poll } = await createPoll(tutor, { closesAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(), resultsVisibility: 'always', question: 'Reopen me?' });
+  await asService(db, (d) => d.query(`update public.community_polls set closes_at = now() - interval '1 minute' where id = $1`, [poll.id]));
+  let state = await asUser(db, student, (d) => d.query(`select public.community_poll_state($1) as s`, [poll.id]));
+  assert.equal(state.rows[0].s.status, 'closed', 'deadline in the past closes the poll');
+  await asUser(db, student, (d) => expectError(d, `select public.community_poll_vote($1, '{0}'::smallint[])`, [poll.id], ['SB007']));
+
+  // Reopen used to be a silent no-op (closes_at stayed in the past).
+  const reopened = await asUser(db, tutor, (d) => d.query(`select public.community_poll_set_status($1, 'open') as r`, [poll.id]));
+  assert.equal(reopened.rows[0].r.poll.status, 'open');
+  assert.equal(reopened.rows[0].r.poll.closes_at, null, 'reopening clears the expired deadline');
+  state = await asUser(db, student, (d) => d.query(`select public.community_poll_state($1) as s`, [poll.id]));
+  assert.equal(state.rows[0].s.status, 'open');
+  assert.equal((await vote(student, poll.id, [0])).poll.total_votes, 1);
+});
+
+test('batched poll states return the caller-specific view for catch-up refreshes', async () => {
+  const { db, student, tutor, createPoll, vote } = await setup();
+  const a = await createPoll(tutor, { question: 'Batch poll one?' });
+  const b = await createPoll(tutor, { question: 'Batch poll two?' });
+  await vote(student, a.poll.id, [0]);
+  const states = await asUser(db, student, (d) => d.query(`select public.community_poll_states($1::uuid[]) as s`, [[a.poll.id, b.poll.id]]));
+  const list = states.rows[0].s;
+  assert.equal(list.length, 2);
+  const mine = list.find((p) => p.id === a.poll.id);
+  const notMine = list.find((p) => p.id === b.poll.id);
+  assert.equal(mine.has_voted, true);
+  assert.deepEqual(mine.my_choices, [0]);
+  assert.equal(notMine.has_voted, false);
+  assert.equal(notMine.can_manage, false, 'a student never receives staff controls');
+  // An empty request is fine.
+  const empty = await asUser(db, student, (d) => d.query(`select public.community_poll_states('{}'::uuid[]) as s`));
+  assert.deepEqual(empty.rows[0].s, []);
+});

@@ -23,7 +23,7 @@ const TABLES = [
   'communities', 'community_channels', 'community_members', 'community_bans', 'community_messages',
   'community_reactions', 'community_mentions', 'community_thread_follows', 'community_channel_reads',
   'community_reports', 'community_mod_actions', 'community_live_sessions', 'community_live_attendance',
-  'community_live_hands', 'community_notification_jobs',
+  'community_live_hands', 'community_notification_jobs', 'community_message_views',
 ];
 
 test('anon role has no access to any community table or function', async () => {
@@ -186,4 +186,43 @@ test('archived communities disappear from the directory for students but stay vi
   const asTutor = await asUser(db, tutor, (d) => d.query(`select count(*)::int as n from public.communities`));
   assert.equal(asTutor.rows[0].n, 7);
   await asUser(db, student, (d) => expectError(d, `select public.community_join($1)`, [general.id], ['P0002']));
+});
+
+// ---------------------------------------------------------------------------
+// Hardening shipped 2027-01-01: mass mentions, mutes and read receipts cannot
+// be forged through direct table writes.
+// ---------------------------------------------------------------------------
+test('members cannot forge @everyone or @group rows by inserting messages directly', async () => {
+  const { db, student, general } = await setup();
+  const channelId = general.general_channel;
+  const base = { community_id: general.id, channel_id: channelId, author_id: student, content: 'hi' };
+  // Control: an ordinary direct insert is allowed (the RPC path is preferred
+  // but plain inserts are a supported fallback).
+  await asUser(db, student, (d) => d.query(
+    `insert into public.community_messages (community_id, channel_id, author_id, content) values ($1, $2, $3, 'plain')`,
+    [base.community_id, base.channel_id, base.author_id]));
+  // Forging a mass mention through the table must be rejected by policy.
+  await asUser(db, student, (d) => expectError(d,
+    `insert into public.community_messages (community_id, channel_id, author_id, content, mention_all) values ($1, $2, $3, 'hi', true)`,
+    [base.community_id, base.channel_id, base.author_id], ['42501']));
+  await asUser(db, student, (d) => expectError(d,
+    `insert into public.community_messages (community_id, channel_id, author_id, content, mention_group_ids) values ($1, $2, $3, 'hi', $4::uuid[])`,
+    [base.community_id, base.channel_id, base.author_id, ['00000000-0000-0000-0000-000000000000']], ['42501']));
+});
+
+test('a muted member cannot lift their own mute with a direct UPDATE', async () => {
+  const { db, student, tutor, general } = await setup();
+  await asUser(db, tutor, (d) => d.query(`select public.community_mute_member($1, $2, 60, 'spam')`, [general.id, student]));
+  const muted = await asAdmin(db, (d) => d.query(`select muted_until is not null as m from public.community_members where community_id = $1 and user_id = $2`, [general.id, student]));
+  assert.equal(muted.rows[0].m, true);
+  // Before the fix this UPDATE silently succeeded and fully voided the mute.
+  await asUser(db, student, (d) => expectError(d,
+    `update public.community_members set muted_until = null, mute_reason = '' where community_id = $1 and user_id = $2`,
+    [general.id, student], ['42501']));
+  const still = await asAdmin(db, (d) => d.query(`select muted_until is not null as m from public.community_members where community_id = $1 and user_id = $2`, [general.id, student]));
+  assert.equal(still.rows[0].m, true, 'the mute survives');
+  // Moderators still manage mutes through the RPC.
+  await asUser(db, tutor, (d) => d.query(`select public.community_unmute_member($1, $2)`, [general.id, student]));
+  const unmuted = await asAdmin(db, (d) => d.query(`select muted_until is not null as m from public.community_members where community_id = $1 and user_id = $2`, [general.id, student]));
+  assert.equal(unmuted.rows[0].m, false);
 });

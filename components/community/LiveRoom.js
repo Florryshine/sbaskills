@@ -230,7 +230,7 @@ export function LiveRoom({ session, community, user, isStaff }) {
               </div>
             ) : (
               <div className="space-y-3">
-                <p className="text-center text-sm text-slate-600">{hand === 'approved' ? 'The host approved your hand.' : 'You joined as a <b>listener</b>. Your microphone is off.'}</p>
+                <p className="text-center text-sm text-slate-600">{hand === 'approved' ? 'The host approved your hand.' : 'You joined as a listener. Your microphone is off.'}</p>
                 <button type="button" onClick={toggleMic} aria-pressed={micOn}
                   className={`flex w-full items-center justify-center gap-2 rounded-full px-4 py-4 text-base font-extrabold shadow-sm ${hand === 'waiting' ? 'bg-amber-400 text-brand-dark' : micOn ? 'bg-brand-blue text-white' : hand === 'approved' ? 'bg-brand-blue text-white' : 'bg-brand-yellow text-brand-dark'}`}>
                   {micOn ? '🎙️ Speaking — tap to mute' : hand === 'waiting' ? '✋ Hand raised — tap to lower' : hand === 'approved' ? '🎙️ Tap to speak' : '✋ Raise hand'}

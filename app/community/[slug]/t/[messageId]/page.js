@@ -18,10 +18,12 @@ function ThreadPage() {
   const community = communities.find((c) => c.slug === slug);
   const [channels, setChannels] = useState(null);
   const [channel, setChannel] = useState(null);
+  const [threadError, setThreadError] = useState(null);
 
   useEffect(() => {
     if (!community) return;
     let active = true;
+    setThreadError(null);
     (async () => {
       try {
         const data = await api.get(`/api/community/communities/${community.id}/channels`);
@@ -30,8 +32,15 @@ function ThreadPage() {
         const thread = await api.get(`/api/community/messages/${messageId}/thread`);
         if (!active) return;
         const rootChannelId = thread.rows?.[0]?.channel_id;
-        setChannel((data.channels || []).find((c) => c.id === rootChannelId) || (data.channels || [])[1] || null);
-      } catch (error) { setChannels([]); setChannel(null); }
+        // The thread's own channel is authoritative. No fallback guessing: a
+        // wrong channel would make every reply fail server-side.
+        setChannel((data.channels || []).find((c) => c.id === rootChannelId) || null);
+        if (!rootChannelId) setThreadError('This thread could not be found. It may have been removed.');
+      } catch (error) {
+        if (!active) return;
+        setChannels((prev) => prev || []);
+        setThreadError(describeError(error));
+      }
     })();
     return () => { active = false; };
   }, [community?.id, messageId]);
@@ -39,6 +48,16 @@ function ThreadPage() {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [reloadKey, setReloadKey] = useState(0);
   const load = () => setReloadKey((k) => k + 1);
+  if (threadError) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
+        <span className="text-3xl" aria-hidden="true">🧵</span>
+        <p className="text-sm font-semibold text-slate-700">Could not open this thread</p>
+        <p className="max-w-xs text-xs text-slate-500">{threadError}</p>
+        <button type="button" onClick={() => router.push(`/community/${slug}`)} className="min-h-[44px] rounded-full bg-brand-blue px-5 py-2.5 text-sm font-bold text-white">Back to {community?.name || 'community'}</button>
+      </div>
+    );
+  }
   if (!community || channels === null || channel === null) return <div className="flex justify-center py-24"><Spinner /></div>;
 
   if (isDesktop) {

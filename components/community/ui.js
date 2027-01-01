@@ -30,13 +30,22 @@ export function RoleBadge({ role }) {
 export function timeAgo(input) {
   if (!input) return '';
   const then = new Date(input).getTime();
-  const diff = Date.now() - then;
   if (Number.isNaN(then)) return '';
+  const diff = Date.now() - then;
+  // Future timestamps (poll deadlines, scheduled events) count down, not up:
+  // a deadline 10 minutes out must never read as "now".
+  if (diff < -60_000) return `in ${humanInterval(-diff)}`;
   if (diff < 60_000) return 'now';
   if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m`;
   if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h`;
   if (diff < 7 * 86_400_000) return `${Math.floor(diff / 86_400_000)}d`;
   return new Date(input).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
+}
+
+function humanInterval(ms) {
+  if (ms < 3_600_000) return `${Math.max(1, Math.floor(ms / 60_000))}m`;
+  if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}h`;
+  return `${Math.floor(ms / 86_400_000)}d`;
 }
 
 export function fullTime(input) {
@@ -124,7 +133,7 @@ export function Modal({ open, onClose, title, children, footer }) {
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 text-slate-500 hover:bg-slate-100">✕</button>
         </div>
         <div className="overflow-y-auto px-4 py-3">{children}</div>
-        {footer && <div className="border-t border-slate-100 px-4 py-3">{footer}</div>}
+        {footer && <div className="border-t border-slate-100 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">{footer}</div>}
       </div>
     </div>
   );
