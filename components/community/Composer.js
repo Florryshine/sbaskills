@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api, uploadCommunityFile, startVoiceRecording, describeError } from '@/lib/community/client';
-import { ATTACHMENT_POLICY, COMMUNITY_LIMITS } from '@/lib/community/shared';
+import { ATTACHMENT_POLICY, COMMUNITY_LIMITS, normalizeAttachmentMime } from '@/lib/community/shared';
 import { PendingAttachment } from './Attachments';
 
 const ACCEPT = Object.values(ATTACHMENT_POLICY).flatMap((p) => p.mimes).join(',');
@@ -13,6 +13,14 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
   const [value, setValue] = useState('');
   const [sending, setSending] = useState(false);
   const [attachments, setAttachments] = useState([]);
+  const attachmentSlotsRef = useRef(0);
+  useEffect(() => { attachmentSlotsRef.current = attachments.length; }, [attachments.length]);
+  const reserveAttachmentSlot = () => {
+    if (attachmentSlotsRef.current >= COMMUNITY_LIMITS.attachmentsPerMessage) return false;
+    attachmentSlotsRef.current += 1;
+    return true;
+  };
+  const releaseAttachmentSlot = () => { attachmentSlotsRef.current = Math.max(0, attachmentSlotsRef.current - 1); };
   const [recording, setRecording] = useState(null);
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [mentionQuery, setMentionQuery] = useState(null);
@@ -47,9 +55,10 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
   const announceTyping = useRef(0);
 
   const addFiles = useCallback(async (files) => {
-    const room = COMMUNITY_LIMITS.attachmentsPerMessage - attachments.length;
+    const room = Math.max(0, COMMUNITY_LIMITS.attachmentsPerMessage - attachmentSlotsRef.current);
     const picked = [...files].slice(0, room);
-    if (files.length > room) toast.warning(`You can attach at most ${COMMUNITY_LIMITS.attachmentsPerMessage} files.`);
+    if (files.length > room) toast.warning(`You can attach at most ${COMMUNITY_LIMITS.attachmentsPerMessage} files.`, { duration: 4000 });
+    picked.forEach(() => reserveAttachmentSlot());
     for (const file of picked) {
       const pending = { id: Math.random().toString(36).slice(2), kind: 'file', name: file.name, mime: file.type, size: file.size, preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : null, progress: 0 };
       setAttachments((prev) => [...prev, pending]);
@@ -57,11 +66,12 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
         const uploaded = await uploadCommunityFile({ communityId: community.id, file, onProgress: (p) => setAttachments((prev) => prev.map((a) => (a.id === pending.id ? { ...a, progress: p } : a))) });
         setAttachments((prev) => prev.map((a) => (a.id === pending.id ? { ...a, ...uploaded, url: uploaded.url, progress: 100, error: null } : a)));
       } catch (error) {
+        releaseAttachmentSlot();
         setAttachments((prev) => prev.filter((a) => a.id !== pending.id));
-        toast.error(describeError(error));
+        toast.error(describeError(error), { duration: 4000 });
       }
     }
-  }, [attachments.length, community.id]);
+  }, [community.id]);
 
   const startRecording = async () => {
     try {
@@ -77,7 +87,7 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
         if (Date.now() - started > MAX_RECORDING_MS) stopRecording();
       }, 500);
     } catch (error) {
-      toast.error(describeError(error));
+      toast.error(describeError(error), { duration: 4000 });
     }
   };
 
@@ -87,16 +97,26 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
     recorderRef.current = null;
     setRecording(null);
     if (!recorder) return;
+    let reserved = false;
+    let pendingId = null;
     try {
       const blob = await recorder.stop();
       if (!blob.size) return;
-      const file = new File([blob], `voice-note-${Date.now()}.${(recorder.mimeType || blob.type || 'webm').includes('mp4') ? 'm4a' : 'webm'}`, { type: blob.type || recorder.mimeType });
+      const mime = normalizeAttachmentMime(recorder.mimeType || blob.type) || 'audio/webm';
+      if (!ATTACHMENT_POLICY.audio.mimes.includes(mime)) throw new Error('This browser produced an unsupported audio format. Please try another browser.');
+      if (!reserveAttachmentSlot()) { toast.warning(`You can attach at most ${COMMUNITY_LIMITS.attachmentsPerMessage} files.`, { duration: 4000 }); return; }
+      reserved = true;
+      const extension = mime === 'audio/mp4' ? 'm4a' : mime === 'audio/mpeg' ? 'mp3' : mime === 'audio/ogg' ? 'ogg' : mime === 'audio/wav' || mime === 'audio/x-wav' ? 'wav' : 'webm';
+      const file = new File([blob], `voice-note-${Date.now()}.${extension}`, { type: mime });
       const pending = { id: Math.random().toString(36).slice(2), kind: 'audio', name: 'Voice note', mime: file.type, size: file.size, progress: 0 };
+      pendingId = pending.id;
       setAttachments((prev) => [...prev, pending]);
       const uploaded = await uploadCommunityFile({ communityId: community.id, file, onProgress: (p) => setAttachments((prev) => prev.map((a) => (a.id === pending.id ? { ...a, progress: p } : a))) });
       setAttachments((prev) => prev.map((a) => (a.id === pending.id ? { ...a, ...uploaded, progress: 100, duration: Math.max(1, recordSeconds) } : a)));
     } catch (error) {
-      toast.error(describeError(error));
+      if (reserved) releaseAttachmentSlot();
+      if (pendingId) setAttachments((prev) => prev.filter((a) => a.id !== pendingId));
+      toast.error(describeError(error), { duration: 4000 });
     }
   };
 
@@ -178,11 +198,12 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
       onBroadcast?.('message:new', { message });
       setValue('');
       setAttachments([]);
+      attachmentSlotsRef.current = 0;
       pickedMentions.current = [];
       if (channel?.slow_mode_seconds && !isStaff) setSlowUntil(Date.now() + channel.slow_mode_seconds * 1000);
     } catch (error) {
       const err = describeError(error);
-      toast.error(err);
+      toast.error(err, { duration: 4000 });
       if (err.includes('characters') && textareaRef.current) textareaRef.current.focus();
     } finally {
       setSending(false);
@@ -227,7 +248,7 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
       {(attachments.length > 0 || recording) && (
         <div className="mb-2 flex flex-wrap gap-2">
           {attachments.map((attachment) => (
-            <PendingAttachment key={attachment.id} attachment={attachment} progress={attachment.progress} onRemove={() => setAttachments((prev) => prev.filter((a) => a.id !== attachment.id))} />
+            <PendingAttachment key={attachment.id} attachment={attachment} progress={attachment.progress} onRemove={() => { releaseAttachmentSlot(); setAttachments((prev) => prev.filter((a) => a.id !== attachment.id)); }} />
           ))}
           {recording && (
             <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700" role="status" aria-live="polite">
@@ -250,7 +271,7 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
       )}
       <div className="flex items-end gap-2">
         {canPoll && (
-          <button type="button" onClick={onOpenPoll} aria-label="Create a poll" title="Create a poll" className="rounded-full px-2 py-2 text-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800">📊</button>
+          <button type="button" onClick={onOpenPoll} aria-label="Create a poll" title="Create a poll" className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 hover:border-brand-blue/40 hover:bg-blue-50 hover:text-brand-blue"><span aria-hidden="true">📊</span><span>Poll</span></button>
         )}
         {canUpload && !readOnly && (
           <>

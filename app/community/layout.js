@@ -11,7 +11,7 @@ export default function CommunityLayout({ children }) {
       <Navbar />
       <main className="min-h-[calc(100dvh-4rem)] bg-slate-50">{children}</main>
       <Footer />
-      <Toaster richColors position="top-center" />
+      <Toaster richColors position="top-center" duration={4000} visibleToasts={2} />
     </CommunityProvider>
   );
 }
