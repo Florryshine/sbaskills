@@ -13,7 +13,7 @@ const notifications = await import('../../lib/community/notifications.js');
 
 const {
   CommunityError, normalizeContent, validateAttachments, validateMentionIds, validateEmoji, tokenizeMessageContent,
-  clampPageSize, validateSearchQuery, isCommunityStaff,
+  clampPageSize, validateSearchQuery, isCommunityStaff, normalizeAttachmentMime,
 } = shared;
 
 async function expectCommunityError(fn, status, code) {
@@ -36,6 +36,14 @@ test('content is normalised: CRLF, control characters, trimming; non-strings rej
   assert.equal(normalizeContent(undefined), '');
   assert.equal(normalizeContent(null), '');
   assert.throws(() => normalizeContent(42), /string/);
+});
+
+test('attachment MIME parameters from MediaRecorder are normalized before policy validation', () => {
+  assert.equal(normalizeAttachmentMime('audio/webm;codecs=opus'), 'audio/webm');
+  assert.equal(normalizeAttachmentMime(' Audio/MP4 ; codecs=mp4a.40.2 '), 'audio/mp4');
+  const prefix = 'https://files.sba/community/c1/';
+  const audio = validateAttachments([{ kind: 'audio', url: prefix + 'voice.webm', mime: 'audio/webm;codecs=opus', size: 100 }]);
+  assert.equal(audio[0].mime, 'audio/webm');
 });
 
 test('attachments are validated against the policy and the community URL prefix', () => {
@@ -288,6 +296,9 @@ const R2ENV = {
 test('uploads are restricted to allowed types/sizes and scoped to the community path', () => {
   const communityId = '11111111-1111-1111-1111-111111111111';
   const upload = r2.createCommunityUpload({ communityId, contentType: 'image/png', size: 1000, env: R2ENV });
+  const voice = r2.createCommunityUpload({ communityId, contentType: 'audio/webm;codecs=opus', size: 1000, env: R2ENV });
+  assert.equal(voice.kind, 'audio');
+  assert.match(voice.publicUrl, /\\.webm$/);
   assert.match(upload.uploadUrl, /^https:\/\/acct\.r2\.cloudflarestorage\.com\/sba\/community\/11111111-1111-1111-1111-111111111111\/\d{4}\/\d{2}\/[0-9a-f-]+\.png/);
   assert.match(upload.publicUrl, /^https:\/\/files\.sba\.ng\/community\//);
   assert.equal(upload.kind, 'image');
