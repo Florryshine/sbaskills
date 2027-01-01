@@ -298,7 +298,7 @@ test('uploads are restricted to allowed types/sizes and scoped to the community 
   const upload = r2.createCommunityUpload({ communityId, contentType: 'image/png', size: 1000, env: R2ENV });
   const voice = r2.createCommunityUpload({ communityId, contentType: 'audio/webm;codecs=opus', size: 1000, env: R2ENV });
   assert.equal(voice.kind, 'audio');
-  assert.match(voice.publicUrl, /\\.webm$/);
+  assert.match(voice.publicUrl, /\.webm$/);
   assert.match(upload.uploadUrl, /^https:\/\/acct\.r2\.cloudflarestorage\.com\/sba\/community\/11111111-1111-1111-1111-111111111111\/\d{4}\/\d{2}\/[0-9a-f-]+\.png/);
   assert.match(upload.publicUrl, /^https:\/\/files\.sba\.ng\/community\//);
   assert.equal(upload.kind, 'image');
