@@ -13,7 +13,7 @@ const notifications = await import('../../lib/community/notifications.js');
 
 const {
   CommunityError, normalizeContent, validateAttachments, validateMentionIds, validateEmoji, tokenizeMessageContent,
-  clampPageSize, validateSearchQuery, isCommunityStaff, normalizeAttachmentMime,
+  clampPageSize, validateSearchQuery, isCommunityStaff, normalizeAttachmentMime, resolveAttachmentMime,
 } = shared;
 
 async function expectCommunityError(fn, status, code) {
@@ -36,6 +36,14 @@ test('content is normalised: CRLF, control characters, trimming; non-strings rej
   assert.equal(normalizeContent(undefined), '');
   assert.equal(normalizeContent(null), '');
   assert.throws(() => normalizeContent(42), /string/);
+});
+
+test('Android and browser image MIME aliases resolve to supported canonical image types', () => {
+  assert.equal(resolveAttachmentMime('image/jpg', 'photo.jpg'), 'image/jpeg');
+  assert.equal(resolveAttachmentMime('image/pjpeg', 'photo.jpeg'), 'image/jpeg');
+  assert.equal(resolveAttachmentMime('', 'photo.PNG'), 'image/png');
+  assert.equal(resolveAttachmentMime('image/avif', 'photo.avif'), 'image/avif');
+  assert.equal(resolveAttachmentMime('image/heic', 'photo.heic'), 'image/heic');
 });
 
 test('attachment MIME parameters from MediaRecorder are normalized before policy validation', () => {
