@@ -97,21 +97,25 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
     recorderRef.current = null;
     setRecording(null);
     if (!recorder) return;
+    let reserved = false;
+    let pendingId = null;
     try {
       const blob = await recorder.stop();
       if (!blob.size) return;
       const mime = normalizeAttachmentMime(recorder.mimeType || blob.type) || 'audio/webm';
       if (!ATTACHMENT_POLICY.audio.mimes.includes(mime)) throw new Error('This browser produced an unsupported audio format. Please try another browser.');
       if (!reserveAttachmentSlot()) { toast.warning(`You can attach at most ${COMMUNITY_LIMITS.attachmentsPerMessage} files.`, { duration: 4000 }); return; }
+      reserved = true;
       const extension = mime === 'audio/mp4' ? 'm4a' : mime === 'audio/mpeg' ? 'mp3' : mime === 'audio/ogg' ? 'ogg' : mime === 'audio/wav' || mime === 'audio/x-wav' ? 'wav' : 'webm';
       const file = new File([blob], `voice-note-${Date.now()}.${extension}`, { type: mime });
       const pending = { id: Math.random().toString(36).slice(2), kind: 'audio', name: 'Voice note', mime: file.type, size: file.size, progress: 0 };
+      pendingId = pending.id;
       setAttachments((prev) => [...prev, pending]);
       const uploaded = await uploadCommunityFile({ communityId: community.id, file, onProgress: (p) => setAttachments((prev) => prev.map((a) => (a.id === pending.id ? { ...a, progress: p } : a))) });
       setAttachments((prev) => prev.map((a) => (a.id === pending.id ? { ...a, ...uploaded, progress: 100, duration: Math.max(1, recordSeconds) } : a)));
     } catch (error) {
-      if (error?.code !== 'unsupported') releaseAttachmentSlot();
-      setAttachments((prev) => prev.filter((a) => a.url || a.kind !== 'audio'));
+      if (reserved) releaseAttachmentSlot();
+      if (pendingId) setAttachments((prev) => prev.filter((a) => a.id !== pendingId));
       toast.error(describeError(error), { duration: 4000 });
     }
   };
