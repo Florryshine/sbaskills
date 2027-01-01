@@ -205,8 +205,10 @@ export default function CommunityPage() {
                         </div>
                       </form>
                     ) : (
-                      <div className="max-w-3xl rounded-2xl rounded-tl-sm bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">{message.text}</div>
-                    {(message.attachments || []).length > 0 && <div className="mt-2 flex max-w-3xl flex-wrap gap-2">{message.attachments.map((attachment) => <div key={attachment.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2">{attachment.kind === "image" ? <a href={attachment.url} target="_blank" rel="noreferrer"><img src={attachment.url} alt={attachment.name} className="max-h-48 max-w-full rounded-lg object-contain" /></a> : attachment.kind === "audio" ? <audio controls src={attachment.url} className="max-w-full" /> : <a href={attachment.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs font-semibold text-blue-700"><FileText size={18} />{attachment.name}</a>}<p className="mt-1 text-[10px] text-slate-400">{attachment.name} · {Math.ceil(attachment.size / 1024)} KB</p></div>)}</div>
+                      <>
+                        <div className="max-w-3xl rounded-2xl rounded-tl-sm bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">{message.text}</div>
+                        {(message.attachments || []).length > 0 && <div className="mt-2 flex max-w-3xl flex-wrap gap-2">{message.attachments.map((attachment) => <div key={attachment.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2">{attachment.kind === "image" ? <a href={attachment.url} target="_blank" rel="noreferrer"><img src={attachment.url} alt={attachment.name} className="max-h-48 max-w-full rounded-lg object-contain" /></a> : attachment.kind === "audio" ? <audio controls src={attachment.url} className="max-w-full" /> : <a href={attachment.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs font-semibold text-blue-700"><FileText size={18} />{attachment.name}</a>}<p className="mt-1 text-[10px] text-slate-400">{attachment.name} · {Math.ceil(attachment.size / 1024)} KB</p></div>)}</div>}
+                      </>
                     )}
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                       {["👍", "❤️", "😂", "👏"].map((emoji) => {
