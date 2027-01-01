@@ -15,6 +15,7 @@ import {StudioComposition} from './StudioComposition';
 import {CharacterEngineVideo, characterEngineDuration} from './character-engine/CharacterEngineVideo';
 import {CharacterEngine3DVideo} from './character-engine/CharacterEngine3DVideo';
 import {LessonVideoVideo, lessonVideoDurationFrames} from './lesson-video/LessonVideoVideo';
+import {TextAnimationsVideo} from './text-animations/TextAnimationsVideo';
 
 const FPS = 30;
 const calculateMetadata = ({props}) => {
@@ -164,6 +165,32 @@ const calculateCharacter3DMetadata = ({props}) => {
 
 const calculateTegakiMetadata=({props})=>{const scenes=props.scenes||[];const totalSeconds=scenes.reduce((sum,scene)=>sum+(Number(scene.durationSeconds)||5),0);const ratio=props.aspectRatio||'9:16';const dimensions=ratio==='16:9'?{width:1920,height:1080}:ratio==='1:1'?{width:1080,height:1080}:{width:1080,height:1920};return {durationInFrames:Math.max(FPS*2,Math.round(totalSeconds*FPS)),fps:FPS,...dimensions};};
 
+// Text Animation Video Engine: kinetic typography with narration + captions.
+// Duration and dimensions follow the scene plan; one composition serves every
+// orientation and length.
+const textAnimationDefaults = {
+  preset: 'impact',
+  animation: 'auto',
+  brand: 'SHINEY BRAIN ACADEMY',
+  orientation: '9:16',
+  subtitles: true,
+  audio: {},
+  scenes: [
+    { id: 't1', text: 'EVERY TOP STUDENT', emphasis: 'TOP', durationSeconds: 2.5 },
+    { id: 't2', text: 'HAS A SYSTEM', emphasis: 'SYSTEM', durationSeconds: 2.5 },
+    { id: 't3', text: 'BUILD YOURS TODAY', emphasis: 'YOURS', durationSeconds: 3 },
+  ],
+};
+const calculateTextAnimationMetadata = ({props}) => {
+  const scenes = props.scenes || [];
+  const seconds = scenes.reduce((sum, scene) => sum + (Number(scene.durationSeconds) || 2.5), 0) + 0.5;
+  const orientation = props.orientation || '9:16';
+  const dimensions = orientation === '16:9' ? {width: 1920, height: 1080}
+    : orientation === '1:1' ? {width: 1080, height: 1080}
+    : {width: 1080, height: 1920};
+  return { ...dimensions, fps: 30, durationInFrames: Math.max(60, Math.ceil(seconds * 30)) };
+};
+
 const calculateImageExplainerMetadata = ({props}) => ({ width: props.aspect === '16:9' ? 1920 : 1080, height: props.aspect === '9:16' ? 1920 : 1080, fps: FPS, durationInFrames: Math.max(1, Number(props.durationInFrames) ||
  60) });
 
@@ -266,6 +293,16 @@ export const Root = () => (
       height={1080}
       calculateMetadata={calculateCharacter3DMetadata}
       defaultProps={characterDefaults}
+    />
+    <Composition
+      id="TextAnimationsVideo"
+      component={TextAnimationsVideo}
+      durationInFrames={180}
+      fps={30}
+      width={1080}
+      height={1920}
+      calculateMetadata={calculateTextAnimationMetadata}
+      defaultProps={textAnimationDefaults}
     />
   </>
 );
