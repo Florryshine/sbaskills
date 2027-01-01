@@ -17,11 +17,21 @@ export async function GET(request) {
     if (!data) return NextResponse.json({ error: 'Zach 3D job not found.' }, { status: 404 });
     return NextResponse.json({ job: data });
   }
-  const { data, error } = await supabase.from('upstream_template_jobs')
-    .select('id,topic,status,stage,progress,stage_message,current_scene,total_scenes,video_url,duration_seconds,error_details:error_message,attempt_count,created_at,completed_at')
-    .eq('template_id', 'zach-d-films').order('created_at', { ascending: false }).limit(30);
+  const [{ data, error }, { data: workers, error: workersError }] = await Promise.all([
+    supabase.from('upstream_template_jobs')
+      .select('id,topic,status,stage,progress,stage_message,current_scene,total_scenes,video_url,duration_seconds,error_details:error_message,attempt_count,created_at,completed_at')
+      .eq('template_id', 'zach-d-films').order('created_at', { ascending: false }).limit(30),
+    supabase.from('zach_3d_workers').select('worker_id,last_seen_at,current_job_id,info')
+      .order('last_seen_at', { ascending: false }).limit(10),
+  ]);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ jobs: data || [] });
+  // The workers table is created by 20270101060000_zach_3d_queue_observability.sql;
+  // treat a missing table as "no worker has ever registered" instead of failing
+  // the whole studio list.
+  if (workersError && !/relation .* does not exist|PGRST205/i.test(workersError.message)) {
+    console.warn('[zach-3d/jobs] worker liveness unavailable:', workersError.message);
+  }
+  return NextResponse.json({ jobs: data || [], workers: workers || [] });
 }
 
 export async function POST(request) {
@@ -57,6 +67,8 @@ export async function POST(request) {
       .eq('idempotency_key', idempotencyKey).eq('created_by', user.id).eq('template_id', 'zach-d-films').maybeSingle();
     if (existing) return NextResponse.json({ job: existing, reused: true }, { status: 200 });
   }
+  const dispatchToken = process.env.GITHUB_DISPATCH_TOKEN;
+  const dispatchMode = dispatchToken ? 'dispatched' : 'scheduled-poll';
   const { data, error } = await supabase.from('upstream_template_jobs').insert({
     template_id: 'zach-d-films',
     title: generation.topic.slice(0, 160),
@@ -68,10 +80,11 @@ export async function POST(request) {
     status: 'queued',
     stage: 'queued',
     progress: 0,
-    stage_message: 'Waiting for the Zach 3D renderer worker.',
+    stage_message: dispatchToken
+      ? 'Queued — dispatching the Zach 3D renderer now.'
+      : 'Queued — the scheduled Zach 3D renderer poll picks this up within ~5 minutes.',
   }).select('id,topic,status,stage,progress,stage_message,created_at').single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  const dispatchToken = process.env.GITHUB_DISPATCH_TOKEN;
   if (dispatchToken) {
     const repo = process.env.GITHUB_REPO || 'Florryshine/sbaskills';
     const ref = process.env.GITHUB_BRANCH || 'master';
@@ -86,6 +99,10 @@ export async function POST(request) {
     } catch (dispatchError) {
       console.warn('[zach-3d/jobs] worker dispatch deferred to scheduled queue poll:', dispatchError.message);
     }
+  } else {
+    // Be explicit: without a dispatch token the job still runs, but only on
+    // the workflow schedule. Previously this was invisible to the operator.
+    console.warn('[zach-3d/jobs] GITHUB_DISPATCH_TOKEN is not set; the job will wait for the scheduled worker poll.');
   }
-  return NextResponse.json({ job: data }, { status: 202 });
+  return NextResponse.json({ job: data, dispatch: dispatchMode }, { status: 202 });
 }
