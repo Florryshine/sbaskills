@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('auto-video API dispatches to the repository default branch and validates the engine', () => {
   const route = read('../app/api/admin/auto-video/route.js');
   assert.match(route, /GITHUB_BRANCH\s*\|\|\s*['"]master['"]/);
-  assert.match(route, /\['story',\s*'stick'\]/);
+  assert.match(route, /ENGINES = new Set\(\['story',\s*'stick',\s*'zach',\s*'motion'\]\)/);
   assert.match(route, /invalid engine/i);
 });
 

@@ -4,6 +4,7 @@
 // the 60s serverless function). GET list/?id=, PATCH retry.
 
 import { NextResponse } from 'next/server';
+import { requireAdminApi } from '@/lib/require-admin-api';
 import { createSupabaseAdmin } from '@/lib/supabase-admin';
 
 export const maxDuration = 60;
@@ -11,6 +12,8 @@ export const maxDuration = 60;
 const ASPECTS = ['16:9', '9:16', '1:1'];
 
 export async function POST(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const body = await request.json().catch(() => ({}));
     const topic = String(body.topic || '').trim();
@@ -66,6 +69,8 @@ export async function POST(request) {
 }
 
 export async function GET(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const supabase = createSupabaseAdmin();
     if (!supabase) return NextResponse.json({ error: 'Server storage is not configured.' }, { status: 500 });
@@ -111,6 +116,8 @@ export async function GET(request) {
 }
 
 export async function PATCH(request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
   try {
     const body = await request.json().catch(() => ({}));
     const id = String(body.id || '');
