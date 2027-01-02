@@ -8,7 +8,7 @@ import { Composer } from './Composer';
 import { Spinner, EmptyState } from './ui';
 
 /** A thread: the root message plus its replies. Used as a desktop side panel and as the mobile page. */
-export function ThreadView({ community, channel, rootId, isStaff, isModerator, isMember, membership, onClose, onMessage, onReact, onDelete, onReport, onFollow, onPollChanged, highlightId }) {
+export function ThreadView({ community, channel, rootId, isStaff, isModerator, isMember, membership, onClose, onMessage, onReact, onDelete, onReport, onOpenThread, onFollow, onPollChanged, highlightId }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);
@@ -83,7 +83,7 @@ export function ThreadView({ community, channel, rootId, isStaff, isModerator, i
         <ul className="space-y-0.5">
           {rows.map((row) => (
             <MessageItem key={row.id} message={row} onPollChanged={applyPoll} isOwn={row.author_id === membership?.user_id} canModerate={isModerator} isHost={isStaff}
-              onReact={onReact} onDelete={handleDelete} onReport={onReport} onOpenThread={(id) => id === Number(rootId) ? null : null} lightbox={() => {}} />
+              onReact={onReact} onDelete={handleDelete} onReport={onReport} onOpenThread={onOpenThread} lightbox={() => {}} />
           ))}
         </ul>
         <div ref={bottomRef} className="h-1" />
