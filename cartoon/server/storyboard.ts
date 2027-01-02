@@ -182,7 +182,7 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
     }
     if (characters.length >= 2 && cast.length === 1) {
       const second = defaultCastPosition(layout, 1);
-      cast.push({ ref: characters[1].ref, action: "think", expression: "curious", x: second.x, y: second.y, scale: second.scale, speaking: false });
+      cast.push({ ref: characters[1].ref, action: "think", expression: "confused", x: second.x, y: second.y, scale: second.scale, speaking: false });
     }
     const dialogueInput = Array.isArray(sc.dialogueTurns) ? sc.dialogueTurns : [];
     const dialogueTurns = dialogueInput.slice(0, 8).map((turn, turnIndex) => {
