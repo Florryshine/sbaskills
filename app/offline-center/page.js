@@ -48,7 +48,7 @@ export default function OfflineCenterPage() {
       <header className="rounded-3xl bg-brand-blue p-6 text-white sm:p-8">
         <p className="text-xs font-bold uppercase tracking-widest text-brand-yellow">Study with or without data</p>
         <h1 className="mt-2 text-3xl font-extrabold">Offline Centre</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">SBA automatically keeps recently visited pages available where your browser permits. Save a past-question set from its page before going offline.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">SBA keeps recently visited public pages available where your browser permits. Save a past-question set before going offline. Private community messages are not cached yet, to protect account privacy on shared phones.</p>
         <span className="mt-4 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-bold">{isOnline ? '● Connected' : '● Offline'}</span>
       </header>
 
