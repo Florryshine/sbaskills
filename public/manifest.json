@@ -14,16 +14,16 @@
   ],
   "icons": [
     {
-      "src": "/icons/sba.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "https://user24606.cn.imgto.link/public/20260926/1003107782.avif",
+      "sizes": "192x192",
+      "type": "image/avif",
       "purpose": "any"
     },
     {
-      "src": "/icons/sba.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "src": "https://user24606.cn.imgto.link/public/20260926/1003107782.avif",
+      "sizes": "512x512",
+      "type": "image/avif",
+      "purpose": "any"
     }
   ]
 }
