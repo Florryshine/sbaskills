@@ -86,7 +86,7 @@ const CartoonScene: React.FC<{
   const n = narration[scene.id];
   const dur = sceneDuration(scene, narration);
 
-  const cam = cameraTransform(scene.camera, t, dur);
+  const cam = cameraTransform(scene.camera, t, dur, W, H);
 
   // layout default positions/scales per ratio
   const charBaseScale = H / 1500; // character height ~0.55H at scale 1
