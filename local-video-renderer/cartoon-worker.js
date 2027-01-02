@@ -43,6 +43,7 @@ const { synthesizeLine, getAudioMimeType, getAudioExtension } = await import('..
 const { normalizeAudio } = await import('../lib/whiteboard/audio.js');
 const { generateStoryboard } = await import('../cartoon/server/storyboard.ts');
 const { wordsFor, countWords } = await import('./cartoon-timing.js');
+const { createDialogueTurns } = await import('./cartoon-dialogue.js');
 const { failureDisposition } = await import('./cartoon-job-policy.js');
 const { buildMusicPlan } = await import('../lib/motion/direction-engine.js');
 const { renderMusicBed } = await import('../lib/motion/audio/music.js');
@@ -261,29 +262,46 @@ async function narrateScenes(job, project, spec) {
   for (let i = 0; i < spec.scenes.length; i++) {
     assertLease(job);
     const scene = spec.scenes[i];
-    if (existing[scene.id]?.audioUrl && existing[scene.id]?.durationSeconds) continue;
-    await setStage(job, 'narrating', 15 + (i / spec.scenes.length) * 48, `Narrating scene ${i + 1}/${spec.scenes.length}: ${scene.heading}`);
-    const raw = await synthesizeLine(scene.narration, 'host_a', 'neutral');
-    const source = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
-    const normalized = normalizeAudio(source, getAudioMimeType(source));
-    const buffer = normalized.buffer;
-    const mimeType = normalized.mimeType || getAudioMimeType(buffer);
-    const ext = mimeType === 'audio/wav' ? 'wav' : getAudioExtension(buffer);
-    const localFile = path.join(workDir, `${scene.id}.${ext}`);
-    const storagePath = `audio/cartoon/${project.id}/${scene.id}.${ext}`;
-    await (await import('node:fs/promises')).writeFile(localFile, buffer);
-    const durationSeconds = await probeDuration(localFile, scene.narration, buffer);
-    const storedAudio = await uploadStoredAsset({ supabase, bucket: AUDIO_BUCKET, storagePath, buffer, contentType: mimeType });
+    const dialogueTurns = createDialogueTurns(scene, (scene.cast || []).map((member) => member.ref));
+    scene.dialogueTurns = dialogueTurns;
+    if (existing[scene.id]?.dialogueSegments?.length === dialogueTurns.length) continue;
+    const segments = [];
+    let cursor = 0;
+    for (let turnIndex = 0; turnIndex < dialogueTurns.length; turnIndex++) {
+      assertLease(job);
+      const turn = dialogueTurns[turnIndex];
+      await setStage(job, 'narrating', 15 + ((i + turnIndex / dialogueTurns.length) / spec.scenes.length) * 48,
+        `Narrating scene ${i + 1}/${spec.scenes.length}, dialogue ${turnIndex + 1}/${dialogueTurns.length}`);
+      const speakerIndex = Math.max(0, spec.characters.findIndex((character) => character.ref === turn.speakerRef));
+      const voice = speakerIndex % 2 === 0 ? 'host_a' : 'host_b';
+      const raw = await synthesizeLine(turn.text, voice, turn.emotion || 'neutral');
+      const source = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+      const normalized = normalizeAudio(source, getAudioMimeType(source));
+      const buffer = normalized.buffer;
+      const mimeType = normalized.mimeType || getAudioMimeType(buffer);
+      const ext = mimeType === 'audio/wav' ? 'wav' : getAudioExtension(buffer);
+      const segmentId = `${scene.id}-turn-${turnIndex + 1}`;
+      const localFile = path.join(workDir, `${segmentId}.${ext}`);
+      const storagePath = `audio/cartoon/${project.id}/${segmentId}.${ext}`;
+      await writeFile(localFile, buffer);
+      const durationSeconds = await probeDuration(localFile, turn.text, buffer);
+      const storedAudio = await uploadStoredAsset({ supabase, bucket: AUDIO_BUCKET, storagePath, buffer, contentType: mimeType });
+      segments.push({
+        speakerRef: turn.speakerRef, text: turn.text, audioUrl: storedAudio.url, storagePath,
+        startSeconds: Number(cursor.toFixed(3)), durationSeconds: Number(durationSeconds.toFixed(3)),
+        words: wordsFor(turn.text, durationSeconds, 0),
+      });
+      cursor += durationSeconds + 0.12;
+    }
     existing[scene.id] = {
-      sceneId: scene.id, audioUrl: storedAudio.url,
-      storagePath, durationSeconds: Number(durationSeconds.toFixed(3)),
-      // Keep timing origin identical to CartoonVideo's LEAD silence before the audio starts.
-      words: wordsFor(scene.narration, durationSeconds, 0),
+      sceneId: scene.id, audioUrl: segments[0]?.audioUrl || null,
+      durationSeconds: Number(Math.max(0.5, cursor - (segments.length ? 0.12 : 0)).toFixed(3)),
+      words: [], dialogueSegments: segments,
     };
     assertLease(job);
     const { error: saveError } = await supabase.from('cartoon_projects')
-      .update({ narration: existing, updated_at: new Date().toISOString() }).eq('id', project.id);
-    if (saveError) throw new Error('Could not checkpoint narration: ' + saveError.message);
+      .update({ narration: existing, spec, updated_at: new Date().toISOString() }).eq('id', project.id);
+    if (saveError) throw new Error('Could not checkpoint dialogue narration: ' + saveError.message);
   }
   await rm(workDir, { recursive: true, force: true }).catch(() => {});
   return existing;
