@@ -55,4 +55,4 @@ jobs:
       - name: Test Cartoon timing, composition, audio and retry policies
         run: node --test cartoon/engine/cartoon-motion.test.js cartoon/engine/scene-composition.test.js cartoon/engine/scenes/environment-catalog.test.js local-video-renderer/cartoon-timing.test.js local-video-renderer/cartoon-dialogue.test.js local-video-renderer/cartoon-camera.test.js local-video-renderer/cartoon-job-policy.test.js local-video-renderer/cartoon-audio.test.js
 
-# Phase 5 scene composition and Phase 4 environment catalogue regression coverage.
+# Phase 5 scene composition, Phase 4 environment catalogue, camera-motion and character-voice regression coverage.
