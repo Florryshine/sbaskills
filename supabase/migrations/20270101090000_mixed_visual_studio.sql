@@ -287,6 +287,9 @@ begin
 end;
 $$;
 
+revoke all on function public.mixed_visual_jobs_dispatch_trigger() from public, anon, authenticated;
+revoke all on function public.mixed_visual_dispatch_sweeper() from public, anon, authenticated;
+
 select cron.schedule(
   'mixed-visual-renderer-sweeper',
   '* * * * *',
