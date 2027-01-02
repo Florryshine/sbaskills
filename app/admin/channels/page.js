@@ -259,6 +259,14 @@ export default function ChannelsPage() {
                   <span className={c.is_active ? 'text-green-600 font-semibold' : 'text-gray-400 font-semibold'}>
                     {c.is_active ? 'Active' : 'Inactive'}
                   </span>
+                  {c.platform === 'youtube' && c.metadata?.auth_status === 'reauthorization_required' && (
+                    <span className="block mt-1 text-red-600 font-semibold">
+                      Google authorization expired or was revoked. Select Connect YouTube above to restore publishing.
+                    </span>
+                  )}
+                  {c.platform === 'youtube' && c.metadata?.auth_status === 'connected' && c.is_active && (
+                    <span className="block mt-1 text-green-600 font-semibold">YouTube authorization verified.</span>
+                  )}
                 </p>
               </div>
               <div className="flex gap-2">
