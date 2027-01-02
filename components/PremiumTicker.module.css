@@ -3,64 +3,63 @@
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: .9rem;
+  gap: .55rem;
   width: 100%;
-  min-height: 52px;
+  min-height: 36px;
   overflow: hidden;
-  padding: 7px clamp(10px, 2.4vw, 24px);
+  padding: 3px clamp(8px, 1.6vw, 16px);
   color: #fff;
   background: linear-gradient(100deg, #0d3476 0%, #1556a8 52%, #0d3476 100%);
-  border-bottom: 3px solid #facc15;
-  box-shadow: 0 2px 8px rgb(13 52 118 / 16%);
-  font-size: 14px;
-  line-height: 1.35;
+  border-bottom: 2px solid #facc15;
+  box-shadow: 0 1px 5px rgb(13 52 118 / 12%);
+  font-size: 11px;
+  line-height: 1.2;
 }
 .label {
   flex: 0 0 auto;
-  padding: 7px 10px;
-  border-radius: 5px;
+  padding: 4px 7px;
+  border-radius: 4px;
   color: #102b55;
   background: #facc15;
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 900;
-  letter-spacing: .055em;
+  letter-spacing: .04em;
 }
 .viewport { min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; }
 .track { display: flex; width: max-content; animation: sba-premium-scroll 32s linear infinite; }
-.message { display: inline-block; padding-right: 3rem; font-weight: 700; }
+.message { display: inline-block; padding-right: 2rem; font-weight: 650; white-space: nowrap; }
 .cta {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: .4rem;
-  padding: 10px 14px;
+  gap: .25rem;
+  padding: 5px 9px;
   border: 1px solid #ffe36b;
-  border-radius: 6px;
+  border-radius: 5px;
   color: #102b55;
   background: #facc15;
-  font-size: 11px;
-  font-weight: 950;
-  letter-spacing: .025em;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .015em;
   white-space: nowrap;
   text-decoration: none;
 }
 .cta:hover { background: #ffe36b; }
-.cta:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cta:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .ticker:hover .track { animation-play-state: paused; }
 @keyframes sba-premium-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-/* Reduced-motion users get the complete announcement as readable static text. */
+/* Keep the ticker to one compact line for reduced-motion users too. */
 @media (prefers-reduced-motion: reduce) {
-  .ticker { flex-wrap: wrap; align-items: center; overflow: visible; gap: .5rem .75rem; }
-  .viewport { order: 3; flex: 1 1 100%; min-width: 0; overflow: visible; white-space: normal; }
   .track { display: block; width: auto; animation: none; transform: none; }
-  .message { display: block; padding: .2rem 0; white-space: normal; overflow-wrap: anywhere; }
+  .viewport { overflow-x: auto; scrollbar-width: none; }
+  .viewport::-webkit-scrollbar { display: none; }
+  .message { display: inline-block; padding-right: 0; }
   .message[aria-hidden="true"] { display: none; }
-  .cta { margin-left: auto; }
 }
 @media (max-width: 520px) {
-  .ticker { gap: .5rem; min-height: 48px; padding: 6px 8px; font-size: 12px; }
-  .label { padding: 6px 7px; font-size: 9px; }
-  .message { padding-right: 1.5rem; }
-  .cta { gap: .2rem; padding: 9px 8px; font-size: 9px; }
+  .ticker { gap: .35rem; min-height: 32px; padding: 2px 6px; font-size: 10px; }
+  .label { padding: 3px 5px; font-size: 8px; }
+  .message { padding-right: 1rem; }
+  .cta { gap: .15rem; padding: 4px 6px; font-size: 8px; }
 }
