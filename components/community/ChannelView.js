@@ -8,6 +8,7 @@ import { REALTIME_EVENTS } from '@/lib/community/shared';
 import { PollDialog } from './PollDialog';
 import { MessageItem } from './MessageItem';
 import { ImageLightbox } from './Attachments';
+import { getLatestMessageIds } from '@/lib/community/shared';
 import { Composer } from './Composer';
 import { ThreadView } from './ThreadView';
 import { groupByDay, Spinner, EmptyState, UnreadBadge } from './ui';
@@ -15,7 +16,7 @@ import { groupByDay, Spinner, EmptyState, UnreadBadge } from './ui';
 export function ChannelView({ community, channel, isStaff, isModerator, isMember, membership, currentUserId, initialThreadId, initialMessageId, onOpenThread: navigateThread, searchOpen: externalSearchOpen, onCloseSearch }) {
   const router = useRouter();
   const canRead = isStaff || isMember;
-  const { messages, pinned, loading, loadingOlder, hasMore, error, status, loadOlder, send, broadcast, markRead, recordViews, upsert, remove, setPinned, catchUp } = useChannelMessages({ channelId: channel.id, communityId: community.id, enabled: canRead });\n  const latestMessageIds = new Set(messages.slice().sort((a, b) => Number(a.id) - Number(b.id)).slice(-2).map((message) => message.id));
+  const { messages, pinned, loading, loadingOlder, hasMore, error, status, loadOlder, send, broadcast, markRead, recordViews, upsert, remove, setPinned, catchUp } = useChannelMessages({ channelId: channel.id, communityId: community.id, enabled: canRead });\n  const latestMessageIds = getLatestMessageIds(messages, 2);
   const [replyTo, setReplyTo] = useState(null);
   const [threadId, setThreadId] = useState(initialThreadId ? Number(initialThreadId) : null);
   const [lightbox, setLightbox] = useState(null);
