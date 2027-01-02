@@ -318,6 +318,9 @@ begin
 end;
 $$;
 
+revoke all on function public.text_animation_jobs_dispatch_trigger() from public, anon, authenticated;
+revoke all on function public.text_animation_dispatch_sweeper() from public, anon, authenticated;
+
 select cron.schedule(
   'text-animation-renderer-sweeper',
   '* * * * *',
