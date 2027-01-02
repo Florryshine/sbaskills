@@ -242,6 +242,20 @@ async function makeStoryboard(job, project) {
   if (!spec || !Array.isArray(spec.scenes) || spec.scenes.length < 3) {
     throw new Error('Storyboard generator returned an invalid scene list.');
   }
+  // Guarantee a visible two-person cast even for deterministic fallback storyboards.
+  spec.scenes = spec.scenes.map((scene) => {
+    const cast = Array.isArray(scene.cast) ? [...scene.cast] : [];
+    if (spec.characters.length >= 2 && cast.length === 1) {
+      const first = cast[0];
+      const secondCharacter = spec.characters.find((character) => character.ref !== first.ref) || spec.characters[1];
+      cast.push({
+        ref: secondCharacter.ref, action: 'think', expression: 'curious',
+        x: Number(first.x) < 500 ? 720 : 280, y: first.y ?? 810,
+        scale: 0.9, speaking: false,
+      });
+    }
+    return { ...scene, cast, dialogueTurns: createDialogueTurns({ ...scene, cast }, cast.map((member) => member.ref)) };
+  });
   spec = await attachVisualAssets(spec, subject);
   const knowledgeAssetId = await ensureKnowledgeAsset(project, spec, subject);
   assertLease(job);
@@ -264,7 +278,9 @@ async function narrateScenes(job, project, spec) {
     const scene = spec.scenes[i];
     const dialogueTurns = createDialogueTurns(scene, (scene.cast || []).map((member) => member.ref));
     scene.dialogueTurns = dialogueTurns;
-    if (existing[scene.id]?.dialogueSegments?.length === dialogueTurns.length) continue;
+    const savedSegments = existing[scene.id]?.dialogueSegments || [];
+    if (savedSegments.length === dialogueTurns.length && savedSegments.every((segment, index) =>
+      segment.text === dialogueTurns[index].text && segment.speakerRef === dialogueTurns[index].speakerRef)) continue;
     const segments = [];
     let cursor = 0;
     for (let turnIndex = 0; turnIndex < dialogueTurns.length; turnIndex++) {
