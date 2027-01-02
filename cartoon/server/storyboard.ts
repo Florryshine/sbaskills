@@ -71,7 +71,7 @@ export function buildPrompt(ka: KALike, customTopic?: string, targetDurationSeco
   const topic = customTopic || ka.keyword;
   const chapterSource = String(ka.rawContent || '').trim().slice(0, 18000);
   const literatureContext = chapterSource ? `\n\nPRESCRIBED LITERATURE SOURCE — ${ka.chapterReference || 'supplied chapter'} (ONLY AUTHORITY FOR NOVEL EVENTS):\n${chapterSource}\n\nWhen this source is present, build the story from its actual sequence of events. Keep the same named characters visually consistent across scenes. Include character actions, entrances, relationships and locations only when supported by the source. Use onScreenText as a short speech bubble only for words that appear in the source; never invent quotations. Preserve small examinable details. Do not import plot knowledge from memory or another edition. If the source does not support a detail, omit it.` : '';
-  const sceneCount = Math.max(3, Math.min(9, Math.ceil(targetDurationSeconds / 45)));
+  const sceneCount = Math.max(4, Math.min(18, Math.ceil(targetDurationSeconds / 18)));
   const wordsPerScene = Math.max(12, Math.round(targetDurationSeconds * 2.55 / sceneCount));
   let sub = "";
   try { sub = (JSON.parse(ka.subTopics || "[]") as { title: string; explanation: string }[]).slice(0, 6).map((s) => `- ${s.title}: ${s.explanation}`).join("\n"); } catch { /* ignore */ }
@@ -94,8 +94,11 @@ Amazing facts:
 ${facts || "- (invent none, stay on topic)"}${literatureContext}
 
 STORY RULES:
-- Target finished video duration: approximately ${targetDurationSeconds} seconds. Create exactly ${sceneCount} scenes: an exciting hook, a logical step-by-step explanation with at least one journey scene, a useful recap and a fun ending.
-- Narration: warm, playful Nigerian-friendly English, approximately ${wordsPerScene} words per scene. For longer videos, expand the mechanism, examples and implications without filler or repetition. One clear idea per scene.
+- Target finished video duration: approximately ${targetDurationSeconds} seconds. Create exactly ${sceneCount} scenes: an exciting hook, a logical step-by-step explanation with at least one journey scene, a useful recap and a fun ending. Each scene is a small teachable beat; use supplied sub-topics as the lesson outline and cover them in sequence.
+- Narration: warm, playful Nigerian-friendly English, approximately ${wordsPerScene} words per scene. Do not write one long monologue. Split each scene into 2-5 short dialogue turns, normally 8-18 words each (about 3-7 seconds spoken). No character should speak for 15 seconds continuously. Preserve detail by adding subtopics/scenes, not by lengthening a single speech.
+- TWO-CHARACTER CONVERSATION IS REQUIRED whenever at least two characters are in the cast: alternate speakers. The listener must ask a useful question, react, challenge a misconception, confirm understanding or make a short relevant comment. Both characters must speak in every multi-character scene.
+- Include dialogueTurns in every scene: [{speakerRef,text,emotion?}]. speakerRef must match a character ref. Alternate speakers and make the exchange sound natural. narration remains the complete spoken transcript in the same order.
+- Both characters need meaningful actions/expressions; the listener should think, point, shrug, react or move rather than stand idle.
 - 1-3 characters per scene. Available preset characters: ${presets}. Give them actions and expressions that match the story (examples: hook=wave+excited, journey=run+surprised, recap=point+proud, ending=cheer+happy).
 - onScreenText: optional short spoken-style text shown in a speech bubble above ONE speaking character (max 6 words). Omit for most scenes.
 - choreography: add 1-3 timed beats only when the action changes during a scene. Each beat is seconds from scene start and includes ref, action, expression, x and y. Keep beats in chronological order; use them to make a character walk to a prop, turn, point, react or celebrate.
@@ -115,7 +118,8 @@ OUTPUT: ONLY raw JSON exactly in this shape (no markdown, no comments):
   "music": "happy|calm|curious|none",
   "characters": [{ "ref": "a", "name": "Tobi", "presetKey": "tobi" }],
   "scenes": [{
-    "id": "s1", "heading": "max 22 chars", "narration": "approximately ${wordsPerScene} words, matching the requested target duration",
+    "id": "s1", "heading": "max 22 chars", "narration": "complete spoken transcript in turn order",
+    "dialogueTurns": [{ "speakerRef": "a", "text": "A short explanation.", "emotion": "curious" }, { "speakerRef": "b", "text": "A relevant question or reaction.", "emotion": "surprised" }, { "speakerRef": "a", "text": "A concise answer with an example.", "emotion": "happy" }],
     "visualConcept": "park", "artStyle": "notebook", "layout": "focus-center|focus-left|focus-right|split|journey|diagram",
     "cast": [{ "ref": "a", "action": "wave", "expression": "excited", "x": 500, "y": 810, "scale": 1.1, "speaking": true }],
     "props": [{ "kind": "book", "x": 250, "y": 700, "scale": 0.8, "popAt": 0 }],
@@ -152,7 +156,7 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
 
   const scenesIn = Array.isArray(o.scenes) ? o.scenes : [];
   if (scenesIn.length < 3) throw new Error(`not enough scenes (${scenesIn.length})`);
-  const scenes: StoryboardScene[] = scenesIn.slice(0, 9).map((s, i) => {
+  const scenes: StoryboardScene[] = scenesIn.slice(0, 18).map((s, i) => {
     const sc = (s || {}) as Record<string, unknown>;
     const narration = typeof sc.narration === "string" && sc.narration.trim()
       ? sc.narration.trim().replace(/\s+/g, " ").slice(0, 1400)
@@ -176,6 +180,17 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
     if (cast.length === 0) {
       cast.push({ ref: characters[0].ref, action: "talk", expression: "happy", x: 400, y: 812, scale: 1, speaking: true });
     }
+    if (characters.length >= 2 && cast.length === 1) {
+      const second = defaultCastPosition(layout, 1);
+      cast.push({ ref: characters[1].ref, action: "think", expression: "curious", x: second.x, y: second.y, scale: second.scale, speaking: false });
+    }
+    const dialogueInput = Array.isArray(sc.dialogueTurns) ? sc.dialogueTurns : [];
+    const dialogueTurns = dialogueInput.slice(0, 8).map((turn, turnIndex) => {
+      const item = (turn || {}) as Record<string, unknown>;
+      const speakerRef = typeof item.speakerRef === "string" && cast.some((member) => member.ref === item.speakerRef)
+        ? item.speakerRef : cast[turnIndex % cast.length].ref;
+      return { speakerRef, text: typeof item.text === "string" ? item.text.trim().replace(/\s+/g, " ").slice(0, 360) : "", emotion: pick(item.emotion, EXPRESSIONS, "neutral") as Expression };
+    }).filter((turn) => turn.text.length > 0);
     const beats: SceneBeat[] = (Array.isArray(sc.beats) ? sc.beats : [])
       .slice(0, 12)
       .map((beat) => {
@@ -238,6 +253,7 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
       id: typeof sc.id === "string" && sc.id.trim() ? sc.id.trim().slice(0, 16) : `s${i + 1}`,
       heading: typeof sc.heading === "string" && sc.heading.trim() ? sc.heading.trim().slice(0, 24) : `Scene ${i + 1}`,
       narration,
+      dialogueTurns,
       visualConcept: pick(sc.visualConcept, VISUAL_CONCEPTS, "abstract") as VisualConcept,
       artStyle: pick(sc.artStyle, CARTOON_ART_STYLES, "clean"),
       layout,
