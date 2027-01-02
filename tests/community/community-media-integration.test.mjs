@@ -19,5 +19,5 @@ test('desktop navigation exposes Community and Premium ticker stays compact and 
   assert.match(ticker, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(ticker, /\.message\[aria-hidden="true"\] \{ display: none; \}/);
   assert.match(ticker, /white-space: nowrap/);
-  assert.match(ticker, /min-height: 32px/);
+  assert.match(ticker, /min-height: 24px/);
 });
