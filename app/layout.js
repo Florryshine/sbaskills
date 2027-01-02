@@ -3,6 +3,7 @@ import Script from 'next/script';
 import { UnlockSystemProvider } from '@/context/UnlockSystemContext';
 import NotificationContainer from '@/components/NotificationContainer';
 import PremiumTicker from '@/components/PremiumTicker';
+import PWAInstallPrompt from '@/components/PWAInstallPrompt';
 
 const SBA_LOGO = 'https://user24606.cn.imgto.link/public/20260926/1003107782.avif';
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }) {
           <PremiumTicker />
           {children}
           <NotificationContainer />
+          <PWAInstallPrompt />
         </UnlockSystemProvider>
         {/* Load Paystack before the page becomes interactive */}
         <Script
