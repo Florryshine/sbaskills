@@ -9,16 +9,26 @@ export function createDialogueTurns(scene, characterRefs = []) {
     const text = String(turn?.text || '').replace(/\s+/g, ' ').trim();
     if (!text) continue;
     const words = text.split(' ');
-    for (let offset = 0; offset < words.length && clean.length < 8; offset += 14) {
-      let speakerRef = refs.includes(turn?.speakerRef) ? turn.speakerRef : refs[index % Math.max(1, refs.length)] || fallbackRef;
-      if (refs.length > 1 && clean.length && clean[clean.length - 1].speakerRef === speakerRef) {
-        speakerRef = refs.find((ref) => ref !== speakerRef) || speakerRef;
-      }
+    let speakerRef = refs.includes(turn?.speakerRef) ? turn.speakerRef : refs[index % Math.max(1, refs.length)] || fallbackRef;
+    if (refs.length > 1 && clean.length && clean[clean.length - 1].speakerRef === speakerRef) {
+      speakerRef = refs.find((ref) => ref !== speakerRef) || speakerRef;
+    }
+    const chunks = [];
+    for (let offset = 0; offset < words.length; offset += 14) chunks.push(words.slice(offset, offset + 14).join(' '));
+    for (let chunkIndex = 0; chunkIndex < chunks.length && clean.length < 8; chunkIndex++) {
       clean.push({
-        speakerRef,
-        text: words.slice(offset, offset + 14).join(' '),
+        speakerRef, text: chunks[chunkIndex],
         emotion: typeof turn?.emotion === 'string' ? turn.emotion : 'neutral',
       });
+      // When a single authored turn is long, let the listener react between
+      // chunks instead of assigning the speaker's unfinished sentence to them.
+      if (refs.length > 1 && chunkIndex < chunks.length - 1 && clean.length < 8) {
+        clean.push({
+          speakerRef: refs.find((ref) => ref !== speakerRef) || speakerRef,
+          text: 'Hmm, okay. Please continue.',
+          emotion: 'curious',
+        });
+      }
     }
   }
   if (clean.length) {
