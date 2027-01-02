@@ -11,6 +11,8 @@ on:
       - 'local-video-renderer/cartoon-worker.js'
       - 'local-video-renderer/cartoon-timing.js'
       - 'local-video-renderer/cartoon-timing.test.js'
+      - 'local-video-renderer/cartoon-dialogue.js'
+      - 'local-video-renderer/cartoon-dialogue.test.js'
       - 'local-video-renderer/cartoon-job-policy.js'
       - 'local-video-renderer/cartoon-job-policy.test.js'
       - 'local-video-renderer/cartoon-audio.test.js'
@@ -47,6 +49,6 @@ jobs:
       - name: Type-check Cartoon storyboard source
         run: npx tsc --noEmit --skipLibCheck --target ES2022 --module ESNext --moduleResolution bundler --jsx react-jsx cartoon/server/storyboard.ts
       - name: Test Cartoon timing, composition, audio and retry policies
-        run: node --test cartoon/engine/cartoon-motion.test.js cartoon/engine/scene-composition.test.js cartoon/engine/scenes/environment-catalog.test.js local-video-renderer/cartoon-timing.test.js local-video-renderer/cartoon-job-policy.test.js local-video-renderer/cartoon-audio.test.js
+        run: node --test cartoon/engine/cartoon-motion.test.js cartoon/engine/scene-composition.test.js cartoon/engine/scenes/environment-catalog.test.js local-video-renderer/cartoon-timing.test.js local-video-renderer/cartoon-dialogue.test.js local-video-renderer/cartoon-job-policy.test.js local-video-renderer/cartoon-audio.test.js
 
 # Phase 5 scene composition and Phase 4 environment catalogue regression coverage.
