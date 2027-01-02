@@ -8,7 +8,6 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const TIME_ZONE = 'Africa/Lagos';
-const TIME_ZONE = 'Africa/Lagos';
 const PLATFORM_ALLOWLIST = new Set(['facebook', 'instagram', 'linkedin', 'telegram']);
 
 async function claimSlot(supabase, slot) {
