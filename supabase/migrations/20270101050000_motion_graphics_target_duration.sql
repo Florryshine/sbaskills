@@ -55,4 +55,5 @@ begin
 end;
 $$;
 
+revoke all on function claim_motion_job_by_id(text, uuid) from public, anon, authenticated;
 grant execute on function claim_motion_job_by_id(text, uuid) to service_role;
