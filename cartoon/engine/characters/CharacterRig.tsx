@@ -332,7 +332,9 @@ function ArmBack({ dna, skinShade, outline, sw }: { dna: CharacterDNA; skinShade
             L ${RIG.shoulderLX - 6} ${RIG.handY - 4} L ${RIG.shoulderLX - 32} ${RIG.handY - 10} Z`}
         fill={skinShade} stroke={outline} strokeWidth={sw} strokeLinejoin="round"
       />
-      <circle cx={RIG.shoulderLX - 19} cy={RIG.handY + 2} r={13} fill={skinShade} stroke={outline} strokeWidth={sw * 0.85} />
+      {/* connected palm + curled fingers; overlaps the wrist so the hand cannot look detached */}
+      <path d={`M ${RIG.shoulderLX - 32} ${RIG.handY - 10} C ${RIG.shoulderLX - 43} ${RIG.handY - 9} ${RIG.shoulderLX - 46} ${RIG.handY + 2} ${RIG.shoulderLX - 40} ${RIG.handY + 13} C ${RIG.shoulderLX - 34} ${RIG.handY + 24} ${RIG.shoulderLX - 19} ${RIG.handY + 26} ${RIG.shoulderLX - 10} ${RIG.handY + 17} C ${RIG.shoulderLX - 3} ${RIG.handY + 10} ${RIG.shoulderLX - 7} ${RIG.handY - 2} ${RIG.shoulderLX - 16} ${RIG.handY - 7} C ${RIG.shoulderLX - 21} ${RIG.handY - 12} ${RIG.shoulderLX - 27} ${RIG.handY - 13} ${RIG.shoulderLX - 32} ${RIG.handY - 10} Z`} fill={skinShade} stroke={outline} strokeWidth={sw * 0.85} strokeLinejoin="round" />
+      <path d={`M ${RIG.shoulderLX - 34} ${RIG.handY + 2} Q ${RIG.shoulderLX - 29} ${RIG.handY + 8} ${RIG.shoulderLX - 23} ${RIG.handY + 8}`} fill="none" stroke={darken(skinShade, 0.12)} strokeWidth={2.2} strokeLinecap="round" />
     </g>
   );
 }
@@ -361,9 +363,10 @@ function ArmFront({ dna, skin, skinLight, outline, sw }: { dna: CharacterDNA; sk
             L ${RIG.shoulderRX + 32} ${RIG.handY - 10} L ${RIG.shoulderRX + 6} ${RIG.handY - 4} Z`}
         fill={skin} stroke={outline} strokeWidth={sw} strokeLinejoin="round"
       />
-      {/* hand */}
-      <circle cx={RIG.shoulderRX + 19} cy={RIG.handY + 2} r={13} fill={skin} stroke={outline} strokeWidth={sw * 0.85} />
-      <circle cx={RIG.shoulderRX + 22} cy={RIG.handY - 1} r={4.5} fill={skinLight} />
+      {/* connected palm and thumb; the wrist is tucked into the palm silhouette */}
+      <path d={`M ${RIG.shoulderRX + 6} ${RIG.handY - 10} C ${RIG.shoulderRX - 2} ${RIG.handY - 7} ${RIG.shoulderRX - 4} ${RIG.handY + 3} ${RIG.shoulderRX + 1} ${RIG.handY + 13} C ${RIG.shoulderRX + 7} ${RIG.handY + 24} ${RIG.shoulderRX + 22} ${RIG.handY + 26} ${RIG.shoulderRX + 31} ${RIG.handY + 17} C ${RIG.shoulderRX + 39} ${RIG.handY + 9} ${RIG.shoulderRX + 34} ${RIG.handY - 2} ${RIG.shoulderRX + 25} ${RIG.handY - 7} C ${RIG.shoulderRX + 20} ${RIG.handY - 12} ${RIG.shoulderRX + 12} ${RIG.handY - 13} ${RIG.shoulderRX + 6} ${RIG.handY - 10} Z`} fill={skin} stroke={outline} strokeWidth={sw * 0.85} strokeLinejoin="round" />
+      <path d={`M ${RIG.shoulderRX + 8} ${RIG.handY + 2} Q ${RIG.shoulderRX + 14} ${RIG.handY + 8} ${RIG.shoulderRX + 21} ${RIG.handY + 8}`} fill="none" stroke={darken(skin, 0.12)} strokeWidth={2.2} strokeLinecap="round" />
+      <path d={`M ${RIG.shoulderRX + 25} ${RIG.handY - 6} Q ${RIG.shoulderRX + 29} ${RIG.handY - 1} ${RIG.shoulderRX + 28} ${RIG.handY + 4}`} fill="none" stroke={skinLight} strokeWidth={3} strokeLinecap="round" />
     </g>
   );
 }
