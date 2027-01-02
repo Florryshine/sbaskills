@@ -33,7 +33,7 @@ export function MessageContent({ message, mentions: legacyMentions = [] }) {
   );
 }
 
-export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete, onPin, onReact, onEdit, onPollChanged, canModerate, isOwn, isHost, mentions, lightbox }) {
+export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete, onPin, onReact, onEdit, onPollChanged, canModerate, isOwn, isHost, mentions, lightbox, showQuickReactions = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -50,7 +50,7 @@ export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete
   const canEdit = isOwn && !message.is_announcement && !message.poll;
   const canDelete = isOwn || canModerate;
   const canPin = canModerate && !message.reply_to_id;
-  const showMenu = canEdit || canDelete || canPin || onReport;
+  const showMenu = canEdit || canDelete || canPin || onReport || onReact || canSeeViews;
   // viewer_count is computed only for moderators of the community (null for
   // everyone else), so its presence is exactly the permission check.
   const canSeeViews = typeof message.viewer_count === 'number';
@@ -87,24 +87,24 @@ export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete
         )}
         <AttachmentList attachments={message.attachments || []} onOpenImage={(attachment) => lightbox?.(attachment)} />
 
-        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+        {showQuickReactions && <div className="mt-1 flex min-h-[22px] flex-wrap items-center gap-1">
           {Object.entries(message.reactions || {}).map(([emoji, count]) => {
             const mine = (message.my_reactions || []).includes(emoji);
             return (
               <button key={emoji} type="button" onClick={() => onReact?.(message.id, emoji, !mine)} aria-pressed={mine} aria-label={`${count} ${emoji} reactions${mine ? ', you reacted' : ''}`}
-                className={`min-h-[32px] rounded-full border px-2.5 py-1 text-xs transition ${mine ? 'border-brand-blue bg-blue-50 text-brand-blue' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}>
+                className={`inline-flex h-[22px] min-w-[30px] items-center justify-center gap-1 rounded-full border px-1.5 text-[11px] leading-none transition ${mine ? 'border-brand-blue bg-blue-50 text-brand-blue' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}>
                 <span aria-hidden="true">{emoji}</span> <span className="font-semibold">{count}</span>
               </button>
             );
           })}
           {message.reply_count > 0 && (
-            <button type="button" onClick={() => onOpenThread?.(message.id)} className="min-h-[32px] rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-brand-blue hover:border-brand-blue/40">
+            <button type="button" onClick={() => onOpenThread?.(message.id)} className="inline-flex h-[22px] items-center rounded-full border border-slate-200 bg-white px-2 text-[11px] font-semibold text-brand-blue hover:border-brand-blue/40">
               💬 {message.reply_count} {message.reply_count === 1 ? 'reply' : 'replies'}
             </button>
           )}
           {canSeeViews && (
             <button type="button" onClick={() => setViewsOpen(true)} aria-label={`${message.viewer_count} people viewed this message`} title="Who viewed this message"
-              className="min-h-[32px] rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500 hover:border-brand-blue/40 hover:text-brand-blue">
+              className="inline-flex h-[22px] items-center rounded-full border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-500 hover:border-brand-blue/40 hover:text-brand-blue">
               👁 {message.viewer_count}
             </button>
           )}
@@ -117,9 +117,9 @@ export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete
           <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-label="Message actions" aria-expanded={menuOpen} className="min-h-[36px] min-w-[36px] rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">⋯</button>
           {menuOpen && (
             <div className="absolute right-0 z-20 mt-1 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-xl">
-              {onReact && <div className="border-b border-slate-100 px-2 py-1.5"><ReactionPicker onPick={(emoji) => { onReact(message.id, emoji, true); setMenuOpen(false); }} /></div>}
+              {onReact && <div className="border-b border-slate-100 px-2 py-1.5"><p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Reactions</p>{Object.keys(message.reactions || {}).length > 0 && <p className="mb-1 text-[11px] text-slate-600">{Object.entries(message.reactions).map(([emoji, count]) => `${emoji} ${count}`).join(' · ')}</p>}<ReactionPicker onPick={(emoji) => { onReact(message.id, emoji, true); setMenuOpen(false); }} /></div>}
               <MenuItem onClick={() => { onReply?.(message); setMenuOpen(false); }}>↩️ Reply</MenuItem>
-              {message.reply_count > 0 || message.reply_to_id ? <MenuItem onClick={() => { onOpenThread?.(message.reply_to_id || message.id); setMenuOpen(false); }}>🧵 Open thread</MenuItem> : null}
+              {message.reply_count > 0 || message.reply_to_id ? <MenuItem onClick={() => { onOpenThread?.(message.reply_to_id || message.id); setMenuOpen(false); }}>🧵 Open thread{message.reply_count ? ` (${message.reply_count})` : ''}</MenuItem> : null}\n              {canSeeViews && <MenuItem onClick={() => { setViewsOpen(true); setMenuOpen(false); }}>👁 Who viewed ({message.viewer_count})</MenuItem>}
               {canPin && <MenuItem onClick={() => { onPin?.(message.id, !message.is_pinned); setMenuOpen(false); }}>{message.is_pinned ? '📌 Unpin' : '📌 Pin message'}</MenuItem>}
               {canEdit && <MenuItem onClick={() => { setEditing(true); setMenuOpen(false); }}>✏️ Edit</MenuItem>}
               {canDelete && <MenuItem danger onClick={() => { setConfirmDelete(true); setMenuOpen(false); }}>🗑️ {isOwn ? 'Delete' : 'Remove'}</MenuItem>}
