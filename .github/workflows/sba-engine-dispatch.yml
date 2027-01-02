@@ -1,0 +1,84 @@
+name: SBA engine dispatch bridge
+
+on:
+  workflow_dispatch:
+    inputs:
+      event_type:
+        description: Allowlisted repository dispatch event
+        required: true
+        type: string
+      client_payload:
+        description: JSON payload for the target worker
+        required: false
+        default: '{}'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate and forward repository dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_TYPE: ${{ inputs.event_type }}
+          CLIENT_PAYLOAD: ${{ inputs.client_payload }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const allowed = new Set([
+            'cartoon-job',
+            'character-job',
+            'image-explainer-narration',
+            'image-explainer-render',
+            'motion-graphics-render',
+            'music-audio-production-job',
+            'music-render-job',
+            'stick-figure-job',
+            'stickman-job',
+            'tegaki-job',
+            'visual-learning-render',
+            'whiteboard-job',
+            'zach-3d-job',
+          ]);
+
+          const eventType = process.env.EVENT_TYPE;
+          if (!allowed.has(eventType)) {
+            throw new Error('Unsupported engine dispatch event');
+          }
+
+          let clientPayload;
+          try {
+            clientPayload = JSON.parse(process.env.CLIENT_PAYLOAD || '{}');
+          } catch {
+            throw new Error('client_payload must be valid JSON');
+          }
+          if (!clientPayload || typeof clientPayload !== 'object' || Array.isArray(clientPayload)) {
+            throw new Error('client_payload must be a JSON object');
+          }
+
+          const response = await fetch(
+            `https://api.github.com/repos/${process.env.REPOSITORY}/dispatches`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${process.env.GH_TOKEN}`,
+                Accept: 'application/vnd.github+json',
+                'Content-Type': 'application/json',
+                'X-GitHub-Api-Version': '2022-11-28',
+              },
+              body: JSON.stringify({ event_type: eventType, client_payload: clientPayload }),
+            },
+          );
+
+          if (!response.ok) {
+            const detail = (await response.text()).slice(0, 1000);
+            throw new Error(`Repository dispatch failed: HTTP ${response.status} ${detail}`);
+          }
+
+          console.log(`Dispatched ${eventType} to ${process.env.REPOSITORY} (HTTP ${response.status}).`);
+          NODE
