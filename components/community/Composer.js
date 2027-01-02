@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api, uploadCommunityFile, describeError } from '@/lib/community/client';
 import { compressCommunityImage, startCompressedVoiceRecording } from '@/lib/community/media-compression.mjs';
-import { ATTACHMENT_POLICY, COMMUNITY_LIMITS, normalizeAttachmentMime, COMMUNITY_STICKERS } from '@/lib/community/shared';\n\n
+import { ATTACHMENT_POLICY, COMMUNITY_LIMITS, normalizeAttachmentMime, COMMUNITY_STICKERS } from '@/lib/community/shared';
+
+
 import { PendingAttachment } from './Attachments';
 
 const ACCEPT = Object.values(ATTACHMENT_POLICY).flatMap((p) => p.mimes).join(',');
@@ -12,7 +14,8 @@ const MAX_RECORDING_MS = 5 * 60 * 1000;
 
 export function Composer({ channel, community, onSend, onBroadcast, disabled, disabledReason, isStaff, replyTo, onCancelReply, slowModeUntil, canUpload = true, canPoll = false, onOpenPoll }) {
   const [value, setValue] = useState('');
-  const [sending, setSending] = useState(false);\n  const [stickerOpen, setStickerOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [stickerOpen, setStickerOpen] = useState(false);
   const [attachments, setAttachments] = useState([]);
   const attachmentSlotsRef = useRef(0);
   useEffect(() => { attachmentSlotsRef.current = attachments.length; }, [attachments.length]);
@@ -282,8 +285,10 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
           ))}
         </div>
       )}
-      {stickerOpen && !readOnly && <div className="mb-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm" aria-label="Quick stickers"><div className="grid grid-cols-4 gap-1 sm:grid-cols-8">{COMMUNITY_STICKERS.map((sticker) => <button key={sticker.label} type="button" onClick={() => { setValue((current) => `${current}${current && !current.endsWith(' ') ? ' ' : ''}${sticker.emoji}`); setStickerOpen(false); textareaRef.current?.focus(); }} title={sticker.label} aria-label={sticker.label} className="flex min-w-0 flex-col items-center rounded-lg px-1 py-1 hover:bg-blue-50"><span className="text-xl">{sticker.emoji}</span><span className="text-[9px] leading-tight text-slate-500">{sticker.label}</span></button>)}</div><p className="mt-1 text-[10px] text-slate-400">Sent as lightweight text — no image upload.</p></div>}\n      <div className="flex items-end gap-2">
-        {!readOnly && <button type="button" onClick={() => setStickerOpen((open) => !open)} aria-expanded={stickerOpen} aria-label="Open quick stickers" title="Quick stickers" className="h-11 w-11 shrink-0 rounded-full text-xl text-slate-600 hover:bg-slate-100">😊</button>}\n        {canPoll && (
+      {stickerOpen && !readOnly && <div className="mb-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm" aria-label="Quick stickers"><div className="grid grid-cols-4 gap-1 sm:grid-cols-8">{COMMUNITY_STICKERS.map((sticker) => <button key={sticker.label} type="button" onClick={() => { setValue((current) => `${current}${current && !current.endsWith(' ') ? ' ' : ''}${sticker.emoji}`); setStickerOpen(false); textareaRef.current?.focus(); }} title={sticker.label} aria-label={sticker.label} className="flex min-w-0 flex-col items-center rounded-lg px-1 py-1 hover:bg-blue-50"><span className="text-xl">{sticker.emoji}</span><span className="text-[9px] leading-tight text-slate-500">{sticker.label}</span></button>)}</div><p className="mt-1 text-[10px] text-slate-400">Sent as lightweight text — no image upload.</p></div>}
+      <div className="flex items-end gap-2">
+        {!readOnly && <button type="button" onClick={() => setStickerOpen((open) => !open)} aria-expanded={stickerOpen} aria-label="Open quick stickers" title="Quick stickers" className="h-11 w-11 shrink-0 rounded-full text-xl text-slate-600 hover:bg-slate-100">😊</button>}
+        {canPoll && (
           <button type="button" onClick={onOpenPoll} aria-label="Create a poll" title="Create a poll" className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 hover:border-brand-blue/40 hover:bg-blue-50 hover:text-brand-blue sm:w-auto sm:gap-1 sm:px-3"><span aria-hidden="true">📊</span><span className="hidden sm:inline">Poll</span></button>
         )}
         {canUpload && !readOnly && (
