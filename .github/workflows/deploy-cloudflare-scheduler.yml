@@ -1,0 +1,46 @@
+name: Deploy Cloudflare cron scheduler
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'cloudflare/cron-scheduler.js'
+      - 'wrangler.toml'
+      - '.github/workflows/deploy-cloudflare-scheduler.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate deployment credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GITHUB_DISPATCH_TOKEN: ${{ secrets.GITHUB_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN is missing"; exit 1; }
+          test -n "$GITHUB_DISPATCH_TOKEN" || { echo "::error::GITHUB_DISPATCH_TOKEN is missing"; exit 1; }
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+      - name: Publish GitHub dispatch credential to Worker secret storage
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: efd03e5867aa5d886440ba188d7abbcc
+          GITHUB_DISPATCH_TOKEN: ${{ secrets.GITHUB_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GITHUB_DISPATCH_TOKEN" | wrangler secret put GITHUB_DISPATCH_TOKEN --name sba-cron-scheduler
+      - name: Deploy scheduler and its 15-minute Cron Trigger
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: efd03e5867aa5d886440ba188d7abbcc
+        run: wrangler deploy
