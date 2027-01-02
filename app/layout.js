@@ -15,8 +15,8 @@ export const metadata = {
   },
   description: 'Prepare for JAMB UTME, WAEC, NECO and Post-UTME with exam practice, past questions, study guides, admission tools and practical AI and digital skills for Nigerian students.',
   icons: {
-    icon: '/icon.svg',
-    apple: '/icon.svg',
+    icon: SBA_LOGO,
+    apple: SBA_LOGO,
   },
 };
 
@@ -24,6 +24,8 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
+        <link rel="icon" href={SBA_LOGO} type="image/avif" />
+        <link rel="apple-touch-icon" href={SBA_LOGO} />
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#1a73e8" />
