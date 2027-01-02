@@ -48,7 +48,16 @@
 .cta:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .ticker:hover .track { animation-play-state: paused; }
 @keyframes sba-premium-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .track { animation: none; } }
+
+/* Reduced-motion users get the complete announcement as readable static text. */
+@media (prefers-reduced-motion: reduce) {
+  .ticker { flex-wrap: wrap; align-items: center; overflow: visible; gap: .5rem .75rem; }
+  .viewport { order: 3; flex: 1 1 100%; min-width: 0; overflow: visible; white-space: normal; }
+  .track { display: block; width: auto; animation: none; transform: none; }
+  .message { display: block; padding: .2rem 0; white-space: normal; overflow-wrap: anywhere; }
+  .message[aria-hidden="true"] { display: none; }
+  .cta { margin-left: auto; }
+}
 @media (max-width: 520px) {
   .ticker { gap: .5rem; min-height: 48px; padding: 6px 8px; font-size: 12px; }
   .label { padding: 6px 7px; font-size: 9px; }
