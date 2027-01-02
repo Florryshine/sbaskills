@@ -14,6 +14,7 @@ test('student destinations are concise and have unique identifiers', () => {
     'learning', 'practice', 'community', 'games', 'tools', 'progress',
   ]);
   assert.equal(new Set(STUDENT_DESTINATIONS.map((item) => item.id)).size, STUDENT_DESTINATIONS.length);
+  assert.ok(STUDENT_DESTINATIONS.every((item) => item.href.startsWith('/')));
 });
 
 test('AI bot is not presented as a completed student destination', () => {
