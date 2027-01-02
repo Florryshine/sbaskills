@@ -28,12 +28,10 @@ async function githubRequest(env, path, body, userAgent) {
     },
     body: JSON.stringify(body),
   });
-
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 1000);
     throw new Error(`GitHub request failed: HTTP ${response.status} ${detail}`);
   }
-
   return response.status;
 }
 
@@ -52,10 +50,19 @@ async function dispatchRepositoryEvent(env, eventType, clientPayload) {
     return Response.json({ error: 'Unsupported dispatch event' }, { status: 400 });
   }
 
+  // The Cloudflare PAT has Actions:write. A small bridge workflow uses its
+  // scoped GITHUB_TOKEN (contents:write) for repository_dispatch, avoiding
+  // the need to grant the long-lived PAT broader repository-content access.
   const status = await githubRequest(
     env,
-    `/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/dispatches`,
-    { event_type: eventType, client_payload: clientPayload || {} },
+    `/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/actions/workflows/sba-engine-dispatch.yml/dispatches`,
+    {
+      ref: env.GITHUB_REF || 'master',
+      inputs: {
+        event_type: eventType,
+        client_payload: JSON.stringify(clientPayload || {}),
+      },
+    },
     'SBA-Supabase-Dispatch-Proxy',
   );
 
@@ -80,21 +87,16 @@ export default {
       if (!env.SUPABASE_DISPATCH_SECRET) {
         return Response.json({ error: 'Dispatch proxy is not configured' }, { status: 503 });
       }
-
       if (request.headers.get('authorization') !== `Bearer ${env.SUPABASE_DISPATCH_SECRET}`) {
         return Response.json({ error: 'Unauthorized' }, { status: 401 });
       }
-
       if (!env.GITHUB_DISPATCH_TOKEN || !env.GITHUB_OWNER || !env.GITHUB_REPO) {
         return Response.json({ error: 'GitHub dispatch is not configured' }, { status: 503 });
       }
 
       let body;
-      try {
-        body = await request.json();
-      } catch {
-        return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
-      }
+      try { body = await request.json(); }
+      catch { return Response.json({ error: 'Invalid JSON body' }, { status: 400 }); }
 
       try {
         return await dispatchRepositoryEvent(env, body.event_type, body.client_payload);
@@ -111,7 +113,6 @@ export default {
     if (!env.GITHUB_DISPATCH_TOKEN || !env.GITHUB_OWNER || !env.GITHUB_REPO) {
       throw new Error('Missing GitHub scheduler configuration');
     }
-
     const outcomes = await Promise.allSettled([
       dispatchWorkflow(env, 'publish-cron.yml'),
       dispatchWorkflow(env, 'social-cron.yml'),
@@ -119,14 +120,12 @@ export default {
     const failures = outcomes
       .filter((item) => item.status === 'rejected')
       .map((item) => String(item.reason?.message || item.reason));
-
     console.log(JSON.stringify({
       timestamp: new Date().toISOString(),
       outcomes: outcomes.map((item) =>
         item.status === 'fulfilled' ? item.value : { error: String(item.reason) }
       ),
     }));
-
     if (failures.length) throw new Error(failures.join('; '));
   },
 };
