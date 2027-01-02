@@ -166,8 +166,15 @@ export interface SceneAssetProp {
   license?: string;  // licence travels with usage (attribution safety)
 }
 
+export interface DialogueTurn {
+  speakerRef: string;
+  text: string;
+  emotion?: Expression;
+}
+
 export interface StoryboardScene {
   id: string;
+  dialogueTurns?: DialogueTurn[];
   heading: string;
   narration: string;
   visualConcept: VisualConcept;
