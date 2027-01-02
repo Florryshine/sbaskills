@@ -5,8 +5,6 @@ import { toast } from 'sonner';
 import { api, uploadCommunityFile, describeError } from '@/lib/community/client';
 import { compressCommunityImage, startCompressedVoiceRecording } from '@/lib/community/media-compression.mjs';
 import { ATTACHMENT_POLICY, COMMUNITY_LIMITS, normalizeAttachmentMime, COMMUNITY_STICKERS } from '@/lib/community/shared';
-
-
 import { PendingAttachment } from './Attachments';
 
 const ACCEPT = Object.values(ATTACHMENT_POLICY).flatMap((p) => p.mimes).join(',');
