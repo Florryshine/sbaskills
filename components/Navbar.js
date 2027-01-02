@@ -70,10 +70,10 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="hidden min-w-0 max-w-[calc(100%-205px)] items-center gap-3 overflow-x-auto whitespace-nowrap md:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Link href="/" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Home</Link>
           <Link href="/courses" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Courses</Link>
-          <Link href="/community" aria-label="Community" title="Community" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-lg text-brand-blue transition hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue">💬</Link>
+          <Link href="/community" aria-label="Community" title="Community" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 px-3 py-2 text-sm font-bold text-brand-blue transition hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue">💬 Community</Link>
           <Link href="/invite" className="text-sm font-bold text-brand-blue transition hover:text-brand-yellow">🎁 Invite Friends</Link>
           <Link href="/blog" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Blog</Link>
           <Link href="/audio" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Audio</Link>
