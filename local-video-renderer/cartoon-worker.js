@@ -249,7 +249,7 @@ async function makeStoryboard(job, project) {
       const first = cast[0];
       const secondCharacter = spec.characters.find((character) => character.ref !== first.ref) || spec.characters[1];
       cast.push({
-        ref: secondCharacter.ref, action: 'think', expression: 'curious',
+        ref: secondCharacter.ref, action: 'think', expression: 'confused',
         x: Number(first.x) < 500 ? 720 : 280, y: first.y ?? 810,
         scale: 0.9, speaking: false,
       });
