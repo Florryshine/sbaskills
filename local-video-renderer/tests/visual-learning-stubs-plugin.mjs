@@ -82,7 +82,7 @@ plugin({
     // Keep persistence behavior under test without requiring real Cloudflare R2
     // credentials. The fake Supabase storage adapter records bytes and preserves
     // the existing upload-failure scenario.
-    build.onLoad({ filter: /lib\\/storage\\/videoStorage\\.js$/ }, () => ({
+    build.onLoad({ filter: /videoStorage\.js$/ }, () => ({
       loader: 'object',
       exports: {
         uploadFinalVideo: async ({ supabase, bucket, storagePath, buffer }) => {
