@@ -58,8 +58,8 @@
   .message[aria-hidden="true"] { display: none; }
 }
 @media (max-width: 520px) {
-  .ticker { gap: .35rem; min-height: 32px; padding: 2px 6px; font-size: 10px; }
-  .label { padding: 3px 5px; font-size: 8px; }
-  .message { padding-right: 1rem; }
-  .cta { gap: .15rem; padding: 4px 6px; font-size: 8px; }
+  .ticker { gap: .2rem; min-height: 24px; padding: 1px 5px; font-size: 9px; }
+  .label { padding: 2px 4px; font-size: 7px; }
+  .message { padding-right: .75rem; }
+  .cta { gap: .1rem; padding: 2px 4px; font-size: 7px; }
 }
