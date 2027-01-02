@@ -71,6 +71,9 @@ export function createDialogueTurns(scene, characterRefs = []) {
   if (narrationWords.length && dialogueWordCount < narrationWords.length * 0.9) {
     return narrationDialogueTurns(scene, refs, fallbackRef);
   }
+  if (refs.length > 1 && clean.length === 1 && clean.length < MAX_DIALOGUE_TURNS) {
+    clean.push({ speakerRef: refs.find((ref) => ref !== clean[0].speakerRef) || refs[1], text: 'Hmm, I see. Can you show me an example?', emotion: 'curious' });
+  }
   if (clean.length) return clean;
   return narrationDialogueTurns(scene, refs, fallbackRef);
 }
