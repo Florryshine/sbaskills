@@ -218,6 +218,8 @@ export interface WordTiming {
 
 export interface DialogueAudioSegment {
   speakerRef: string;
+  /** Actual TTS preset used for this segment; persisted to invalidate stale voice caches. */
+  voice?: "host_a" | "host_b";
   text: string;
   audioUrl: string;
   startSeconds: number;
