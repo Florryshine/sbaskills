@@ -30,7 +30,7 @@
     "test:mixed-visual-studio": "node --test tests/mixed-visual-studio.test.mjs",
     "test:text-animations": "node --test tests/text-animations.test.mjs",
     "test:video-validation": "node --test tests/video-validation.test.mjs",
-    "test:cartoon-dialogue": "node --test local-video-renderer/cartoon-dialogue.test.js",
+    "test:cartoon-dialogue": "node --test local-video-renderer/cartoon-dialogue.test.js local-video-renderer/cartoon-camera.test.js",
     "test:motion-graphics-production": "node --test tests/motion-graphics-production.test.mjs",
     "test:animation-production-gate": "node --test tests/animation-production-readiness.test.mjs",
     "test:upstream-animation-restoration": "node --test tests/upstream-animation-restoration.test.mjs tests/upstream-animation-runner.test.mjs tests/template-studio-upstream.test.mjs tests/template-studio-production.test.mjs",
@@ -39,7 +39,8 @@
     "test:stick-figure-production": "node --test tests/stick-figure-production.test.mjs tests/stick-figure-production-integration.test.mjs tests/stick-figure-audio-mix.test.mjs tests/stick-figure-preview-fonts.test.mjs",
     "test:music-studio-2": "node --test tests/music-studio-2.test.mjs",
     "test:lesson-video": "node --test tests/lesson-video-contract.test.mjs",
-    "test:jamb-cbt": "node --test tests/jamb-cbt.test.mjs"
+    "test:jamb-cbt": "node --test tests/jamb-cbt.test.mjs",
+    "test:cartoon-camera": "node --test local-video-renderer/cartoon-camera.test.js"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
