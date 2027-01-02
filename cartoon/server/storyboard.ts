@@ -154,6 +154,18 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
     characters.push({ ref, name, presetKey });
   });
   if (characters.length === 0) characters.push({ ref: "a", name: "Tobi", presetKey: "tobi" });
+  // Two-person teaching is the default; a solo storyboard must opt out explicitly.
+  if (characters.length === 1 && o.characterMode !== "solo") {
+    const first = characters[0];
+    const secondRef = refSet.has("b") ? "c2" : "b";
+    const secondPreset = presetKeys.find((key) => key !== first.presetKey) || presetKeys[0];
+    characters.push({
+      ref: secondRef,
+      name: first.name.toLowerCase() === "ada" ? "Tobi" : "Ada",
+      presetKey: secondPreset,
+    });
+    refSet.add(secondRef);
+  }
 
   const scenesIn = Array.isArray(o.scenes) ? o.scenes : [];
   if (scenesIn.length < 3) throw new Error(`not enough scenes (${scenesIn.length})`);
