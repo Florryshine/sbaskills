@@ -5,7 +5,7 @@ import {
   COMMUNITY_IMAGE_WEBP_QUALITY,
   COMMUNITY_VOICE_BITRATE,
   getCommunityImageDimensions,
-  isCompressibleCommunityImage,
+  isCompressibleCommunityImage,\n  isAnimatedCommunityImage,
 } from '../../lib/community/media-compression.mjs';
 
 test('resizes large photos without upscaling and preserves aspect ratio', () => {
@@ -20,6 +20,18 @@ test('only compresses still-photo formats; animated GIFs remain untouched', () =
   }
   assert.equal(isCompressibleCommunityImage({ type: 'image/gif' }), false);
   assert.equal(isCompressibleCommunityImage({ type: 'application/pdf' }), false);
+});
+
+test('preserves animated sticker formats while allowing static stickers to be compressed', async () => {
+  const file = (type, content) => ({
+    type,
+    arrayBuffer: async () => new TextEncoder().encode(content).buffer,
+  });
+  assert.equal(await isAnimatedCommunityImage(file('image/gif', 'GIF89a')), true);
+  assert.equal(await isAnimatedCommunityImage(file('image/png', 'PNG acTL animation')), true);
+  assert.equal(await isAnimatedCommunityImage(file('image/webp', 'RIFF WEBP ANIM ANMF')), true);
+  assert.equal(await isAnimatedCommunityImage(file('image/png', 'PNG IHDR IDAT IEND')), false);
+  assert.equal(await isAnimatedCommunityImage(file('image/webp', 'RIFF WEBP VP8 ')), false);
 });
 
 test('uses aggressive but bounded image and voice compression targets', () => {
