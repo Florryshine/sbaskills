@@ -101,6 +101,14 @@ async function generateSlot(supabase, slot, runId) {
   const generated = await runContentFactory(asset.id, platforms, platformOptions);
   const successfulPlatforms = new Set((generated.succeeded || []).map((item) => item.platform));
   const failedPlatforms = (generated.failed || []).map((item) => item.platform);
+  const generatedIds = (generated.succeeded || []).flatMap((item) => item.ids || []);
+  if (generatedIds.length) {
+    const { error: generatedCheckpointError } = await supabase.from('social_autopilot_runs').update({
+      content_asset_ids: generatedIds,
+      updated_at: new Date().toISOString(),
+    }).eq('id', runId);
+    if (generatedCheckpointError) throw generatedCheckpointError;
+  }
   if (!successfulPlatforms.size) {
     throw new Error(`Content generation failed for all platforms: ${JSON.stringify(generated.failed || [])}`);
   }
@@ -119,20 +127,24 @@ async function generateSlot(supabase, slot, runId) {
       .limit(10);
     if (candidateError) throw candidateError;
 
-    const candidate = (candidates || []).find((row) =>
-      ['carousel', 'image'].includes(row.format) && row.body?.trim()
-    );
-    if (!candidate) throw new Error(`No publishable generated asset for ${platform}.`);
-
-    const { data: media, error: mediaError } = await supabase
-      .from('media_files')
-      .select('id,url')
-      .eq('content_asset_id', candidate.id)
-      .order('position', { ascending: true });
-    if (mediaError) throw mediaError;
-    if (!media?.length || media.some((item) => !item.url)) {
-      throw new Error(`Generated media is not ready for ${platform}; draft retained for review.`);
+    let candidate = null;
+    let media = null;
+    for (const row of (candidates || []).filter((item) =>
+      ['carousel', 'image'].includes(item.format) && item.body?.trim()
+    )) {
+      const { data: rowMedia, error: mediaError } = await supabase
+        .from('media_files')
+        .select('id,url')
+        .eq('content_asset_id', row.id)
+        .order('position', { ascending: true });
+      if (mediaError) throw mediaError;
+      if (rowMedia?.length && rowMedia.every((item) => item.url)) {
+        candidate = row;
+        media = rowMedia;
+        break;
+      }
     }
+    if (!candidate) throw new Error(`Generated media is not ready for ${platform}; generated drafts are retained for review.`);
 
     const { error: approveError } = await supabase
       .from('content_assets')
