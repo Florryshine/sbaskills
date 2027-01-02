@@ -73,6 +73,7 @@ export default function Navbar() {
         <nav className="hidden items-center gap-6 md:flex">
           <Link href="/" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Home</Link>
           <Link href="/courses" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Courses</Link>
+          <Link href="/community" aria-label="Community" title="Community" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-lg text-brand-blue transition hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue">💬</Link>
           <Link href="/invite" className="text-sm font-bold text-brand-blue transition hover:text-brand-yellow">🎁 Invite Friends</Link>
           <Link href="/blog" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Blog</Link>
           <Link href="/audio" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Audio</Link>
@@ -92,33 +93,18 @@ export default function Navbar() {
             <>
               <NotificationBell />
               {role === 'tutor' && (
-                <Link href="/tutor" className="text-sm font-bold text-green-600 hover:text-green-700">
-                  🎓 Tutor
-                </Link>
+                <Link href="/tutor" className="text-sm font-bold text-green-600 hover:text-green-700">🎓 Tutor</Link>
               )}
               {role === 'admin' && (
-                <Link href="/admin/dashboard" className="text-sm font-bold text-red-600 hover:text-red-700">
-                  ⚙️ Admin
-                </Link>
+                <Link href="/admin/dashboard" className="text-sm font-bold text-red-600 hover:text-red-700">⚙️ Admin</Link>
               )}
-              <Link href="/dashboard" className="text-sm font-medium text-slate-600 hover:text-brand-blue">
-                Dashboard
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="text-sm font-medium text-slate-600 hover:text-red-600 transition"
-              >
-                Logout
-              </button>
+              <Link href="/dashboard" className="text-sm font-medium text-slate-600 hover:text-brand-blue">Dashboard</Link>
+              <button onClick={handleLogout} className="text-sm font-medium text-slate-600 hover:text-red-600 transition">Logout</button>
             </>
           ) : (
             <>
-              <Link href="/login" className="rounded-full border border-brand-blue px-4 py-2 text-sm font-semibold text-brand-blue transition hover:bg-brand-blue hover:text-white">
-                Login
-              </Link>
-              <Link href="/register" className="rounded-full bg-brand-yellow px-4 py-2 text-sm font-bold text-brand-dark transition hover:opacity-90 shadow-sm">
-                Get Started
-              </Link>
+              <Link href="/login" className="rounded-full border border-brand-blue px-4 py-2 text-sm font-semibold text-brand-blue transition hover:bg-brand-blue hover:text-white">Login</Link>
+              <Link href="/register" className="rounded-full bg-brand-yellow px-4 py-2 text-sm font-bold text-brand-dark transition hover:opacity-90 shadow-sm">Get Started</Link>
             </>
           )}
         </nav>
@@ -163,34 +149,15 @@ export default function Navbar() {
             {user ? (
               <>
                 <Link href="/notifications" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-brand-blue hover:text-brand-blue">🔔 Notifications</Link>
-                {role === 'tutor' && (
-                  <Link href="/tutor" onClick={() => setMenuOpen(false)} className="text-sm font-bold text-green-600">
-                    🎓 Tutor Dashboard
-                  </Link>
-                )}
-                {role === 'admin' && (
-                  <Link href="/admin/dashboard" onClick={() => setMenuOpen(false)} className="text-sm font-bold text-red-600">
-                    ⚙️ Admin Panel
-                  </Link>
-                )}
-                <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">
-                  📊 Dashboard
-                </Link>
-                <button
-                  onClick={() => { handleLogout(); setMenuOpen(false); }}
-                  className="text-sm font-semibold text-red-600 text-left"
-                >
-                  Logout
-                </button>
+                {role === 'tutor' && <Link href="/tutor" onClick={() => setMenuOpen(false)} className="text-sm font-bold text-green-600">🎓 Tutor Dashboard</Link>}
+                {role === 'admin' && <Link href="/admin/dashboard" onClick={() => setMenuOpen(false)} className="text-sm font-bold text-red-600">⚙️ Admin Panel</Link>}
+                <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">📊 Dashboard</Link>
+                <button onClick={() => { handleLogout(); setMenuOpen(false); }} className="text-sm font-semibold text-red-600 text-left">Logout</button>
               </>
             ) : (
               <>
-                <Link href="/login" onClick={() => setMenuOpen(false)} className="rounded-full border border-brand-blue px-4 py-3 text-center text-sm font-bold text-brand-blue hover:bg-brand-blue hover:text-white transition">
-                  Login
-                </Link>
-                <Link href="/register" onClick={() => setMenuOpen(false)} className="rounded-full bg-brand-yellow px-4 py-3 text-center text-sm font-bold text-brand-dark hover:opacity-90 transition">
-                  Get Started Free
-                </Link>
+                <Link href="/login" onClick={() => setMenuOpen(false)} className="rounded-full border border-brand-blue px-4 py-3 text-center text-sm font-bold text-brand-blue hover:bg-brand-blue hover:text-white transition">Login</Link>
+                <Link href="/register" onClick={() => setMenuOpen(false)} className="rounded-full bg-brand-yellow px-4 py-3 text-center text-sm font-bold text-brand-dark hover:opacity-90 transition">Get Started Free</Link>
               </>
             )}
             <div className="mt-2 border-t border-slate-100 pt-4">
