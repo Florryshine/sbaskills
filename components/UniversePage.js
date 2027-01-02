@@ -25,7 +25,6 @@ const toolsByUniverse = {
   ],
   AI_SKILLS: [
     { label: 'AI Playbook', href: '/ai-playbook', icon: '🤖' },
-    { label: 'Student Tools', href: '/tools', icon: '🛠️' },
   ],
 };
 
