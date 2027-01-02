@@ -57,3 +57,30 @@ export function createDialogueTurns(scene, characterRefs = []) {
   }
   return turns.slice(0, 8);
 }
+
+export function separateCastMembers(cast = [], beats = []) {
+  const nextCast = (Array.isArray(cast) ? cast : []).map((member) => ({ ...member }));
+  const nextBeats = (Array.isArray(beats) ? beats : []).map((beat) => ({ ...beat }));
+  const candidates = [760, 240, 500, 860, 140];
+  for (let index = 1; index < nextCast.length; index++) {
+    const member = nextCast[index];
+    const x = Number(member.x ?? 500);
+    const y = Number(member.y ?? 810);
+    const overlaps = nextCast.slice(0, index).some((previous) =>
+      Math.abs(x - Number(previous.x ?? 500)) < 180 &&
+      Math.abs(y - Number(previous.y ?? 810)) < 120
+    );
+    if (!overlaps) continue;
+    const targetX = candidates.find((candidate) => nextCast.slice(0, index).every((previous) =>
+      Math.abs(candidate - Number(previous.x ?? 500)) >= 180 ||
+      Math.abs(y - Number(previous.y ?? 810)) >= 120
+    )) ?? (x < 500 ? 760 : 240);
+    const deltaX = targetX - x;
+    nextCast[index] = { ...member, x: targetX };
+    for (const beat of nextBeats) {
+      if (beat.ref !== member.ref || !Number.isFinite(Number(beat.x))) continue;
+      beat.x = Math.max(100, Math.min(900, Number(beat.x) + deltaX));
+    }
+  }
+  return { cast: nextCast, beats: nextBeats };
+}
