@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0B5BC1"/>
+  <circle cx="256" cy="210" r="122" fill="#FFD43B"/>
+  <path d="M170 235c0-51 38-89 86-89s86 38 86 89c0 32-16 57-41 72v30h-90v-30c-25-15-41-40-41-72Z" fill="#0B5BC1"/>
+  <path d="M211 353h90v20h-90zM224 386h64v18h-64z" fill="#FFD43B"/>
+  <text x="256" y="468" text-anchor="middle" font-family="Arial,sans-serif" font-size="62" font-weight="800" fill="#fff">SBA</text>
+</svg>
