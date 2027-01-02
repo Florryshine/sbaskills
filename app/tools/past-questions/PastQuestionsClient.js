@@ -99,6 +99,7 @@ export default function PastQuestionsClient() {
       <div className="bg-white rounded-2xl shadow-sm border p-6">
         <h1 className="text-3xl font-extrabold text-brand-blue mb-2">📝 Past Question Search</h1>
         <p className="text-gray-600 mb-6">Search for past questions by keyword, subject, year, or exam type. Save a set to study it later without data.</p>
+        <p className="-mt-3 mb-5 text-xs"><a href="/offline-center" className="font-bold text-brand-blue underline">Manage offline learning →</a></p>
         {offlineNotice && <div role="status" className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">{offlineNotice}</div>}
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-3">
