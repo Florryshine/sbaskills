@@ -16,7 +16,7 @@ const withPWA = require('next-pwa')({
     {
       // Keep recently visited, non-sensitive page documents for offline reading.
       // Authentication, admin and API routes are deliberately excluded.
-      urlPattern: /^https:\/\/shineybrainacademy\.com\.ng\/(?!api\/|admin\/|auth\/|login(?:\/|$)|register(?:\/|$)).*/,
+      urlPattern: /^https:\/\/shineybrainacademy\.com\.ng\/(?!_next\/|api\/|admin\/|auth\/|community(?:\/|$)|login(?:\/|$)|register(?:\/|$)).*/,
       handler: 'NetworkFirst',
       options: {
         cacheName: 'sba-pages-v1',
