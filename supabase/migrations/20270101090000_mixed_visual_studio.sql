@@ -95,23 +95,24 @@ alter table public.mixed_visual_jobs enable row level security;
 alter table public.mixed_visual_workers enable row level security;
 
 drop policy if exists "Admins manage mixed visual projects" on public.mixed_visual_projects;
-create policy "Admins manage mixed visual projects"
+create policy "Admins manage mixed visual projects" on public.mixed_visual_projects
   for all to authenticated
   using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'))
   with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
 
 drop policy if exists "Admins read mixed visual jobs" on public.mixed_visual_jobs;
-create policy "Admins read mixed visual jobs"
+create policy "Admins read mixed visual jobs" on public.mixed_visual_jobs
   for select to authenticated
   using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
 drop policy if exists "Admins create mixed visual jobs" on public.mixed_visual_jobs;
-create policy "Admins create mixed visual jobs"
+create policy "Admins create mixed visual jobs" on public.mixed_visual_jobs
   for insert to authenticated
   with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
 drop policy if exists "Admins update mixed visual jobs" on public.mixed_visual_jobs;
-create policy "Admins update mixed visual jobs"
+create policy "Admins update mixed visual jobs" on public.mixed_visual_jobs
   for update to authenticated
-  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
+  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'))
+  with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
 
 revoke all on public.mixed_visual_workers from public, anon, authenticated;
 grant all on public.mixed_visual_workers to service_role;
