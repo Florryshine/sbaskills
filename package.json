@@ -12,6 +12,7 @@
     "lint": "next lint",
     "test:community": "node --test tests/community/*.test.mjs",
     "test:pwa-offline": "node --test tests/pwa-offline.test.mjs",
+    "test:invites": "node --test tests/invite-utils.test.mjs",
     "test:whiteboard-sync": "node --test lib/whiteboard/syncValidation.test.mjs lib/whiteboard/syncRecovery.test.mjs lib/whiteboard/structureRecovery.test.mjs",
     "test:character-engine": "node --test tests/character-engine-contract.test.mjs",
     "test:tegaki": "node scripts/test-tegaki-audio.mjs && node scripts/test-tegaki-composition.mjs && node scripts/test-tegaki-export.mjs && node scripts/test-tegaki-styles.mjs",
