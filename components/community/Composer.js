@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { api, uploadCommunityFile, startVoiceRecording, describeError } from '@/lib/community/client';
+import { api, uploadCommunityFile, describeError } from '@/lib/community/client';
+import { compressCommunityImage, startCompressedVoiceRecording } from '@/lib/community/media-compression.mjs';
 import { ATTACHMENT_POLICY, COMMUNITY_LIMITS, normalizeAttachmentMime } from '@/lib/community/shared';
 import { PendingAttachment } from './Attachments';
 
@@ -59,10 +60,22 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
     const picked = [...files].slice(0, room);
     if (files.length > room) toast.warning(`You can attach at most ${COMMUNITY_LIMITS.attachmentsPerMessage} files.`, { duration: 4000 });
     picked.forEach(() => reserveAttachmentSlot());
-    for (const file of picked) {
-      const pending = { id: Math.random().toString(36).slice(2), kind: 'file', name: file.name, mime: file.type, size: file.size, preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : null, progress: 0 };
+    for (const originalFile of picked) {
+      const pending = { id: Math.random().toString(36).slice(2), kind: 'file', name: originalFile.name, mime: originalFile.type, size: originalFile.size, preview: originalFile.type.startsWith('image/') ? URL.createObjectURL(originalFile) : null, progress: 0 };
       setAttachments((prev) => [...prev, pending]);
       try {
+        // Resize and encode still photos before asking the server for an R2 URL.
+        // GIFs and non-image documents are intentionally left untouched.
+        const file = await compressCommunityImage(originalFile);
+        if (file !== originalFile) {
+          setAttachments((prev) => prev.map((a) => (a.id === pending.id ? {
+            ...a,
+            name: file.name,
+            mime: file.type,
+            size: file.size,
+            preview: URL.createObjectURL(file),
+          } : a)));
+        }
         const uploaded = await uploadCommunityFile({ communityId: community.id, file, onProgress: (p) => setAttachments((prev) => prev.map((a) => (a.id === pending.id ? { ...a, progress: p } : a))) });
         setAttachments((prev) => prev.map((a) => (a.id === pending.id ? { ...a, ...uploaded, url: uploaded.url, progress: 100, error: null } : a)));
       } catch (error) {
@@ -75,7 +88,7 @@ export function Composer({ channel, community, onSend, onBroadcast, disabled, di
 
   const startRecording = async () => {
     try {
-      const recorder = startVoiceRecording();
+      const recorder = startCompressedVoiceRecording();
       const { mime } = await recorder.start();
       recorderRef.current = recorder;
       setRecordSeconds(0);
