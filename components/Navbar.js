@@ -73,6 +73,7 @@ export default function Navbar() {
         <nav className="hidden items-center gap-6 md:flex">
           <Link href="/" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Home</Link>
           <Link href="/courses" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Courses</Link>
+          <Link href="/invite" className="text-sm font-bold text-brand-blue transition hover:text-brand-yellow">🎁 Invite Friends</Link>
           <Link href="/blog" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Blog</Link>
           <Link href="/audio" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Audio</Link>
           <Link href="/podcasts" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">🎙️ Podcasts</Link>
@@ -144,6 +145,7 @@ export default function Navbar() {
             <Link href="/" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">🏠 Home</Link>
             <Link href="/courses" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">📚 Courses</Link>
             <Link href="/community" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">💬 Community</Link>
+            <Link href="/invite" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-brand-blue hover:text-brand-yellow">🎁 Invite Friends</Link>
             <Link href="/blog" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">📝 Blog</Link>
             <Link href="/audio" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">🎵 Audio</Link>
             <Link href="/podcasts" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">🎙️ Podcasts</Link>
