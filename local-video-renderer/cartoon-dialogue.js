@@ -42,8 +42,18 @@ export function createDialogueTurns(scene, characterRefs = []) {
   const words = String(scene?.narration || '').trim().split(/\s+/).filter(Boolean);
   const chunks = [];
   for (let i = 0; i < words.length; i += 14) chunks.push(words.slice(i, i + 14).join(' '));
-  return (chunks.length ? chunks : [String(scene?.narration || '').trim()]).filter(Boolean).slice(0, 8).map((text, index) => ({
-    speakerRef: refs.length > 1 ? refs[index % 2] : fallbackRef,
-    text, emotion: index % 2 ? 'curious' : 'neutral',
-  }));
+  const turns = [];
+  const mainSpeaker = refs[0] || fallbackRef;
+  const listener = refs.find((ref) => ref !== mainSpeaker);
+  const spokenChunks = chunks.length ? chunks : [String(scene?.narration || '').trim()];
+  for (let index = 0; index < spokenChunks.length && turns.length < 8; index++) {
+    if (spokenChunks[index]) turns.push({ speakerRef: mainSpeaker, text: spokenChunks[index], emotion: 'neutral' });
+    if (listener && index < spokenChunks.length - 1 && turns.length < 8) {
+      turns.push({ speakerRef: listener, text: 'Hmm, okay. Please continue.', emotion: 'curious' });
+    }
+  }
+  if (listener && turns.length === 1) {
+    turns.push({ speakerRef: listener, text: 'Hmm, I see. Can you show me an example?', emotion: 'curious' });
+  }
+  return turns.slice(0, 8);
 }
