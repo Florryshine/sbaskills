@@ -100,7 +100,7 @@ STORY RULES:
 - TWO-CHARACTER CONVERSATION IS REQUIRED whenever at least two characters are in the cast: alternate speakers. The listener must ask a useful question, react, challenge a misconception, confirm understanding or make a short relevant comment. Both characters must speak in every multi-character scene.
 - Include dialogueTurns in every scene: [{speakerRef,text,emotion?}]. speakerRef must match a character ref. Alternate speakers and make the exchange sound natural. narration remains the complete spoken transcript in the same order.
 - Both characters need meaningful actions/expressions; the listener should think, point, shrug, react or move rather than stand idle.
-- 1-3 characters per scene. Available preset characters: ${presets}. Give them actions and expressions that match the story (examples: hook=wave+excited, journey=run+surprised, recap=point+proud, ending=cheer+happy).
+- Use two main characters by default for a conversational lesson; use one only when the topic genuinely requires a solo demonstration. Available preset characters: ${presets}. Keep the same pair consistent across scenes. Give both the speaker and listener meaningful actions and expressions.
 - onScreenText: optional short spoken-style text shown in a speech bubble above ONE speaking character (max 6 words). Omit for most scenes.
 - choreography: include at least two meaningful timed beats per character in every scene (seconds from scene start; each includes ref, action, expression, x and y). Use a walk or position change first, then a relevant gesture/reaction such as point, think, shrug or cheer. Keep beats chronological and tied to dialogue; do not loop stationary hand-waving for an entire scene.
 - sound effects: add 0-2 sparse cues only when a visible event deserves sound (prop appears, reveal, movement or transition). Use type pop, whoosh, riser, tick, shimmer, impact, glitch or alarm; include at (seconds from scene start) and strength 0.1-0.7.
@@ -117,12 +117,12 @@ OUTPUT: ONLY raw JSON exactly in this shape (no markdown, no comments):
   "caption": "social media caption with a hook (max 200 chars)",
   "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4"],
   "music": "happy|calm|curious|none",
-  "characters": [{ "ref": "a", "name": "Tobi", "presetKey": "tobi" }],
+  "characters": [{ "ref": "a", "name": "Tobi", "presetKey": "tobi" }, { "ref": "b", "name": "Ada", "presetKey": "ada" }],
   "scenes": [{
     "id": "s1", "heading": "max 22 chars", "narration": "complete spoken transcript in turn order",
     "dialogueTurns": [{ "speakerRef": "a", "text": "A short explanation.", "emotion": "curious" }, { "speakerRef": "b", "text": "A relevant question or reaction.", "emotion": "surprised" }, { "speakerRef": "a", "text": "A concise answer with an example.", "emotion": "happy" }],
     "visualConcept": "park", "artStyle": "notebook", "layout": "focus-center|focus-left|focus-right|split|journey|diagram",
-    "cast": [{ "ref": "a", "action": "wave", "expression": "excited", "x": 500, "y": 810, "scale": 1.1, "speaking": true }],
+    "cast": [{ "ref": "a", "action": "talk", "expression": "excited", "x": 320, "y": 810, "scale": 1.1, "speaking": true }, { "ref": "b", "action": "think", "expression": "confused", "x": 680, "y": 810, "scale": 1.0, "speaking": false }],
     "props": [{ "kind": "book", "x": 250, "y": 700, "scale": 0.8, "popAt": 0 }],
     "beats": [{ "at": 2, "ref": "a", "action": "walk", "expression": "curious", "x": 620, "y": 810 }],
     "sfx": [{ "type": "pop", "at": 1.2, "strength": 0.35 }],
