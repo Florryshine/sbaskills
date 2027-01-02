@@ -11,7 +11,7 @@ permissions:
 jobs:
   trigger-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Validate scheduler secrets
         env:
@@ -21,6 +21,17 @@ jobs:
           set -euo pipefail
           test -n "$PUBLISH_CRON_URL" || { echo "::error::PUBLISH_CRON_URL is missing"; exit 1; }
           test -n "$CRON_SECRET" || { echo "::error::CRON_SECRET is missing"; exit 1; }
+      - name: Generate and schedule autonomous daily posts
+        env:
+          PUBLISH_CRON_URL: ${{ secrets.PUBLISH_CRON_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          SOCIAL_AUTOPILOT_URL="${PUBLISH_CRON_URL%/api/publish/cron-worker}/api/social/autopilot/cron"
+          curl --silent --show-error --fail-with-body \
+            --max-time 55 \
+            "$SOCIAL_AUTOPILOT_URL" \
+            -H "Authorization: Bearer $CRON_SECRET"
       - name: Run due publishing jobs
         env:
           PUBLISH_CRON_URL: ${{ secrets.PUBLISH_CRON_URL }}
