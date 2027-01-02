@@ -63,12 +63,17 @@ export function createDialogueTurns(scene, characterRefs = []) {
       }
     }
   }
-  const narrationWords = String(scene?.narration || '').trim().split(/\s+/).filter(Boolean);
-  const dialogueWordCount = clean.reduce((total, turn) => total + turn.text.split(/\s+/).filter(Boolean).length, 0);
-  // The narration is the canonical complete lesson transcript. If the model
-  // returned shorter dialogue than its own narration, rebuild turns from the
-  // full transcript rather than silently dropping educational content.
-  if (narrationWords.length && dialogueWordCount < narrationWords.length * 0.9) {
+  const narrationWords = String(scene?.narration || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+  const dialogueWords = clean.flatMap((turn) => String(turn.text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
+  let narrationCursor = 0;
+  for (const word of dialogueWords) {
+    if (word === narrationWords[narrationCursor]) narrationCursor++;
+    if (narrationCursor >= narrationWords.length) break;
+  }
+  // The narration is the canonical complete lesson transcript. Require every
+  // narration word to appear in order in the spoken dialogue; equal word counts
+  // alone can still hide omitted facts.
+  if (narrationWords.length && narrationCursor < narrationWords.length) {
     return narrationDialogueTurns(scene, refs, fallbackRef);
   }
   if (refs.length > 1 && clean.length === 1 && clean.length < MAX_DIALOGUE_TURNS) {
