@@ -173,6 +173,9 @@ export default function ChannelsPage() {
         <p className="text-xs text-gray-400 mt-2">
           Requires the platform's client ID/secret to be set in your environment first (see .env.example).
         </p>
+        <p className="text-xs text-amber-700 bg-amber-50 rounded-lg p-3 mt-3">
+          YouTube note: if the Google OAuth consent screen is still in Testing, Google expires YouTube authorizations and refresh tokens after 7 days. Move the app to In production in Google Auth Platform → Audience, then reconnect the channel. See docs/youtube-oauth-production-setup.md.
+        </p>
       </div>
 
       {/* ── Add / update a channel ── */}
