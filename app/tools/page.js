@@ -5,7 +5,7 @@ import { generateToolMetadata } from '@/lib/seo';
 
 export const metadata = generateToolMetadata({
   title: 'Student Tools Hub',
-  description: 'Use free student tools for JAMB UTME and Nigerian university admission: calculate JAMB aggregate scores, check subject combinations and cut-off marks, estimate admission chances, calculate WAEC grades and CGPA, search past questions, and build a personalised study timetable.',
+  description: 'Use free student tools for JAMB UTME and Nigerian university admission: calculate JAMB aggregate scores, check subject combinations and cut-off marks, estimate admission chances, calculate WAEC grades and CGPA, and build a personalised study timetable.',
   path: '/tools',
   keywords: ['student tools', 'JAMB tools', 'WAEC tools', 'calculator', 'study tools', 'Nigerian students'],
 });
