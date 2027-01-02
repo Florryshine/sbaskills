@@ -96,7 +96,7 @@ async function generateSlot(supabase, slot, runId) {
     updated_at: new Date().toISOString(),
   }).eq('id', runId);
 
-  const platformOptions = Object.fromEntries(platforms.map((platform) => [platform, { formatHint: slot.format }]));
+  const platformOptions = Object.fromEntries(platforms.map((platform) => [platform, { formatHint: slot.format, singleVariant: true }]));
   const generated = await runContentFactory(asset.id, platforms, platformOptions);
   const successfulPlatforms = new Set((generated.succeeded || []).map((item) => item.platform));
   const failedPlatforms = (generated.failed || []).map((item) => item.platform);
