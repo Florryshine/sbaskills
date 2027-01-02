@@ -41,7 +41,7 @@ export default function AdminCommunityDetailPage() {
             <h1 className="text-2xl font-extrabold text-brand-blue"><span className="mr-2">{community.emoji}</span>{community.name}</h1>
             <p className="text-sm text-gray-500">{community.member_count} members · {community.pending_count} pending · {community.join_policy === 'approval' ? 'Join by approval' : 'Open joining'} · /{community.slug}</p>
           </div>
-          <button type="button" disabled={busy} onClick={toggleArchive} className={`rounded-full px-4 py-2 text-sm font-bold text-white disabled:opacity-50 ${community.is_archived ? 'bg-emerald-600' : 'bg-slate-700'}`}>{community.is_archived ? 'Restore community' : 'Archive community'}</button>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setTab('Live sessions')} className="rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-red-700">🔴 Manage live sessions</button><button type="button" disabled={busy} onClick={toggleArchive} className={`rounded-full px-4 py-2 text-sm font-bold text-white disabled:opacity-50 ${community.is_archived ? 'bg-emerald-600' : 'bg-slate-700'}`}>{community.is_archived ? 'Restore community' : 'Archive community'}</button></div>
         </div>
       </div>
       <div className="flex flex-wrap gap-1 rounded-2xl bg-white p-1 shadow-sm border sm:text-sm text-xs">
