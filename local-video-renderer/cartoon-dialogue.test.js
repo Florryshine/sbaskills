@@ -18,3 +18,12 @@ test('splits legacy monologues into short alternating turns', () => {
   assert.deepEqual(turns.slice(0, 3).map((turn) => turn.speakerRef), ['a', 'b', 'a']);
   assert.ok(turns.every((turn) => turn.text.split(/\s+/).length <= 14));
 });
+
+test('splits oversized turns and adds a listener response when only one speaker was scripted', () => {
+  const longText = Array.from({ length: 33 }, (_, i) => `term${i + 1}`).join(' ');
+  const turns = createDialogueTurns({ dialogueTurns: [{ speakerRef: 'a', text: longText }] }, ['a', 'b']);
+  assert.equal(turns[0].text.split(/\s+/).length, 14);
+  assert.equal(turns[1].text.split(/\s+/).length, 14);
+  assert.equal(turns[2].text.split(/\s+/).length, 5);
+  assert.equal(turns[3].speakerRef, 'b');
+});
