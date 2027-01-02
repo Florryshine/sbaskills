@@ -71,6 +71,17 @@ export default function Navbar() {
 
         {/* Desktop Nav */}
         <nav className="hidden min-w-0 max-w-[calc(100%-205px)] items-center gap-3 overflow-x-auto whitespace-nowrap md:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {role === 'student' ? (
+            <>
+              <Link href="/dashboard" className="text-sm font-bold text-brand-blue">My Home</Link>
+              <Link href="/universes" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Universes</Link>
+              <Link href="/community" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Community</Link>
+              <Link href="/games" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Games</Link>
+              <Link href="/tools" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Tools</Link>
+              <Link href="/premium" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Premium</Link>
+            </>
+          ) : (
+            <>
           <Link href="/" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Home</Link>
           <Link href="/courses" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Courses</Link>
           <Link href="/community" aria-label="Community" title="Community" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 px-3 py-2 text-sm font-bold text-brand-blue transition hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue">💬 Community</Link>
@@ -88,6 +99,8 @@ export default function Navbar() {
           <Link href="/about" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">About</Link>
           <Link href="/quizzes" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">📝 Quizzes</Link>
           <Link href="/contact" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Contact</Link>
+            </>
+          )}
 
           {user ? (
             <>
@@ -128,6 +141,17 @@ export default function Navbar() {
       {menuOpen && (
         <div className="border-t border-blue-100 bg-white px-4 pb-6 pt-4 md:hidden shadow-lg">
           <nav className="flex flex-col gap-4">
+            {role === 'student' ? (
+              <>
+                <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="text-sm font-bold text-brand-blue">🏠 My Home</Link>
+                <Link href="/universes" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">🌍 Choose a universe</Link>
+                <Link href="/community" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">💬 Community</Link>
+                <Link href="/games" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">🎮 Games</Link>
+                <Link href="/tools" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">🛠️ Tools</Link>
+                <Link href="/premium" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">⭐ Premium</Link>
+              </>
+            ) : (
+              <>
             <Link href="/" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">🏠 Home</Link>
             <Link href="/courses" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">📚 Courses</Link>
             <Link href="/community" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">💬 Community</Link>
@@ -145,6 +169,8 @@ export default function Navbar() {
             <Link href="/challenge" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">⚡ Daily Challenge</Link>
             <Link href="/about" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">About</Link>
             <Link href="/contact" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">📞 Contact</Link>
+              </>
+            )}
 
             {user ? (
               <>
