@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDialogueTurns } from './cartoon-dialogue.js';
+import { createDialogueTurns, separateCastMembers } from './cartoon-dialogue.js';
 
 test('preserves explicit dialogue turns and enforces alternating speakers', () => {
   const turns = createDialogueTurns({ dialogueTurns: [
@@ -31,4 +31,14 @@ test('splits oversized turns and adds a listener response when only one speaker 
   const short = createDialogueTurns({ dialogueTurns: [{ speakerRef: 'a', text: 'The answer is photosynthesis.' }] }, ['a', 'b']);
   assert.equal(short[1].speakerRef, 'b');
   assert.match(short[1].text, /example/);
+});
+
+test('separates overlapping characters and shifts their timed choreography with them', () => {
+  const cast = [{ ref: 'a', x: 300, y: 810 }, { ref: 'b', x: 350, y: 810 }];
+  const beats = [{ ref: 'b', at: 1.5, x: 420, y: 810 }];
+  const result = separateCastMembers(cast, beats);
+  assert.ok(Math.abs(result.cast[0].x - result.cast[1].x) >= 180);
+  assert.equal(result.cast[1].x, 760);
+  assert.equal(result.beats[0].x, 830);
+  assert.equal(cast[1].x, 350);
 });

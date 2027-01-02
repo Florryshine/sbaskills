@@ -43,7 +43,7 @@ const { synthesizeLine, getAudioMimeType, getAudioExtension } = await import('..
 const { normalizeAudio } = await import('../lib/whiteboard/audio.js');
 const { generateStoryboard } = await import('../cartoon/server/storyboard.ts');
 const { wordsFor, countWords } = await import('./cartoon-timing.js');
-const { createDialogueTurns } = await import('./cartoon-dialogue.js');
+const { createDialogueTurns, separateCastMembers } = await import('./cartoon-dialogue.js');
 const { failureDisposition } = await import('./cartoon-job-policy.js');
 const { buildMusicPlan } = await import('../lib/motion/direction-engine.js');
 const { renderMusicBed } = await import('../lib/motion/audio/music.js');
@@ -255,6 +255,9 @@ async function makeStoryboard(job, project) {
       });
     }
     const beats = Array.isArray(scene.beats) ? [...scene.beats] : [];
+    const separatedCast = separateCastMembers(cast, beats);
+    cast.splice(0, cast.length, ...separatedCast.cast);
+    beats.splice(0, beats.length, ...separatedCast.beats);
     for (let memberIndex = 0; memberIndex < cast.length; memberIndex++) {
       const member = cast[memberIndex];
       const memberBeats = beats.filter((beat) => beat.ref === member.ref);
