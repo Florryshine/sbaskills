@@ -119,7 +119,7 @@ OUTPUT: ONLY raw JSON exactly in this shape (no markdown, no comments):
   "characters": [{ "ref": "a", "name": "Tobi", "presetKey": "tobi" }],
   "scenes": [{
     "id": "s1", "heading": "max 22 chars", "narration": "complete spoken transcript in turn order",
-    "dialogueTurns": [{ "speakerRef": "a", "text": "A short explanation.", "emotion": "curious" }, { "speakerRef": "b", "text": "A relevant question or reaction.", "emotion": "surprised" }, { "speakerRef": "a", "text": "A concise answer with an example.", "emotion": "happy" }],
+    "dialogueTurns": [{ "speakerRef": "a", "text": "A short explanation.", "emotion": "confused" }, { "speakerRef": "b", "text": "A relevant question or reaction.", "emotion": "surprised" }, { "speakerRef": "a", "text": "A concise answer with an example.", "emotion": "happy" }],
     "visualConcept": "park", "artStyle": "notebook", "layout": "focus-center|focus-left|focus-right|split|journey|diagram",
     "cast": [{ "ref": "a", "action": "wave", "expression": "excited", "x": 500, "y": 810, "scale": 1.1, "speaking": true }],
     "props": [{ "kind": "book", "x": 250, "y": 700, "scale": 0.8, "popAt": 0 }],
