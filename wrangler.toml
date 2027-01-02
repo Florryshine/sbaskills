@@ -1,0 +1,12 @@
+name = "sba-cron-scheduler"
+main = "cloudflare/cron-scheduler.js"
+compatibility_date = "2026-12-01"
+account_id = "efd03e5867aa5d886440ba188d7abbcc"
+
+[vars]
+GITHUB_OWNER = "Florryshine"
+GITHUB_REPO = "sbaskills"
+GITHUB_REF = "master"
+
+[triggers]
+crons = ["*/15 * * * *"]
