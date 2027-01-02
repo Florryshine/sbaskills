@@ -1,8 +1,12 @@
 import Link from 'next/link';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
 import { STUDENT_UNIVERSES } from '@/lib/studentExperience';
 
 export default function UniversesPage() {
   return (
+    <>
+    <Navbar />
     <main className="min-h-screen bg-slate-50">
       <section className="bg-brand-blue text-white">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
@@ -33,5 +37,7 @@ export default function UniversesPage() {
         </div>
       </section>
     </main>
+    <Footer />
+    </>
   );
 }
