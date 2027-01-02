@@ -50,10 +50,10 @@ export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete
   const canEdit = isOwn && !message.is_announcement && !message.poll;
   const canDelete = isOwn || canModerate;
   const canPin = canModerate && !message.reply_to_id;
-  const showMenu = canEdit || canDelete || canPin || onReport || onReact || canSeeViews;
   // viewer_count is computed only for moderators of the community (null for
   // everyone else), so its presence is exactly the permission check.
   const canSeeViews = typeof message.viewer_count === 'number';
+  const showMenu = canEdit || canDelete || canPin || onReport || onReact || canSeeViews;
 
   return (
     <li id={`m-${message.id}`} className={`group relative flex gap-3 px-3 py-1.5 sm:px-4 ${message.is_pinned ? 'bg-yellow-50/60' : ''} ${isHost ? '' : ''}`} data-message-id={message.id}>
@@ -109,7 +109,7 @@ export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete
             </button>
           )}
           {message.followed_by_me && <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Following</span>}
-        </div>
+        </div>}
       </div>
 
       {showMenu && (
