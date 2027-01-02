@@ -254,7 +254,25 @@ async function makeStoryboard(job, project) {
         scale: 0.9, speaking: false,
       });
     }
-    return { ...scene, cast, dialogueTurns: createDialogueTurns({ ...scene, cast }, cast.map((member) => member.ref)) };
+    const beats = Array.isArray(scene.beats) ? [...scene.beats] : [];
+    for (let memberIndex = 0; memberIndex < cast.length; memberIndex++) {
+      const member = cast[memberIndex];
+      const memberBeats = beats.filter((beat) => beat.ref === member.ref);
+      const direction = Number(member.x) < 500 ? 1 : -1;
+      const movedX = Math.max(130, Math.min(870, Number(member.x || 500) + direction * 70));
+      if (!memberBeats.some((beat) => Number(beat.at) <= 2.5)) {
+        beats.push({ at: 1.5, ref: member.ref, action: 'walk', expression: 'happy', x: movedX, y: member.y ?? 810 });
+      }
+      if (!memberBeats.some((beat) => Number(beat.at) >= 3.5)) {
+        beats.push({
+          at: 4.2, ref: member.ref, action: memberIndex % 2 === 0 ? 'point' : 'shrug',
+          expression: memberIndex % 2 === 0 ? 'proud' : 'surprised',
+          x: Number(member.x || 500), y: member.y ?? 810,
+        });
+      }
+    }
+    beats.sort((a, b) => Number(a.at) - Number(b.at));
+    return { ...scene, cast, beats: beats.slice(0, 12), dialogueTurns: createDialogueTurns({ ...scene, cast }, cast.map((member) => member.ref)) };
   });
   spec = await attachVisualAssets(spec, subject);
   const knowledgeAssetId = await ensureKnowledgeAsset(project, spec, subject);
