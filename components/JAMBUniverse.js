@@ -27,7 +27,6 @@ const sections = [
       { icon: '📖', title: 'Shiney Library', text: 'Explore books, workbooks, revision notes and study guides.', href: '/library', action: 'Open library' },
       { icon: '🧠', title: 'Flashcards', text: 'Use active-recall cards for fast revision.', href: '/flashcards', action: 'Study cards' },
       { icon: '🎧', title: 'Audio Learning', text: 'Listen to study guides, educational audio and podcasts.', href: '/audio', action: 'Listen and learn' },
-      { icon: '🎙️', title: 'Podcasts', text: 'Explore educational podcast episodes.', href: '/podcasts', action: 'Browse podcasts' },
       { icon: '📘', title: 'JAMB AI Playbook', text: 'Explore the JAMB-focused study playbook built by SBA.', href: '/jamb-playbook', action: 'Explore playbook' },
     ],
   },
@@ -56,12 +55,7 @@ const sections = [
     title: 'Plan your next step',
     description: 'Use practical tools to organise your preparation and make informed admission decisions.',
     items: [
-      { icon: '🧮', title: 'JAMB Aggregate', text: 'Estimate your admission aggregate using UTME and O’Level results.', href: '/tools/jamb-aggregate', action: 'Calculate' },
-      { icon: '🎯', title: 'Subject Combination', text: 'Check subject requirements for your intended course.', href: '/tools/subject-combination', action: 'Check subjects' },
-      { icon: '🔮', title: 'Admission Chance', text: 'Review admission factors for your target course and institution.', href: '/tools/admission-chance', action: 'Check readiness' },
-      { icon: '📉', title: 'Cut-off Mark Checker', text: 'Research institution and course cut-off information.', href: '/tools/cut-off-mark', action: 'Check cut-off marks' },
-      { icon: '📅', title: 'Study Timetable', text: 'Build a revision timetable around your available study hours.', href: '/tools/study-timetable', action: 'Plan my study' },
-      { icon: '🌞', title: 'Daily Mentor', text: 'Get a daily study prompt and encouragement to stay consistent.', href: '/tools/daily-mentor', action: 'Open Daily Mentor' },
+      { icon: '🛠️', title: 'Student Tools Hub', text: 'Open admission calculators, subject checkers, study planning tools and other student utilities in one organised place.', href: '/tools', action: 'Explore student tools' },
     ],
   },
 ];
