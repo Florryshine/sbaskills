@@ -111,7 +111,7 @@ export default function Navbar() {
               {role === 'admin' && (
                 <Link href="/admin/dashboard" className="text-sm font-bold text-red-600 hover:text-red-700">⚙️ Admin</Link>
               )}
-              <Link href="/dashboard" className="text-sm font-medium text-slate-600 hover:text-brand-blue">Dashboard</Link>
+              {role !== 'student' && <Link href="/dashboard" className="text-sm font-medium text-slate-600 hover:text-brand-blue">Dashboard</Link>}
               <button onClick={handleLogout} className="text-sm font-medium text-slate-600 hover:text-red-600 transition">Logout</button>
             </>
           ) : (
@@ -177,7 +177,7 @@ export default function Navbar() {
                 <Link href="/notifications" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-brand-blue hover:text-brand-blue">🔔 Notifications</Link>
                 {role === 'tutor' && <Link href="/tutor" onClick={() => setMenuOpen(false)} className="text-sm font-bold text-green-600">🎓 Tutor Dashboard</Link>}
                 {role === 'admin' && <Link href="/admin/dashboard" onClick={() => setMenuOpen(false)} className="text-sm font-bold text-red-600">⚙️ Admin Panel</Link>}
-                <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">📊 Dashboard</Link>
+                {role !== 'student' && <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">📊 Dashboard</Link>}
                 <button onClick={() => { handleLogout(); setMenuOpen(false); }} className="text-sm font-semibold text-red-600 text-left">Logout</button>
               </>
             ) : (
