@@ -16,7 +16,8 @@ import { groupByDay, Spinner, EmptyState, UnreadBadge } from './ui';
 export function ChannelView({ community, channel, isStaff, isModerator, isMember, membership, currentUserId, initialThreadId, initialMessageId, onOpenThread: navigateThread, searchOpen: externalSearchOpen, onCloseSearch }) {
   const router = useRouter();
   const canRead = isStaff || isMember;
-  const { messages, pinned, loading, loadingOlder, hasMore, error, status, loadOlder, send, broadcast, markRead, recordViews, upsert, remove, setPinned, catchUp } = useChannelMessages({ channelId: channel.id, communityId: community.id, enabled: canRead });\n  const latestMessageIds = getLatestMessageIds(messages, 2);
+  const { messages, pinned, loading, loadingOlder, hasMore, error, status, loadOlder, send, broadcast, markRead, recordViews, upsert, remove, setPinned, catchUp } = useChannelMessages({ channelId: channel.id, communityId: community.id, enabled: canRead });
+  const latestMessageIds = getLatestMessageIds(messages, 2);
   const [replyTo, setReplyTo] = useState(null);
   const [threadId, setThreadId] = useState(initialThreadId ? Number(initialThreadId) : null);
   const [lightbox, setLightbox] = useState(null);
