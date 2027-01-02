@@ -1,5 +1,13 @@
 import React from "react";
-import { AbsoluteFill, Audio, interpolate, Sequence, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+
+// Scene narration may be a remote URL (uploaded assets) or a `static:` path
+// resolved through the bundle's public dir (worker renders and previews).
+const resolveAudioSrc = (src) => (
+  typeof src === "string" && src.startsWith("static:")
+    ? staticFile(src.slice("static:".length))
+    : src
+);
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b-a)*t;
@@ -87,7 +95,7 @@ export function StoryAnimationVideo({project}) {
       const from = cursor; cursor += frames;
       return <Sequence key={scene.id || index} from={from} durationInFrames={frames}>
         <Scene scene={scene} project={project} durationFrames={frames} sceneIndex={index}/>
-        {scene.audio && <Audio src={scene.audio}/>}
+        {scene.audio && <Audio src={resolveAudioSrc(scene.audio)}/>}
       </Sequence>;
     })}
   </AbsoluteFill>;

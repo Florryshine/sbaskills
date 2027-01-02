@@ -108,3 +108,34 @@ test('full acceptance harness exercises the exact ten-times-stronger topic throu
   assert.match(workflow, /workflow_dispatch/);
   assert.match(workflow, /actions\/upload-artifact/);
 });
+
+test('queue reliability: worker liveness beacon and honest dispatch behaviour', () => {
+  const worker = read('local-video-renderer/zach-3d-worker.js');
+  const route = read('app/api/admin/zach-3d/jobs/route.js');
+  const observability = read('supabase/migrations/20270101060000_zach_3d_queue_observability.sql');
+  const workflow = read('.github/workflows/zach-3d-worker.yml');
+
+  // Liveness: the admin UI can tell "worker busy" from "queue not polled".
+  assert.match(worker, /zach_3d_workers/);
+  assert.match(worker, /registerWorker/);
+  assert.match(observability, /create table if not exists zach_3d_workers/);
+  assert.match(route, /zach_3d_workers/);
+
+  // The max_attempts default matches the migration (5), not a divergent 3.
+  assert.match(worker, /job\.max_attempts \|\| 5/);
+  assert.doesNotMatch(worker, /job\.max_attempts \|\| 3/);
+
+  // A failed render never updates a job silently: the zero-row case is logged.
+  assert.match(worker, /failure state was not saved/);
+
+  // The scheduled run pre-checks the queue and skips the heavy install when
+  // nothing is waiting, keeping the recovery cron cheap and running.
+  assert.match(workflow, /Check the Zach 3D queue before installing anything/);
+  assert.match(workflow, /has_jobs/);
+
+  // Without a dispatch token the job is still queued and the operator is told
+  // it waits for the scheduled poll (previously invisible).
+  assert.match(route, /GITHUB_DISPATCH_TOKEN is not set/);
+  assert.match(route, /scheduled Zach 3D renderer poll picks this up/);
+  assert.match(read('.env.example'), /GITHUB_DISPATCH_TOKEN/);
+});

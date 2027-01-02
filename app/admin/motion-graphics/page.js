@@ -51,6 +51,16 @@ const LAYOUT_LABELS = {
 
 const ACTIVE_PROJECT_STATUSES = new Set(['queued', 'directing', 'rendering']);
 
+const DURATION_OPTIONS = [
+  { value: 30, label: '30 seconds' },
+  { value: 60, label: '1 minute' },
+  { value: 90, label: '1.5 minutes' },
+  { value: 120, label: '2 minutes' },
+  { value: 180, label: '3 minutes' },
+  { value: 300, label: '5 minutes' },
+  { value: 600, label: '10 minutes' },
+];
+
 function stageIndex(stage) {
   if (!stage) return 0;
   if (stage === 'direction_ready') return STAGES.length - 1;
@@ -116,6 +126,7 @@ export default function MotionGraphicsStudioPage() {
   const [narrationUrl, setNarrationUrl] = useState('');
   const [useSfx, setUseSfx] = useState(true);
   const [subtitles, setSubtitles] = useState(true);
+  const [targetDuration, setTargetDuration] = useState(30);
 
   const workerOnline = useMemo(() => {
     if (!workers.length) return false;
@@ -195,6 +206,7 @@ export default function MotionGraphicsStudioPage() {
           narrationUrl,
           useSfx,
           subtitles,
+          targetDurationSeconds: script.trim() ? null : targetDuration,
         }),
       });
       const data = await response.json();
@@ -404,6 +416,21 @@ export default function MotionGraphicsStudioPage() {
                 placeholder="Topic (used when no script, and as the project title)"
                 className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-brand-blue focus:outline-none"
               />
+              <label className="mt-1 block text-sm font-medium text-slate-700">
+                Target length
+                <span className="text-slate-400"> (used when the script is generated from the topic)</span>
+              </label>
+              <select
+                value={targetDuration}
+                onChange={(e) => setTargetDuration(Number(e.target.value))}
+                disabled={Boolean(script.trim())}
+                className="w-full rounded-xl border border-slate-300 p-2.5 text-sm disabled:opacity-50"
+              >
+                {DURATION_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+              {script.trim() && (
+                <p className="text-xs text-slate-400">A supplied script is used exactly as written; its narration length sets the video length.</p>
+              )}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">

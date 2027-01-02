@@ -85,12 +85,35 @@ jobs:
       GL: swiftshader
       ANIM_BROWSER: bundled
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
+      - name: Check the Zach 3D queue before installing anything
+        id: check
+        if: github.event_name == 'schedule'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${NEXT_PUBLIC_SUPABASE_URL}" || { echo "::error::NEXT_PUBLIC_SUPABASE_URL secret is missing"; exit 1; }
+          test -n "${SUPABASE_SERVICE_ROLE_KEY}" || { echo "::error::SUPABASE_SERVICE_ROLE_KEY secret is missing"; exit 1; }
+          # Queued jobs, plus stale processing jobs (a dead worker's lease is
+          # reclaimable after 10 minutes) — both must wake this worker up.
+          body=$(curl -sS --fail-with-body --get \
+            "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/upstream_template_jobs" \
+            --data-urlencode "select=id,status,heartbeat_at" \
+            --data-urlencode "template_id=eq.zach-d-films" \
+            --data-urlencode "status=in.(queued,processing)" \
+            --data-urlencode "limit=5" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}") || { echo "::error::Zach 3D queue query failed: ${body}"; exit 1; }
+          count=$(printf '%s' "$body" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
+          if [ "${count}" = "0" ]; then
+            echo "No Zach 3D jobs are waiting."
+            echo "has_jobs=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "${count} Zach 3D job(s) are waiting or recoverable."
+            echo "has_jobs=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Validate worker configuration
+        if: github.event_name != 'schedule' || steps.check.outputs.has_jobs == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -105,13 +128,24 @@ jobs:
               [[ -n "${!name:-}" ]] || { echo "::error::${name} is required when VIDEO_STORAGE_PROVIDER=r2"; exit 1; }
             done
           fi
+      - uses: actions/checkout@v4
+        if: github.event_name != 'schedule' || steps.check.outputs.has_jobs == 'true'
+      - uses: actions/setup-node@v4
+        if: github.event_name != 'schedule' || steps.check.outputs.has_jobs == 'true'
+        with:
+          node-version: 24
+          cache: npm
       - name: Install system renderer dependencies
+        if: github.event_name != 'schedule' || steps.check.outputs.has_jobs == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg python3 unzip
       - name: Install SBA dependencies
+        if: github.event_name != 'schedule' || steps.check.outputs.has_jobs == 'true'
         run: npm ci
       - name: Install original Zach Three.js and Playwright runtime
+        if: github.event_name != 'schedule' || steps.check.outputs.has_jobs == 'true'
         run: bash vendor/claude-animation-skills/kit/setup.sh
       - name: Process one queued Zach job
+        if: github.event_name != 'schedule' || steps.check.outputs.has_jobs == 'true'
         run: node local-video-renderer/zach-3d-worker.js

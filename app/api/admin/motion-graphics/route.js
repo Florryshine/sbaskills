@@ -77,6 +77,14 @@ export async function POST(request) {
         ? body.musicStyle : null;
       const narrationMode = ['tts', 'uploaded', 'silent'].includes(body.narrationMode) ? body.narrationMode : 'tts';
       const narrationUrl = String(body.narrationUrl || '').trim().slice(0, 2000) || null;
+      // Optional target runtime (seconds). Drives the generated script length
+      // when creating from a topic; an explicitly supplied script is used as-is.
+      const rawTargetDuration = Number(body.targetDurationSeconds);
+      const targetDurationSeconds = Number.isFinite(rawTargetDuration) && rawTargetDuration >= 30 && rawTargetDuration <= 600
+        ? Math.round(rawTargetDuration) : null;
+      if (body.targetDurationSeconds != null && targetDurationSeconds === null) {
+        return jsonError('Target duration must be between 30 seconds and 10 minutes.');
+      }
       if (!topic && !knowledgeAssetId && !script) {
         return jsonError('Provide a topic, a script, or select a Knowledge Asset.');
       }
@@ -101,6 +109,7 @@ export async function POST(request) {
           script_text: script || null,
           source,
           orientation,
+          target_duration_seconds: targetDurationSeconds,
           fps: 30,
           visual_intensity: intensity,
           music_style: musicStyle,
@@ -257,7 +266,7 @@ export async function PATCH(request) {
             narration,
             heading: heading || narration.slice(0, 40).toUpperCase(),
             durationSeconds: changed || !old.durationSeconds
-              ? Number((narration.split(/\s+/).filter(Boolean).length / 2.6 + 1.1).toFixed(3))
+              ? Number(Math.max(2, narration.split(/\s+/).filter(Boolean).length / 2.6 + 1.1).toFixed(3))
               : old.durationSeconds,
           };
         });

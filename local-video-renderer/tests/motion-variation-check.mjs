@@ -137,12 +137,6 @@ check('every scene carries narration emphasis (no empty screens)', () => {
   }
 });
 
-if (failures) {
-  console.error(`\n${failures} check(s) failed`);
-  process.exit(1);
-}
-console.log('\nAll variation checks passed.');
-
 
 check('data visualisations only use numeric values explicitly found in the script', () => {
   for (const spec of Object.values(specs)) {
@@ -187,3 +181,12 @@ check('milestone workflow exposes only source-backed metrics', () => {
   assert.ok(withEvidence.workflow.proofPoints.includes('300'));
   assert.match(withEvidence.workflow.cta || '', /join/i);
 });
+
+// Exit gate runs after EVERY check — a failure in any check must fail the
+// script (this previously ran before the last four checks, whose failures
+// could never affect the exit code).
+if (failures) {
+  console.error(`\n${failures} check(s) failed`);
+  process.exit(1);
+}
+console.log('\nAll variation checks passed.');

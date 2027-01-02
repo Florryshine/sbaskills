@@ -14,6 +14,7 @@ const label = value => String(value || '').replaceAll('_', ' ').replaceAll('-', 
 export default function Zach3DStudio() {
   const [form, setForm] = useState(initialForm);
   const [jobs, setJobs] = useState([]);
+  const [workers, setWorkers] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [selected, setSelected] = useState(null);
   const [scriptText, setScriptText] = useState('');
@@ -23,11 +24,15 @@ export default function Zach3DStudio() {
   const [notice, setNotice] = useState('');
   const loadedReviewFor = useRef('');
 
+  const workerOnline = workers.some(worker =>
+    Date.now() - new Date(worker.last_seen_at).getTime() < 90_000);
+
   const loadJobs = useCallback(async () => {
     const response = await fetch('/api/admin/zach-3d/jobs', { cache: 'no-store' });
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || 'Could not load Zach jobs.');
     setJobs(body.jobs || []);
+    setWorkers(body.workers || []);
     if (!selectedId && body.jobs?.length) setSelectedId(body.jobs[0].id);
   }, [selectedId]);
 
@@ -114,6 +119,12 @@ export default function Zach3DStudio() {
           <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300">Turn a topic, story or scientific idea into a directed stylised 3D film. The original procedural human rigs, props, camera choreography and Playwright renderer produce the final MP4.</p>
         </div>
         <span className="rounded-full border border-sky-300/30 bg-sky-300/10 px-4 py-2 text-xs font-bold text-sky-200">TOPIC → SCRIPT → SCENES → MP4</span>
+      </div>
+      <div className={`mt-4 flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-bold ${workerOnline ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' : 'border-amber-400/30 bg-amber-400/10 text-amber-200'}`}>
+        <span className={`h-2.5 w-2.5 rounded-full ${workerOnline ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+        {workerOnline
+          ? 'Renderer worker online — queued jobs are being processed.'
+          : 'No renderer worker has reported in the last 90s. Jobs still run on the scheduled poll (every ~5 minutes); if jobs stay queued much longer, check the Zach 3D render worker workflow.'}
       </div>
     </header>
 
