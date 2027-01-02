@@ -30,6 +30,7 @@
     "test:mixed-visual-studio": "node --test tests/mixed-visual-studio.test.mjs",
     "test:text-animations": "node --test tests/text-animations.test.mjs",
     "test:video-validation": "node --test tests/video-validation.test.mjs",
+    "test:cartoon-dialogue": "node --test local-video-renderer/cartoon-dialogue.test.js",
     "test:motion-graphics-production": "node --test tests/motion-graphics-production.test.mjs",
     "test:animation-production-gate": "node --test tests/animation-production-readiness.test.mjs",
     "test:upstream-animation-restoration": "node --test tests/upstream-animation-restoration.test.mjs tests/upstream-animation-runner.test.mjs tests/template-studio-upstream.test.mjs tests/template-studio-production.test.mjs",

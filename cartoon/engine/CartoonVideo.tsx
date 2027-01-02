@@ -93,6 +93,8 @@ const CartoonScene: React.FC<{
   const propBaseScale = H / 1100;
 
   const speakingWords = n?.words ?? [];
+  const dialogueSegments = n?.dialogueSegments ?? [];
+  const activeDialogue = dialogueSegments.find((segment) => t >= LEAD + segment.startSeconds && t < LEAD + segment.startSeconds + segment.durationSeconds);
   const seedBase = scene.id.length + index * 7;
 
   const exitT = dur - t; // time left in scene
@@ -159,13 +161,18 @@ const CartoonScene: React.FC<{
             config: { damping: 15, stiffness: 140, mass: 0.65 },
           });
           const state = characterStateAt(scene, c.ref, t) || c;
-          const action = state.action || c.action;
-          const expression = state.expression || c.expression;
+          const isActiveSpeaker = activeDialogue ? activeDialogue.speakerRef === c.ref : c.speaking;
+          const action = activeDialogue && !isActiveSpeaker && (!state.action || state.action === "idle" || state.action === "talk")
+            ? "think" : (state.action || c.action);
+          const expression = activeDialogue && !isActiveSpeaker && !state.actionStartAt
+            ? "confused" : (state.expression || c.expression);
           const x = state.x ?? c.x;
           const y = state.y ?? c.y;
           const actionStartAt = state.actionStartAt ?? 0;
           const hasTimedBeats = (scene.beats || []).some((beat) => beat.ref === c.ref);
-          const talkOpen = c.speaking ? lipSyncAt(t - LEAD, speakingWords, seedBase + i) : 0;
+          const talkOpen = activeDialogue
+            ? (isActiveSpeaker ? lipSyncAt(t - LEAD - activeDialogue.startSeconds, activeDialogue.words || [], seedBase + i) : 0)
+            : (c.speaking ? lipSyncAt(t - LEAD, speakingWords, seedBase + i) : 0);
           const charScale = (c.scale ?? 1) * charBaseScale;
           const flip = x > 500; // characters on the right face left by default
           // Timed beats move the character between authored keyframe positions.
@@ -242,8 +249,10 @@ const CartoonScene: React.FC<{
       {/* subtitles */}
       <SubtitleBar
         W={W} H={H}
-        text={scene.narration}
-        progress={n ? Math.min(1, Math.max(0, (t - LEAD) / Math.max(0.001, n.durationSeconds))) : 0}
+        text={dialogueSegments.length ? (activeDialogue?.text || "") : scene.narration}
+        progress={dialogueSegments.length
+          ? (activeDialogue ? Math.min(1, Math.max(0, (t - LEAD - activeDialogue.startSeconds) / Math.max(0.001, activeDialogue.durationSeconds))) : 0)
+          : (n ? Math.min(1, Math.max(0, (t - LEAD) / Math.max(0.001, n.durationSeconds))) : 0)}
         t={t}
         active={subtitles}
       />
@@ -255,11 +264,15 @@ const CartoonScene: React.FC<{
       <TransitionOverlay kind={scene.transition} t={exitT} W={W} H={H} entering={false} />
 
       {/* Narration starts after the intentional lead-in; word timings are relative to the audio. */}
-      {n && n.audioUrl && (
+      {dialogueSegments.length > 0 ? dialogueSegments.map((segment, segmentIndex) => (
+        <Sequence key={`dialogue-${scene.id}-${segmentIndex}`} from={Math.round((LEAD + segment.startSeconds) * fps)}>
+          <Audio src={mediaSrc(segment.audioUrl)} startFrom={0} />
+        </Sequence>
+      )) : (n && n.audioUrl ? (
         <Sequence from={Math.round(LEAD * fps)}>
           <Audio src={mediaSrc(n.audioUrl)} startFrom={0} />
         </Sequence>
-      )}
+      ) : null)}
       {(scene.sfx || []).map((cue, cueIndex) => {
         const sound = audio?.sfx?.[scene.id]?.[cueIndex];
         if (!sound?.url) return null;

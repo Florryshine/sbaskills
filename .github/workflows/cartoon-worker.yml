@@ -10,6 +10,7 @@ on:
     paths:
       - '.github/workflows/cartoon-worker.yml'
       - 'local-video-renderer/cartoon-worker.js'
+      - 'local-video-renderer/cartoon-dialogue.js'
       - 'cartoon/**'
       - 'remotion/**'
       - 'lib/podcastTTS.js'

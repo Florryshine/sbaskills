@@ -9,12 +9,16 @@ export function SpeechBubble({ x, y, text, t, thought = false, maxWidth = 320, f
   x: number; y: number; text: string; t: number; thought?: boolean; maxWidth?: number; flip?: boolean; scale?: number;
 }) {
   const appear = interpolate(t, [0.05, 0.4], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const maxBubbleChars = Math.max(8, Math.floor((maxWidth - 44) / (25 * 0.58)));
   const words = text.split(/\s+/);
   const lines: string[] = [];
   let cur = "";
   for (const w of words) {
-    if ((cur + " " + w).trim().length > 26) { lines.push(cur.trim()); cur = w; }
-    else cur = (cur + " " + w).trim();
+    const pieces = w.length > maxBubbleChars ? w.match(new RegExp(`.{1,${maxBubbleChars}}`, "g")) || [w] : [w];
+    for (const piece of pieces) {
+      if ((cur + " " + piece).trim().length > maxBubbleChars) { if (cur) lines.push(cur.trim()); cur = piece; }
+      else cur = (cur + " " + piece).trim();
+    }
   }
   if (cur) lines.push(cur.trim());
   const shown = Math.max(1, Math.round(lines.length * interpolate(t, [0.1, 0.55], [0.3, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })));
@@ -181,27 +185,31 @@ export function SubtitleBar({ W, H, text, progress, t, active }: {
   W: number; H: number; text: string; progress: number; t: number; active: boolean;
 }) {
   if (!active || !text || progress <= 0) return null;
-  const words = text.split(/\s+/);
-  const shown = Math.max(1, Math.round(words.length * progress));
-  const half = Math.ceil(words.length / 2);
-  const l1 = words.slice(0, Math.min(shown, half)).join(" ");
-  const l2 = shown > half ? words.slice(half, shown).join(" ") : "";
-  const bob = Math.sin(t * 2) * 3;
+  const words = text.split(/\s+/).filter(Boolean);
+  const shown = Math.max(1, Math.min(words.length, Math.round(words.length * progress)));
+  const fontSize = Math.min(H * 0.026, W * 0.046);
+  const maxChars = Math.max(12, Math.floor((W * 0.86) / (fontSize * 0.58)));
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words.slice(0, shown)) {
+    const parts = word.length > maxChars ? word.match(new RegExp(`.{1,${maxChars}}`, "g")) || [word] : [word];
+    for (const part of parts) {
+      if ((line + " " + part).trim().length > maxChars) { if (line) lines.push(line); line = part; }
+      else line = (line + " " + part).trim();
+    }
+  }
+  if (line) lines.push(line);
+  const visibleLines = lines.slice(-2);
+  const bob = Math.sin(t * 2) * 2;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, display: "block", pointerEvents: "none" }}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" style={{ position: "absolute", inset: 0, display: "block", pointerEvents: "none", overflow: "hidden" }}>
       <g transform={`translate(0 ${bob})`} opacity={0.96}>
-        {l1 && (
-          <text x={W / 2} y={H * 0.9} textAnchor="middle" fontSize={H * 0.028} fontFamily="Nunito, sans-serif" fontWeight={800}
-            fill="#ffffff" stroke="rgba(20,16,40,0.85)" strokeWidth={H * 0.007} paintOrder="stroke">
-            {l1}
+        {visibleLines.map((caption, index) => (
+          <text key={index} x={W / 2} y={H * 0.88 + index * fontSize * 1.28} textAnchor="middle" fontSize={fontSize} fontFamily="Nunito, sans-serif" fontWeight={800}
+            fill="#ffffff" stroke="rgba(20,16,40,0.9)" strokeWidth={Math.max(2, H * 0.004)} paintOrder="stroke">
+            {caption}
           </text>
-        )}
-        {l2 && (
-          <text x={W / 2} y={H * 0.9 + H * 0.04} textAnchor="middle" fontSize={H * 0.028} fontFamily="Nunito, sans-serif" fontWeight={800}
-            fill="#ffffff" stroke="rgba(20,16,40,0.85)" strokeWidth={H * 0.007} paintOrder="stroke">
-            {l2}
-          </text>
-        )}
+        ))}
       </g>
     </svg>
   );
