@@ -306,6 +306,24 @@ export function CharacterRig(props: CharacterRigProps) {
 
 // ================= body parts =================
 
+
+function CartoonHand({ x, y, skin, highlight, outline, sw, mirrored = false }: {
+  x: number; y: number; skin: string; highlight: string; outline: string; sw: number; mirrored?: boolean;
+}) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${mirrored ? -1 : 1} 1)`}>
+      {/* Four upright fingers form a clear M-shaped knuckle line; thumb joins the palm. */}
+      <path
+        d="M -8 18 C -14 15 -17 8 -17 0 L -16 -23 C -16 -31 -6 -32 -5 -23 L -4 -8 L -3 -30 C -3 -39 8 -39 9 -30 L 8 -8 L 12 -26 C 14 -34 24 -31 23 -23 L 19 -5 L 24 -16 C 28 -23 37 -17 33 -9 L 23 12 C 19 20 12 23 4 23 L -5 23 C -12 23 -18 19 -21 13 L -29 -1 C -33 -9 -23 -15 -18 -7 Z"
+        fill={skin} stroke={outline} strokeWidth={sw * 0.85} strokeLinejoin="round" strokeLinecap="round"
+      />
+      {/* Finger separations and a palm crease make the digits read distinctly at video size. */}
+      <path d="M -4 -8 L -4 1 M 8 -8 L 8 1 M 20 -5 L 17 3 M -12 8 Q -4 14 5 12" fill="none" stroke={darken(skin, 0.14)} strokeWidth={Math.max(1.8, sw * 0.48)} strokeLinecap="round" />
+      <path d="M -12 -19 Q -10 -24 -7 -23 M 2 -28 Q 4 -33 7 -30 M 17 -22 Q 19 -27 22 -24" fill="none" stroke={highlight} strokeWidth={Math.max(1.6, sw * 0.38)} strokeLinecap="round" />
+    </g>
+  );
+}
+
 function ArmBack({ dna, skinShade, outline, sw }: { dna: CharacterDNA; skinShade: string; outline: string; sw: number }) {
   const sleeve = dna.outfit === "lab-coat" ? "#f4f4f2" : dna.topColor;
   const sleeveColor = darken(sleeve, 0.12);
@@ -332,9 +350,7 @@ function ArmBack({ dna, skinShade, outline, sw }: { dna: CharacterDNA; skinShade
             L ${RIG.shoulderLX - 6} ${RIG.handY - 4} L ${RIG.shoulderLX - 32} ${RIG.handY - 10} Z`}
         fill={skinShade} stroke={outline} strokeWidth={sw} strokeLinejoin="round"
       />
-      {/* connected palm + curled fingers; overlaps the wrist so the hand cannot look detached */}
-      <path d={`M ${RIG.shoulderLX - 32} ${RIG.handY - 10} C ${RIG.shoulderLX - 43} ${RIG.handY - 9} ${RIG.shoulderLX - 46} ${RIG.handY + 2} ${RIG.shoulderLX - 40} ${RIG.handY + 13} C ${RIG.shoulderLX - 34} ${RIG.handY + 24} ${RIG.shoulderLX - 19} ${RIG.handY + 26} ${RIG.shoulderLX - 10} ${RIG.handY + 17} C ${RIG.shoulderLX - 3} ${RIG.handY + 10} ${RIG.shoulderLX - 7} ${RIG.handY - 2} ${RIG.shoulderLX - 16} ${RIG.handY - 7} C ${RIG.shoulderLX - 21} ${RIG.handY - 12} ${RIG.shoulderLX - 27} ${RIG.handY - 13} ${RIG.shoulderLX - 32} ${RIG.handY - 10} Z`} fill={skinShade} stroke={outline} strokeWidth={sw * 0.85} strokeLinejoin="round" />
-      <path d={`M ${RIG.shoulderLX - 34} ${RIG.handY + 2} Q ${RIG.shoulderLX - 29} ${RIG.handY + 8} ${RIG.shoulderLX - 23} ${RIG.handY + 8}`} fill="none" stroke={darken(skinShade, 0.12)} strokeWidth={2.2} strokeLinecap="round" />
+      <CartoonHand x={RIG.shoulderLX - 20} y={RIG.handY - 5} skin={skinShade} highlight={lighten(skinShade, 0.16)} outline={outline} sw={sw} mirrored />
     </g>
   );
 }
@@ -363,10 +379,7 @@ function ArmFront({ dna, skin, skinLight, outline, sw }: { dna: CharacterDNA; sk
             L ${RIG.shoulderRX + 32} ${RIG.handY - 10} L ${RIG.shoulderRX + 6} ${RIG.handY - 4} Z`}
         fill={skin} stroke={outline} strokeWidth={sw} strokeLinejoin="round"
       />
-      {/* connected palm and thumb; the wrist is tucked into the palm silhouette */}
-      <path d={`M ${RIG.shoulderRX + 6} ${RIG.handY - 10} C ${RIG.shoulderRX - 2} ${RIG.handY - 7} ${RIG.shoulderRX - 4} ${RIG.handY + 3} ${RIG.shoulderRX + 1} ${RIG.handY + 13} C ${RIG.shoulderRX + 7} ${RIG.handY + 24} ${RIG.shoulderRX + 22} ${RIG.handY + 26} ${RIG.shoulderRX + 31} ${RIG.handY + 17} C ${RIG.shoulderRX + 39} ${RIG.handY + 9} ${RIG.shoulderRX + 34} ${RIG.handY - 2} ${RIG.shoulderRX + 25} ${RIG.handY - 7} C ${RIG.shoulderRX + 20} ${RIG.handY - 12} ${RIG.shoulderRX + 12} ${RIG.handY - 13} ${RIG.shoulderRX + 6} ${RIG.handY - 10} Z`} fill={skin} stroke={outline} strokeWidth={sw * 0.85} strokeLinejoin="round" />
-      <path d={`M ${RIG.shoulderRX + 8} ${RIG.handY + 2} Q ${RIG.shoulderRX + 14} ${RIG.handY + 8} ${RIG.shoulderRX + 21} ${RIG.handY + 8}`} fill="none" stroke={darken(skin, 0.12)} strokeWidth={2.2} strokeLinecap="round" />
-      <path d={`M ${RIG.shoulderRX + 25} ${RIG.handY - 6} Q ${RIG.shoulderRX + 29} ${RIG.handY - 1} ${RIG.shoulderRX + 28} ${RIG.handY + 4}`} fill="none" stroke={skinLight} strokeWidth={3} strokeLinecap="round" />
+      <CartoonHand x={RIG.shoulderRX + 20} y={RIG.handY - 5} skin={skin} highlight={skinLight} outline={outline} sw={sw} />
     </g>
   );
 }
