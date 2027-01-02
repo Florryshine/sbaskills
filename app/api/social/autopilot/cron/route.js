@@ -4,7 +4,7 @@ import { authorizeCronRequest } from '@/lib/cronAuth';
 import { runContentFactory } from '@/lib/content-factory';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 const TIME_ZONE = 'Africa/Lagos';
 const SLOTS = [
@@ -77,11 +77,14 @@ async function claimSlot(supabase, slot) {
 
   const { data: existing, error: readError } = await supabase
     .from('social_autopilot_runs')
-    .select('id,status,attempt_count')
+    .select('id,status,attempt_count,content_asset_ids,publish_job_count')
     .eq('slot_key', slot.slotKey)
     .maybeSingle();
   if (readError) throw readError;
   if (!existing || existing.status !== 'failed' || existing.attempt_count >= 3) return null;
+  // Never regenerate a partially completed slot: it may already have live publish jobs.
+  // Keep it failed for admin review instead of risking duplicate posts.
+  if ((existing.content_asset_ids || []).length || (existing.publish_job_count || 0) > 0) return null;
 
   const { data: retried, error: retryError } = await supabase
     .from('social_autopilot_runs')
@@ -203,6 +206,12 @@ async function generateSlot(supabase, slot, runId) {
       if (insertJobsError) throw insertJobsError;
       jobCount += jobs.length;
     }
+    const { error: checkpointError } = await supabase.from('social_autopilot_runs').update({
+      content_asset_ids: contentIds,
+      publish_job_count: jobCount,
+      updated_at: new Date().toISOString(),
+    }).eq('id', runId);
+    if (checkpointError) throw checkpointError;
   }
 
   if (failedPlatforms.length) {
