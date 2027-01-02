@@ -1,32 +1,33 @@
 name: Publish scheduled social posts
 
-# On Vercel Hobby, this is the PRIMARY way publish/cron-worker runs - Hobby
-# rejects any cron expression more frequent than once/day at deploy time,
-# so vercel.json only carries the once-daily auto-loop entry. This workflow
-# is what actually fires every 15 minutes and honors your scheduled_at
-# posting times.
-#
-# If you upgrade to Vercel Pro later, you can add a */15 * * * * entry for
-# /api/publish/cron-worker back into vercel.json and delete this file -
-# don't run both at once, or publish_jobs could be picked up twice in the
-# same window.
-#
-# Setup: Repo -> Settings -> Secrets and variables -> Actions -> New repository
-# secret. Add PUBLISH_CRON_URL (e.g. https://shineybrainacademy.vercel.app/api/publish/cron-worker)
-# and CRON_SECRET (same value as the CRON_SECRET env var on Vercel).
-
+# Triggered by the Cloudflare cron scheduler through workflow_dispatch.
+# Keep this workflow manual-dispatchable for safe operational testing.
 on:
-  # Scheduled publishing is intentionally paused while the media pipeline is being completed.
-  # Keep manual dispatch available for later controlled testing.
   workflow_dispatch: {}
+
+permissions:
+  contents: read
 
 jobs:
   trigger-publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Call publish cron-worker
+      - name: Validate scheduler secrets
+        env:
+          PUBLISH_CRON_URL: ${{ secrets.PUBLISH_CRON_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl -sS -X GET "${{ secrets.PUBLISH_CRON_URL }}" \
-            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-            -w "\nHTTP %{http_code}\n" \
-            --fail-with-body
+          set -euo pipefail
+          test -n "$PUBLISH_CRON_URL" || { echo "::error::PUBLISH_CRON_URL is missing"; exit 1; }
+          test -n "$CRON_SECRET" || { echo "::error::CRON_SECRET is missing"; exit 1; }
+      - name: Run due publishing jobs
+        env:
+          PUBLISH_CRON_URL: ${{ secrets.PUBLISH_CRON_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail-with-body \
+            --max-time 50 \
+            "$PUBLISH_CRON_URL" \
+            -H "Authorization: Bearer $CRON_SECRET"
