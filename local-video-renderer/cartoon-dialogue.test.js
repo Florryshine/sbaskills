@@ -23,10 +23,11 @@ test('splits oversized turns and adds a listener response when only one speaker 
   const longText = Array.from({ length: 33 }, (_, i) => `term${i + 1}`).join(' ');
   const turns = createDialogueTurns({ dialogueTurns: [{ speakerRef: 'a', text: longText }] }, ['a', 'b']);
   assert.equal(turns[0].text.split(/\s+/).length, 14);
-  assert.equal(turns[1].text.split(/\s+/).length, 14);
-  assert.equal(turns[2].text.split(/\s+/).length, 5);
+  assert.match(turns[1].text, /continue/);
   assert.equal(turns[1].speakerRef, 'b');
+  assert.equal(turns[2].text.split(/\s+/).length, 14);
   assert.equal(turns[2].speakerRef, 'a');
+  assert.equal(turns[4].text.split(/\s+/).length, 5);
   const short = createDialogueTurns({ dialogueTurns: [{ speakerRef: 'a', text: 'The answer is photosynthesis.' }] }, ['a', 'b']);
   assert.equal(short[1].speakerRef, 'b');
   assert.match(short[1].text, /example/);
