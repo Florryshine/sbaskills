@@ -79,7 +79,7 @@ function ThreadPage() {
       <ThreadView key={reloadKey} community={community} channel={channel} rootId={Number(messageId)} highlightId={highlightId} isStaff={isStaff} isModerator={isModeratorOf(community.id)} isMember={isMemberOf(community.id)} membership={membershipOf(community.id)}
         onMessage={async (body) => { const data = await api.post('/api/community/messages', { channelId: channel.id, communityId: community.id, ...body }); return data.message; }}
         onReact={async (id, emoji, active) => { await api.post(`/api/community/messages/${id}/react`, { emoji, active }); load(); }}
-        onDelete={async (id, reason) => { await api.delete(`/api/community/messages/${id}`, { reason }); load(); }} onReport={async (id, reason, details) => { await api.post(`/api/community/messages/${id}/report`, { reason, details }); }} />
+        onDelete={async (id, reason) => { await api.delete(`/api/community/messages/${id}`, { reason }); load(); }} onReport={async (id, reason, details) => { await api.post(`/api/community/messages/${id}/report`, { reason, details }); }} onOpenThread={(id) => router.push(`/community/${slug}/t/${id}`)} />
     </div>
   );
 }
