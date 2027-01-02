@@ -79,6 +79,37 @@ plugin({
     build.module('@supabase/supabase-js', () => ({ exports: globalThis.__fakeSupabase, loader: 'object' }));
     build.module('dotenv/config', () => ({ exports: {}, loader: 'object' }));
 
+    // Keep persistence behavior under test without requiring real Cloudflare R2
+    // credentials. The fake Supabase storage adapter records bytes and preserves
+    // the existing upload-failure scenario.
+    build.onLoad({ filter: /videoStorage\.js$/ }, () => ({
+      loader: 'object',
+      exports: {
+        uploadFinalVideo: async ({ supabase, bucket, storagePath, buffer }) => {
+          const { error } = await supabase.storage.from(bucket).upload(storagePath, buffer, {
+            contentType: 'video/mp4', upsert: true,
+          });
+          if (error) throw new Error(error.message);
+          return {
+            videoUrl: supabase.storage.from(bucket).getPublicUrl(storagePath).data.publicUrl,
+            storagePath,
+            provider: 'test-supabase-storage',
+          };
+        },
+        uploadStoredAsset: async ({ supabase, bucket, storagePath, buffer, contentType }) => {
+          const { error } = await supabase.storage.from(bucket).upload(storagePath, buffer, {
+            contentType, upsert: true,
+          });
+          if (error) throw new Error(error.message);
+          return {
+            url: supabase.storage.from(bucket).getPublicUrl(storagePath).data.publicUrl,
+            storagePath,
+            provider: 'test-supabase-storage',
+          };
+        },
+      },
+    }));
+
     // Planner double (real validator stays in use via the engine schema module).
     build.onLoad({ filter: /lib\/visual-learning\/planner\.js$/ }, () => ({
       loader: 'object',

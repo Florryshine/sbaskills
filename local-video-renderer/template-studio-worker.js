@@ -1,14 +1,28 @@
 #!/usr/bin/env node
 // Dedicated worker for the original upstream HyperFrames/Three.js Template Studio renderers.
 // The admin API only enqueues. This process owns rendering, storage and Social Engine registration.
+//
+// Two modes:
+//   mode 'spec'  — the original single-clip render from a hand-edited spec.
+//   mode 'topic' — genuine topic-to-video production: plan a script + storyboard,
+//                  narrate each scene, render one template clip per scene, extend
+//                  each clip to its narration, concat, mix narration + music,
+//                  validate the MP4 and register it in the SBA library.
 import 'dotenv/config';
 import { createClient } from '@supabase/supabase-js';
 import { hostname } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { execFile, spawnSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { buildUpstreamTemplate, cleanupUpstreamTemplateBuild } from '../lib/template-studio/upstream-runtime.mjs';
+import { planTemplateVideoWithScript } from '../lib/template-studio/topic-planner.mjs';
+import { assembleTopicVideo, mediaDuration } from '../lib/template-studio/topic-video.mjs';
+import { buildMusicPlan } from '../lib/motion/direction-engine.js';
+import { renderMusicBed } from '../lib/motion/audio/music.js';
+import { synthesizeLine, getAudioExtension } from '../lib/podcastTTS.js';
 import { uploadFinalVideo } from '../lib/storage/videoStorage.js';
 
 const execFileAsync = promisify(execFile);
@@ -132,6 +146,135 @@ async function fail(job, error) {
   }).eq('id', job.id).eq('claim_token', job.claim_token);
   if (updateError) console.error('[template-studio-worker] Could not save failure:', updateError.message);
 }
+// ---------------------------------------------------------------------------
+// Topic-to-video production (mode 'topic').
+function wavSeconds(file) {
+  const result = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8', timeout: 20000 });
+  const n = result.status === 0 ? Number.parseFloat(result.stdout.trim()) : NaN;
+  if (!Number.isFinite(n) || n <= 0) throw new Error('Narration clip has no readable duration.');
+  return n;
+}
+
+async function renderTopicJob(job) {
+  const workDir = await mkdtemp(path.join(tmpdir(), 'sba-template-topic-'));
+  try {
+    // 1. Plan: script + storyboard with per-scene template specs.
+    await stage(job, 'planning', 'Planning the script, storyboard and per-scene template specs...');
+    const plan = await planTemplateVideoWithScript({
+      topic: job.topic || job.title,
+      templateId: job.template_id,
+      targetDurationSeconds: job.target_duration_seconds || 30,
+      script: job.spec?.script || null,
+      sourceMaterial: '',
+    });
+    if (!plan.scenes?.length) throw new Error('The topic planner produced no scenes.');
+    const { error: planError } = await supabase.from('template_render_jobs').update({
+      title: (plan.topic || job.title).slice(0, 180),
+      plan: { script: plan.script, usedAI: plan.usedAI, llmError: plan.llmError, plannedTotalSeconds: plan.plannedTotalSeconds, templateName: plan.templateName },
+      total_scenes: plan.scenes.length,
+      stage_updated_at: new Date().toISOString(),
+    }).eq('id', job.id).eq('claim_token', job.claim_token);
+    if (planError) throw new Error(`Could not save the plan: ${planError.message}`);
+    console.log(`[template-studio-worker] plan ready: ${plan.scenes.length} scenes (${plan.usedAI ? 'AI script' : 'fallback script'})`);
+
+    // 2. Narration: TTS per scene, measured so clips are extended to match.
+    const narrationFiles = [];
+    for (let index = 0; index < plan.scenes.length; index++) {
+      const scene = plan.scenes[index];
+      await stage(job, 'narrating', `Narrating scene ${index + 1}/${plan.scenes.length}: "${scene.heading}"`);
+      let raw = null, lastError = null;
+      for (let attempt = 1; attempt <= 3 && !raw; attempt += 1) {
+        try { raw = await synthesizeLine(scene.narration, job.voice_id || 'host_a', 'neutral'); }
+        catch (error) { lastError = error; if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 2000)); }
+      }
+      if (!raw) throw new Error(`Narration failed for scene ${index + 1} after 3 attempts: ${String(lastError?.message || lastError).slice(0, 200)}`);
+      const source = path.join(workDir, `narration-${index}.${getAudioExtension(raw)}`);
+      const wav = path.join(workDir, `narration-${index}.wav`);
+      await writeFile(source, raw);
+      await execFileAsync('ffmpeg', ['-y', '-v', 'error', '-i', source, '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', wav], { timeout: 120000 });
+      narrationFiles.push({ path: wav, seconds: wavSeconds(wav) });
+    }
+
+    // 3. Music bed sized to the measured narration timeline.
+    await stage(job, 'music', 'Composing the music bed...');
+    const sceneDurations = plan.scenes.map((scene, index) => ({ durationSeconds: narrationFiles[index].seconds }));
+    const musicPlan = buildMusicPlan({
+      direction: { id: 'template-studio', musicKit: 'pulse' },
+      scenes: sceneDurations,
+      seed: 2027,
+      totalDuration: sceneDurations.reduce((a, s) => a + s.durationSeconds, 0),
+    });
+    const music = renderMusicBed({
+      musicPlan,
+      totalDuration: sceneDurations.reduce((a, s) => a + s.durationSeconds, 0),
+      narrationWindows: [],
+      seed: 2027,
+    });
+
+    // 4. Render + assemble: one original template clip per scene.
+    const builds = [];
+    const clipRenderer = async (scene) => {
+      const build = await buildUpstreamTemplate({ templateId: job.template_id, spec: scene.spec });
+      builds.push(build);
+      return build;
+    };
+    const { validateRenderedVideo } = await import('../lib/video-validation.mjs');
+    const orientation = job.orientation || '9:16';
+    const assembled = await assembleTopicVideo({
+      scenes: plan.scenes,
+      clipRenderer,
+      narrationFiles,
+      musicBuffer: music.wav,
+      orientation,
+      workDir,
+      onStage: async (phase, index, count) => {
+        if (phase === 'rendering_scenes') {
+          const { error: sceneError } = await supabase.from('template_render_jobs').update({
+            current_scene: index + 1, total_scenes: count,
+            stage_updated_at: new Date().toISOString(),
+          }).eq('id', job.id).eq('claim_token', job.claim_token).select('id').maybeSingle();
+          if (sceneError) console.warn('[template-studio-worker] scene progress update failed:', sceneError.message);
+          await stage(job, 'rendering_scenes', `Rendering scene ${index + 1} of ${count} with the original ${job.template_id} renderer.`);
+        } else if (phase === 'composing') {
+          await stage(job, 'composing', 'Concatenating the storyboard and mixing narration with music...');
+        }
+      },
+      validate: async (final, { dims, totalSeconds }) => {
+        await stage(job, 'verifying', 'Validating the final MP4 (codecs, dimensions, duration, black frames)...');
+        try {
+          await validateRenderedVideo(final, {
+            width: dims.width, height: dims.height, fps: 30,
+            expectedDurationSeconds: totalSeconds,
+            durationToleranceSeconds: Math.max(1.5, totalSeconds * 0.08),
+            requireAudio: true,
+            maxBlackRunSeconds: 0.9,
+            maxBlackFrameRatio: 0.06,
+          });
+        } catch (error) {
+          throw new Error(`Template video failed output validation: ${error.message}`);
+        }
+      },
+    });
+
+    // 5. Upload + register (same path as spec mode).
+    await stage(job, 'uploading', 'Uploading the video and registering it in the SBA content library.');
+    const storagePath = `template-studio/${job.id}/${slugify(job.title)}.mp4`;
+    const stored = await uploadFinalVideo({ supabase, bucket: 'lesson-videos', storagePath, buffer: assembled.buffer, contentType: 'video/mp4' });
+    await registerOutput(job, assembled.buffer, stored, assembled.durationSeconds);
+    await supabase.from('template_render_jobs').update({
+      narration: plan.scenes.map((scene, index) => ({
+        sceneId: scene.id, heading: scene.heading, spec: scene.spec, seconds: narrationFiles[index].seconds,
+      })),
+      audio_meta: { music: { style: musicPlan.style, tempo: musicPlan.tempo } },
+      duration_seconds: assembled.durationSeconds,
+    }).eq('id', job.id).eq('claim_token', job.claim_token);
+    console.log(`[template-studio-worker] topic video ready: ${stored.videoUrl} (${assembled.durationSeconds.toFixed(1)}s, ${plan.scenes.length} scenes)`);
+    return assembled;
+  } finally {
+    await rm(workDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 async function processJob(job) {
   job.leaseLost = false;
   let build = null;
@@ -141,7 +284,11 @@ async function processJob(job) {
   }), HEARTBEAT_MS);
   heartbeatTimer.unref?.();
   try {
-    console.log(`[template-studio-worker] Rendering ${job.template_id}: ${job.title} (${job.id})`);
+    console.log(`[template-studio-worker] Rendering ${job.template_id}: ${job.title} (${job.id}, mode ${job.mode || 'spec'})`);
+    if (job.mode === 'topic') {
+      await renderTopicJob(job);
+      return;
+    }
     await stage(job, 'rendering', `Running original ${job.template_id} HyperFrames renderer.`);
     build = await buildUpstreamTemplate({ templateId: job.template_id, spec: job.spec });
     assertLease(job);

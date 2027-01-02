@@ -171,3 +171,29 @@ Apply with the Supabase SQL editor or the existing migration flow.
 3. Worker runs anywhere bun runs: GitHub Actions (workflow included),
    Render.com (add a service with the same command), or locally:
    `bun local-video-renderer/motion-graphics-worker.js`.
+
+## 2027-01 repairs
+
+- **Silent (music-only) narration mode is implemented**: scenes are timed
+  from word-count estimates, captions stay available, and the job no longer
+  runs TTS (previously it fell into the TTS path and failed when TTS was
+  down).
+- **Uploaded narration plays once**: the shared track is rendered at the root
+  of the composition instead of restarting at every scene boundary.
+- **Music boundaries follow measured narration**: the plan's scene
+  boundaries are rebuilt from the re-measured durations before the music bed
+  and the composition are produced, so impacts land on the real cuts.
+- **Target duration (30s–10 minutes)**: `target_duration_seconds` sizes the
+  generated script, the scene budget and the Studio's duration selector.
+  Supplied scripts are honoured exactly as written.
+- **Output validation**: every render passes `lib/video-validation.mjs`
+  (H.264/AAC, dimensions, FPS, duration tolerance, size, black-frame
+  detection) before the job may complete. Black or truncated output fails
+  with a concrete error.
+- **Fixed crashes**: SubtitleTrack crashed when music-reactivity analysis
+  was unavailable (null beat dereference); the first frame of every video
+  rendered as a blank off-screen push.
+- `workflow_dispatch` job_id is wired through `claim_motion_job_by_id`.
+
+Tests: `npm run test:motion-graphics-production` (planning rules + a REAL
+render that must pass output validation).

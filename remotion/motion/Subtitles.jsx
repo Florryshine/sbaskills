@@ -44,7 +44,9 @@ export function SubtitleTrack({ words, sceneStartFrame, color, accent, fontFamil
         const beatPulse = isActive && beat?.matched && beatAge <= 0.22
           ? beat.strength * (1 - beatAge / 0.22)
           : 0;
-        const scale = isActive ? 1.1 + beatPulse * (beat.type === 'downbeat' ? 0.12 : 0.06) : 1;
+        // beat is null whenever no music-reactivity analysis is available
+        // (analysis is best-effort) — never dereference it unguarded.
+        const scale = isActive ? 1.1 + beatPulse * (beat?.type === 'downbeat' ? 0.12 : 0.06) : 1;
         return (
           <span key={i} style={{
             color: isActive ? (activeColor || accent) : color,

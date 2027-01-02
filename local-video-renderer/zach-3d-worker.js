@@ -95,6 +95,20 @@ async function updateOwnedJob(job, patch) {
   if (!data) throw new Error('Zach 3D job lease was lost.');
 }
 
+// Liveness beacon: lets the admin UI tell "worker busy / offline" apart from
+// "queue not being polled at all". Same pattern as the whiteboard and motion
+// workers. Failures never break rendering — the beacon is observability only.
+let currentJobId = null;
+async function registerWorker() {
+  const { error } = await supabase.from('zach_3d_workers').upsert({
+    worker_id: workerId,
+    last_seen_at: new Date().toISOString(),
+    current_job_id: currentJobId,
+    info: { pid: process.pid, node: process.version, fast_render: configuredFastRender === '1', v2: configuredV2Engine },
+  });
+  if (error) console.warn('[zach-3d-worker] liveness update failed:', error.message);
+}
+
 async function assertLease(job) {
   const { data, error } = await supabase.from('upstream_template_jobs')
     .select('status,claim_token,cancel_requested').eq('id', job.id).eq('template_id', 'zach-d-films').maybeSingle();
@@ -113,11 +127,13 @@ async function processJob(job) {
   process.env.ZACH_3D_FAST_RENDER = standard ? '0' : configuredFastRender;
   let workDir = null;
   let lostLease = false;
+  currentJobId = job.id;
   const heartbeat = setInterval(() => {
     updateOwnedJob(job, { heartbeat_at: new Date().toISOString() }).catch(error => {
       console.error('[zach-3d-worker] heartbeat failed:', error.message);
       if (/lease was lost/i.test(error.message)) lostLease = true;
     });
+    registerWorker().catch(() => {});
   }, heartbeatMs);
   heartbeat.unref?.();
 
@@ -321,8 +337,9 @@ async function processJob(job) {
     console.log('[zach-3d-worker] completed ' + job.id + ' ' + uploaded.videoUrl);
   } catch (error) {
     console.error('[zach-3d-worker] failed ' + job.id + ':', error);
-    const retry = Number(job.attempt_count || 1) < Number(job.max_attempts || 3);
-    const { error: persistError } = await supabase.from('upstream_template_jobs').update({
+    // max_attempts default in the migration is 5; keep code and DB in sync.
+    const retry = Number(job.attempt_count || 1) < Number(job.max_attempts || 5);
+    const { data: failedJob, error: persistError } = await supabase.from('upstream_template_jobs').update({
       status: retry ? 'queued' : 'failed',
       stage: retry ? 'retry_wait' : 'failed',
       progress: retry ? 0 : 100,
@@ -330,13 +347,22 @@ async function processJob(job) {
       error_message: String(error.message || error).slice(0, 3000),
       claim_token: null, worker_id: null, claimed_at: null, heartbeat_at: null,
       updated_at: new Date().toISOString(),
-    }).eq('id', job.id).eq('template_id', 'zach-d-films').eq('claim_token', job.claim_token).eq('status', 'processing');
+    }).eq('id', job.id).eq('template_id', 'zach-d-films').eq('claim_token', job.claim_token).eq('status', 'processing')
+      .select('id').maybeSingle();
     if (persistError) {
       throw new Error(`Zach job failed (${error.message || error}) and failure state could not be saved (${persistError.message}).`);
+    }
+    // Zero matched rows means the lease was already released (cancelled or
+    // reclaimed by another worker). The render error must not vanish silently.
+    if (!failedJob) {
+      console.warn('[zach-3d-worker] failure state was not saved (lease already released for ' + job.id + '):',
+        String(error.message || error).slice(0, 400));
     }
     throw error;
   } finally {
     clearInterval(heartbeat);
+    currentJobId = null;
+    registerWorker().catch(() => {});
     if (workDir) await rm(workDir, { recursive: true, force: true }).catch(error => console.warn('[zach-3d-worker] temp cleanup failed:', error.message));
   }
 }
@@ -353,10 +379,14 @@ async function tick() {
 
 async function main() {
   console.log('[zach-3d-worker] ' + workerId + ' polling every ' + pollMs + 'ms');
+  await registerWorker();
   do {
     const worked = await tick();
     if (runOnce) break;
-    if (!worked) await new Promise(resolve => setTimeout(resolve, pollMs));
+    if (!worked) {
+      await registerWorker().catch(() => {});
+      await new Promise(resolve => setTimeout(resolve, pollMs));
+    }
   } while (!stopping);
 }
 process.on('SIGINT', () => { stopping = true; });

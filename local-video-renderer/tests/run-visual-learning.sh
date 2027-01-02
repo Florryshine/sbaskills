@@ -15,7 +15,11 @@ chmod +x "$FAKE/bun"
 REALBUN=$(command -v bun)
 fail=0
 check() { # scenario python-expr
-  out=$(PATH="$FAKE:$PATH" timeout 220 "$REALBUN" --preload ./local-video-renderer/tests/visual-learning-stubs-plugin.mjs local-video-renderer/tests/visual-learning-scenario.mjs "$1" 2>&1 | grep '^RESULT ' | sed 's/^RESULT //')
+  log=$(mktemp)
+  PATH="$FAKE:$PATH" timeout 220 "$REALBUN" --preload ./local-video-renderer/tests/visual-learning-stubs-plugin.mjs local-video-renderer/tests/visual-learning-scenario.mjs "$1" >"$log" 2>&1 || true
+  out=$(grep '^RESULT ' "$log" | sed 's/^RESULT //' | tail -n 1)
+  if [ -z "$out" ]; then echo "FAIL $1: worker produced no RESULT; diagnostic output:"; cat "$log"; rm -f "$log"; fail=1; return; fi
+  rm -f "$log"
   if python3 -c "import json,sys; r=json.loads(sys.argv[1]); sys.exit(0 if ($2) else 1)" "$out"; then echo "PASS $1"; else echo "FAIL $1: $out"; fail=1; fi
 }
 check happy        "r['status']=='ready' and r['content_assets']==1 and r['media_files']==1 and r['publish_jobs']==2 and r['ka_rows']==1 and r['has_script'] and r['has_timeline'] and r['video_uploaded'] and r['narration_clips']==8 and r['image_count']>=6 and r['timeline_shots']>=r['image_count'] and r['duration_seconds'] and 'saving' in r['stages']"

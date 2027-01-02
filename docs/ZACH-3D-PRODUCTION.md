@@ -63,3 +63,19 @@ The workflow installs FFmpeg, the original vendored Playwright/Three.js kit and 
 After the migration is applied and the repository Actions secrets above are configured, manually dispatch `.github/workflows/zach-3d-acceptance.yml`. It submits the exact topic **“What would happen if a human suddenly became ten times stronger?”**, runs the real LLM script/scene preparation, validates the two-character/multi-scene plan, approves it as an automated test harness, invokes the same production worker for TTS/voice assignment/music/SFX/Three.js rendering/storage, downloads the uploaded MP4, verifies codecs/dimensions/FPS/duration/A/V sync, and extracts frames from three different timestamps.
 
 The workflow uploads the final MP4, frame images and a verification manifest as a 14-day GitHub Actions artifact. This is the required proof run; do not treat the fixture smoke test or unit tests as a substitute for it.
+
+## 2027-01 queue reliability
+
+- **Worker liveness**: `zach_3d_workers` (migration
+  `20270101060000_zach_3d_queue_observability.sql`) + worker heartbeat. The
+  studio shows a worker-online badge so "queue not being polled" is visible
+  instead of looking like a stuck job.
+- **Cheap scheduled recovery**: the 5-minute scheduled workflow pre-checks
+  the queue via the Supabase REST API (including reclaimable stale
+  `processing` jobs) and skips the multi-minute install when nothing waits.
+- **Honest dispatch**: without `GITHUB_DISPATCH_TOKEN` (now documented in
+  `.env.example`) the job's stage message says the scheduled poll picks it
+  up within ~5 minutes.
+- **Reliability fixes**: `max_attempts` fallback matches the migration
+  default (5); failed renders whose lease was already released are logged
+  instead of silently dropped.

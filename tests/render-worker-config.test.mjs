@@ -35,10 +35,13 @@ test('all queue render workers receive the shared R2 configuration exactly once'
   }
 });
 
-test('Motion Graphics installs its Remotion CLI before asking it to install Chromium', async () => {
-  const workflow = await read('../.github/workflows/motion-graphics-worker.yml');
-  assert.ok(workflow.indexOf('run: npm ci --no-audit --no-fund') < workflow.indexOf('./node_modules/.bin/remotion browser ensure'));
-  assert.match(workflow, /Install Chrome system libraries and Remotion browser/);
+test('Motion Graphics, Text Animation and Mixed Visual verify installed Remotion packages and install Chromium through the renderer API', async () => {
+  for (const path of ['../.github/workflows/motion-graphics-worker.yml', '../.github/workflows/text-animation-worker.yml', '../.github/workflows/mixed-visual-worker.yml']) {
+    const workflow = await read(path);
+    assert.ok(workflow.indexOf('run: npm ci --no-audit --no-fund') < workflow.indexOf('npm ls remotion @remotion/renderer --depth=0'), path);
+    assert.match(workflow, /ensureBrowser\(\)/, path);
+    assert.doesNotMatch(workflow, /remotion --version|remotion browser ensure/, path);
+  }
 });
 
 test('Zach worker enables the optimized software-rendering profile and allows the longer render window', async () => {
