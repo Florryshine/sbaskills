@@ -24,6 +24,7 @@ export interface KALike {
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const DIALOGUE_EMOTIONS = ["neutral", "excited", "curious", "serious", "calm", "playful", "dramatic", "emphatic"] as const;
 const pick = <T,>(v: unknown, allowed: readonly T[], fallback: T): T =>
   (typeof v === "string" && (allowed as readonly string[]).includes(v)) ? (v as T) : fallback;
 
@@ -189,7 +190,7 @@ export function validateStoryboard(raw: unknown, ka: KALike, customTopic?: strin
       const item = (turn || {}) as Record<string, unknown>;
       const speakerRef = typeof item.speakerRef === "string" && cast.some((member) => member.ref === item.speakerRef)
         ? item.speakerRef : cast[turnIndex % cast.length].ref;
-      return { speakerRef, text: typeof item.text === "string" ? item.text.trim().replace(/\s+/g, " ").slice(0, 360) : "", emotion: pick(item.emotion, EXPRESSIONS, "neutral") as Expression };
+      return { speakerRef, text: typeof item.text === "string" ? item.text.trim().replace(/\s+/g, " ").slice(0, 360) : "", emotion: pick(item.emotion, DIALOGUE_EMOTIONS, "neutral") };
     }).filter((turn) => turn.text.length > 0);
     const beats: SceneBeat[] = (Array.isArray(sc.beats) ? sc.beats : [])
       .slice(0, 12)
