@@ -11,11 +11,13 @@ test('Community compresses still images before requesting their upload URL', asy
   assert.match(composer, /startCompressedVoiceRecording\(\)/);
 });
 
-test('desktop navigation exposes Community and reduced-motion ticker shows static copy', async () => {
+test('desktop navigation exposes Community and Premium ticker stays compact and single-line', async () => {
   const navbar = await read('../../components/Navbar.js');
   const ticker = await read('../../components/PremiumTicker.module.css');
   assert.match(navbar, /href="\/community" aria-label="Community"/);
+  assert.match(ticker, /min-height: 36px/);
   assert.match(ticker, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(ticker, /\.message\[aria-hidden="true"\] \{ display: none; \}/);
-  assert.match(ticker, /white-space: normal/);
+  assert.match(ticker, /white-space: nowrap/);
+  assert.match(ticker, /min-height: 24px/);
 });
