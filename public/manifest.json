@@ -1,23 +1,29 @@
 {
   "name": "Shiney Brain Academy",
   "short_name": "SBA",
-  "description": "Where Champions Are Made – JAMB, Tech Skills, and Career Development",
+  "description": "Where Champions Are Made — JAMB, WAEC, NECO and student learning.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "theme_color": "#1a73e8",
+  "orientation": "any",
+  "theme_color": "#0B5BC1",
   "background_color": "#ffffff",
+  "categories": [
+    "education"
+  ],
   "icons": [
     {
       "src": "https://user24606.cn.imgto.link/public/20260926/1003107782.avif?v=2",
       "sizes": "192x192",
       "type": "image/avif",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "https://user24606.cn.imgto.link/public/20260926/1003107782.avif?v=2",
       "sizes": "512x512",
       "type": "image/avif",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
