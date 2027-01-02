@@ -1,0 +1,31 @@
+name: Publish scheduled social drafts
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate cron configuration
+        env:
+          SOCIAL_CRON_URL: ${{ secrets.SOCIAL_CRON_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$SOCIAL_CRON_URL" || { echo "::error::SOCIAL_CRON_URL is missing"; exit 1; }
+          test -n "$CRON_SECRET" || { echo "::error::CRON_SECRET is missing"; exit 1; }
+      - name: Process due social drafts
+        env:
+          SOCIAL_CRON_URL: ${{ secrets.SOCIAL_CRON_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail-with-body \
+            --max-time 55 \
+            "$SOCIAL_CRON_URL" \
+            -H "Authorization: Bearer $CRON_SECRET"
