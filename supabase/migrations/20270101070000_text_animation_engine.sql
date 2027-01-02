@@ -102,23 +102,24 @@ alter table public.text_animation_jobs enable row level security;
 alter table public.text_animation_workers enable row level security;
 
 drop policy if exists "Admins manage text animation projects" on public.text_animation_projects;
-create policy "Admins manage text animation projects"
+create policy "Admins manage text animation projects" on public.text_animation_projects
   for all to authenticated
   using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'))
   with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
 
 drop policy if exists "Admins read text animation jobs" on public.text_animation_jobs;
-create policy "Admins read text animation jobs"
+create policy "Admins read text animation jobs" on public.text_animation_jobs
   for select to authenticated
   using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
 drop policy if exists "Admins create text animation jobs" on public.text_animation_jobs;
-create policy "Admins create text animation jobs"
+create policy "Admins create text animation jobs" on public.text_animation_jobs
   for insert to authenticated
   with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
 drop policy if exists "Admins update text animation jobs" on public.text_animation_jobs;
-create policy "Admins update text animation jobs"
+create policy "Admins update text animation jobs" on public.text_animation_jobs
   for update to authenticated
-  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
+  using (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'))
+  with check (exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'));
 
 revoke all on public.text_animation_workers from public, anon, authenticated;
 grant all on public.text_animation_workers to service_role;
