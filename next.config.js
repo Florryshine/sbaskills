@@ -12,7 +12,41 @@ const withPWA = require('next-pwa')({
   register: true,
   skipWaiting: true,
   disable: process.env.NODE_ENV === 'development',
-  runtimeCaching: [],
+  runtimeCaching: [
+    {
+      // Keep recently visited, non-sensitive page documents for offline reading.
+      // Authentication, admin and API routes are deliberately excluded.
+      urlPattern: /^https:\/\/shineybrainacademy\.com\.ng\/(?!api\/|admin\/|auth\/|login(?:\/|$)|register(?:\/|$)).*/,
+      handler: 'NetworkFirst',
+      options: {
+        cacheName: 'sba-pages-v1',
+        networkTimeoutSeconds: 3,
+        expiration: { maxEntries: 50, maxAgeSeconds: 14 * 24 * 60 * 60 },
+        cacheableResponse: { statuses: [0, 200] },
+      },
+    },
+    {
+      urlPattern: /^https:\/\/shineybrainacademy\.com\.ng\/_next\/static\//,
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'sba-static-v1',
+        expiration: { maxEntries: 250, maxAgeSeconds: 365 * 24 * 60 * 60 },
+        cacheableResponse: { statuses: [0, 200] },
+      },
+    },
+    {
+      urlPattern: /^https:\/\/shineybrainacademy\.com\.ng\/(?:.*\.(?:png|jpg|jpeg|webp|avif|svg|woff2?))$/i,
+      handler: 'StaleWhileRevalidate',
+      options: {
+        cacheName: 'sba-media-v1',
+        expiration: { maxEntries: 100, maxAgeSeconds: 30 * 24 * 60 * 60 },
+        cacheableResponse: { statuses: [0, 200] },
+      },
+    },
+  ],
+  fallbacks: {
+    document: '/offline',
+  },
 })
 const nextConfig = withPWA({
   async redirects() {
