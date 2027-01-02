@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api, useChannelMessages, describeError } from '@/lib/community/client';
-import { REALTIME_EVENTS } from '@/lib/community/shared';
+import { REALTIME_EVENTS, getLatestMessageIds } from '@/lib/community/shared';
 import { PollDialog } from './PollDialog';
 import { MessageItem } from './MessageItem';
 import { ImageLightbox } from './Attachments';
@@ -16,6 +16,7 @@ export function ChannelView({ community, channel, isStaff, isModerator, isMember
   const router = useRouter();
   const canRead = isStaff || isMember;
   const { messages, pinned, loading, loadingOlder, hasMore, error, status, loadOlder, send, broadcast, markRead, recordViews, upsert, remove, setPinned, catchUp } = useChannelMessages({ channelId: channel.id, communityId: community.id, enabled: canRead });
+  const latestMessageIds = getLatestMessageIds(messages, 2);
   const [replyTo, setReplyTo] = useState(null);
   const [threadId, setThreadId] = useState(initialThreadId ? Number(initialThreadId) : null);
   const [lightbox, setLightbox] = useState(null);
@@ -206,7 +207,7 @@ export function ChannelView({ community, channel, isStaff, isModerator, isMember
               </div>
               <ul className="space-y-0.5">
                 {group.items.map((message) => (
-                  <MessageItem key={message.id} message={message} onPollChanged={onPollChanged} isOwn={message.author_id === currentUserId} canModerate={isModerator} isHost={isStaff}
+                  <MessageItem key={message.id} message={message} showQuickReactions={latestMessageIds.has(message.id)} onPollChanged={onPollChanged} isOwn={message.author_id === currentUserId} canModerate={isModerator} isHost={isStaff}
                     onReply={setReplyTo} onOpenThread={(id) => { setThreadId(id); navigateThread?.(id); }} onReport={onReport} onDelete={onDelete} onPin={onPin} onReact={onReact} onEdit={onEdit} lightbox={setLightbox} />
                 ))}
               </ul>
@@ -228,7 +229,7 @@ export function ChannelView({ community, channel, isStaff, isModerator, isMember
         <aside className="hidden w-[380px] shrink-0 border-l border-slate-200 bg-white lg:flex lg:flex-col" aria-label="Thread">
           <ThreadView community={community} channel={channel} rootId={threadId} isStaff={isStaff} isModerator={isModerator} isMember={isMember} membership={membership} onClose={() => { setThreadId(null); navigateThread?.(null); }}
             onMessage={async (body) => { const message = await send(body); broadcast(REALTIME_EVENTS.MESSAGE_NEW, { message }); return message; }}
-            onReact={onReact} onDelete={onDelete} onReport={onReport} onFollow={onFollow} onPollChanged={onPollChanged} highlightId={initialMessageId} />
+            onReact={onReact} onDelete={onDelete} onReport={onReport} onOpenThread={(id) => { setThreadId(id); navigateThread?.(id); }} onFollow={onFollow} onPollChanged={onPollChanged} highlightId={initialMessageId} />
         </aside>
       )}
       {lightbox && <ImageLightbox attachment={lightbox} onClose={() => setLightbox(null)} />}
