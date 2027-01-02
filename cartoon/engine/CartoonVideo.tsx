@@ -162,8 +162,10 @@ const CartoonScene: React.FC<{
           });
           const state = characterStateAt(scene, c.ref, t) || c;
           const isActiveSpeaker = activeDialogue ? activeDialogue.speakerRef === c.ref : c.speaking;
-          const action = activeDialogue && !isActiveSpeaker ? "think" : (state.action || c.action);
-          const expression = activeDialogue && !isActiveSpeaker ? "confused" : (state.expression || c.expression);
+          const action = activeDialogue && !isActiveSpeaker && (!state.action || state.action === "idle" || state.action === "talk")
+            ? "think" : (state.action || c.action);
+          const expression = activeDialogue && !isActiveSpeaker && !state.actionStartAt
+            ? "confused" : (state.expression || c.expression);
           const x = state.x ?? c.x;
           const y = state.y ?? c.y;
           const actionStartAt = state.actionStartAt ?? 0;
