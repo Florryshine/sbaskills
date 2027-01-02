@@ -166,10 +166,12 @@ export interface SceneAssetProp {
   license?: string;  // licence travels with usage (attribution safety)
 }
 
+export type DialogueEmotion = "neutral" | "excited" | "curious" | "serious" | "calm" | "playful" | "dramatic" | "emphatic";
+
 export interface DialogueTurn {
   speakerRef: string;
   text: string;
-  emotion?: Expression;
+  emotion?: DialogueEmotion;
 }
 
 export interface StoryboardScene {
