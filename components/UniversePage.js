@@ -25,7 +25,6 @@ const toolsByUniverse = {
   ],
   AI_SKILLS: [
     { label: 'AI Playbook', href: '/ai-playbook', icon: '🤖' },
-    { label: 'Student Tools', href: '/tools', icon: '🛠️' },
   ],
 };
 
@@ -103,15 +102,25 @@ export default async function UniversePage({ slug }) {
         </div>
       </section>
 
-      <section className="bg-white border-b border-slate-100">
+      <section className="border-b border-slate-100 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap gap-3">
-            {tools.map((tool) => (
-              <Link key={tool.href} href={tool.href} className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-brand-blue hover:border-brand-blue hover:bg-blue-50 transition">
-                {tool.icon} {tool.label}
-              </Link>
-            ))}
+          <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.18em] text-slate-400">Explore this universe</p>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/community" className="rounded-full border border-slate-200 px-4 py-2.5 text-sm font-bold text-brand-blue hover:border-brand-blue hover:bg-blue-50">👥 Community</Link>
+            <Link href="/games" className="rounded-full border border-slate-200 px-4 py-2.5 text-sm font-bold text-brand-blue hover:border-brand-blue hover:bg-blue-50">🎮 Games</Link>
+            <Link href="/tools" className="rounded-full border border-slate-200 px-4 py-2.5 text-sm font-bold text-brand-blue hover:border-brand-blue hover:bg-blue-50">🛠️ Tools</Link>
+            <Link href="/dashboard" className="rounded-full border border-slate-200 px-4 py-2.5 text-sm font-bold text-brand-blue hover:border-brand-blue hover:bg-blue-50">📈 My progress</Link>
+            <Link href="/universes" className="rounded-full border border-blue-100 bg-blue-50 px-4 py-2.5 text-sm font-bold text-brand-blue hover:bg-blue-100">🌍 Switch universe</Link>
           </div>
+          {tools.length ? (
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+              {tools.map((tool) => (
+                <Link key={tool.href} href={tool.href} className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:border-brand-blue hover:text-brand-blue">
+                  {tool.icon} {tool.label}
+                </Link>
+              ))}
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -201,7 +210,7 @@ export default async function UniversePage({ slug }) {
         </section>
       ) : null}
 
-      <section className="py-16">
+      <section id="learning" className="py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-end justify-between gap-4">
             <div>

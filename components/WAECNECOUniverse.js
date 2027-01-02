@@ -6,36 +6,54 @@ import { createServerClient } from '@/lib/supabase-server';
 
 const sections = [
   {
-    eyebrow: 'STUDY',
+    eyebrow: 'LEARNING',
     title: 'Learn the subjects that matter',
     description: 'Build understanding first, then use questions and quizzes to check what you actually know.',
     items: [
-      { icon: '📚', title: 'Subjects & Topics', text: 'Your subject and topic learning hub is coming next.', href: '/waec-neco/study', action: 'Open study hub' },
-      { icon: '📖', title: 'Library', text: 'Read SBA study resources and learning materials.', href: '/library', action: 'Open library' },
+      { icon: '📚', title: 'Subjects & Topics', text: 'Study WAEC and NECO subjects topic by topic.', href: '/waec-neco/study', action: 'Open study hub' },
+      { icon: '📖', title: 'Shiney Library', text: 'Read SBA study resources and learning materials.', href: '/library', action: 'Open library' },
       { icon: '🧠', title: 'Flashcards', text: 'Use quick-recall cards to revise important ideas.', href: '/flashcards', action: 'Study cards' },
       { icon: '🎓', title: 'Courses', text: 'Follow structured lessons assigned to the WAEC & NECO world.', href: '/courses', action: 'Browse courses' },
+      { icon: '🎧', title: 'Audio Learning', text: 'Listen to educational audio and revision support.', href: '/audio', action: 'Listen and learn' },
     ],
   },
   {
     eyebrow: 'PRACTICE',
     title: 'Turn learning into exam practice',
-    description: 'Do not stop at reading. Solve questions, test yourself and find the topics you need to revisit.',
+    description: 'Solve questions, test yourself and find the topics you need to revisit.',
     items: [
       { icon: '📝', title: 'Past Questions', text: 'Practise WAEC and NECO questions by subject, year and exam type.', href: '/tools/past-questions?exam_type=WAEC', action: 'Practise questions' },
       { icon: '🧠', title: 'Quizzes', text: 'Test your understanding with published SBA quizzes.', href: '/quizzes', action: 'View quizzes' },
-      { icon: '🎮', title: 'Revision Games', text: 'Turn revision into quick interactive practice.', href: '/games', action: 'Play games' },
-      { icon: '⚡', title: 'Daily Challenge', text: 'Keep your study habit active with a daily challenge.', href: '/challenge', action: 'Take challenge' },
+      { icon: '✍️', title: 'Theory', text: 'Practise WAEC and NECO theory questions with marking guides.', href: '/waec-neco/theory', action: 'Practise theory' },
+      { icon: '📊', title: 'My Progress', text: 'Track your preparation and review your study activity.', href: '/dashboard', action: 'View progress' },
     ],
   },
   {
-    eyebrow: 'EXAM SKILLS',
-    title: 'Prepare for more than objective questions',
-    description: 'WAEC and NECO preparation needs objective practice, theory and practical readiness.',
+    eyebrow: 'COMMUNITY',
+    title: 'Learn together',
+    description: 'Connect with classmates, tutors and other students preparing for their examinations.',
     items: [
-      { icon: '✍️', title: 'Theory', text: 'Practise WAEC and NECO theory questions with marking guides.', href: '/waec-neco/theory', action: 'Practise theory' },
-      { icon: '🧪', title: 'Practical', text: 'Practical preparation is coming in Build 8E.', href: '#coming-next', action: 'Coming next' },
-      { icon: '📊', title: 'My Progress', text: 'Track your preparation as the WAEC & NECO system grows.', href: '/dashboard', action: 'View dashboard' },
-      { icon: '🎯', title: 'Next Move', text: 'Your personalised weak-topic recommendations arrive in Build 8F.', href: '#coming-next', action: 'Coming next' },
+      { icon: '👥', title: 'Student Community', text: 'Join subject classrooms, discussions and study groups.', href: '/community', action: 'Enter community' },
+    ],
+  },
+  {
+    eyebrow: 'GAMES',
+    title: 'Make revision engaging',
+    description: 'Use challenges and games to strengthen recall and build consistent study habits.',
+    items: [
+      { icon: '🎮', title: 'Revision Games', text: 'Turn revision into quick interactive practice.', href: '/games', action: 'Play games' },
+      { icon: '⚡', title: 'Daily Challenge', text: 'Keep your study habit active with a daily challenge.', href: '/challenge', action: 'Take challenge' },
+      { icon: '👹', title: 'Boss Battles', text: 'Test your knowledge in topic-based battles.', href: '/boss', action: 'Enter a battle' },
+      { icon: '🏆', title: 'Achievements', text: 'View the badges and milestones you have earned.', href: '/achievements', action: 'View achievements' },
+      { icon: '🥇', title: 'Leaderboard', text: 'See how you rank alongside other SBA learners.', href: '/leaderboard', action: 'View leaderboard' },
+    ],
+  },
+  {
+    eyebrow: 'TOOLS',
+    title: 'Plan and check your progress',
+    description: 'Use practical tools to organise revision and understand your academic options.',
+    items: [
+      { icon: '🛠️', title: 'Student Tools Hub', text: 'Open grade calculators, study planning tools and other student utilities.', href: '/tools', action: 'Explore student tools' },
     ],
   },
 ];

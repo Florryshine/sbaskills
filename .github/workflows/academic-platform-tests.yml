@@ -18,6 +18,17 @@ on:
       - "components/cbt/**"
       - "components/JAMBProgress.js"
       - "components/JAMBUniverse.js"
+      - "components/StudentCommandCenter.js"
+      - "components/StudentDestinationHub.js"
+      - "components/WAECNECOUniverse.js"
+      - "components/UniversePage.js"
+      - "components/Navbar.js"
+      - "app/universes/page.js"
+      - "app/onboarding/page.js"
+      - "app/tools/page.js"
+      - "lib/studentExperience.js"
+      - "tests/student-experience-navigation.test.mjs"
+      - "package.json"
       - "lib/jamb-exam.js"
       - "lib/subjectClassrooms.js"
       - "app/api/admin/jamb-mocks/**"
@@ -65,6 +76,7 @@ jobs:
           node --check lib/quizParser.js
           node --check lib/student-followups.js
           node --check lib/student-followups-policy.mjs
+          node --check lib/studentExperience.js
           node --check app/api/admin/student-interventions/route.js
           node --check app/api/admin/jamb-readiness/route.js
           node --check app/api/admin/jamb-mocks/route.js
@@ -74,4 +86,4 @@ jobs:
           node --check lib/jamb-exam.js
           node --check lib/subjectClassrooms.js
       - name: Run focused academic platform tests
-        run: node --test tests/quiz-parser.test.mjs tests/student-followups-policy.test.mjs tests/jamb-cbt.test.mjs
+        run: node --test tests/quiz-parser.test.mjs tests/student-followups-policy.test.mjs tests/jamb-cbt.test.mjs tests/student-experience-navigation.test.mjs

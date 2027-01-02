@@ -5,7 +5,7 @@ import { generateToolMetadata } from '@/lib/seo';
 
 export const metadata = generateToolMetadata({
   title: 'Student Tools Hub',
-  description: 'Use free student tools for JAMB UTME and Nigerian university admission: calculate JAMB aggregate scores, check subject combinations and cut-off marks, estimate admission chances, calculate WAEC grades and CGPA, search past questions, and build a personalised study timetable.',
+  description: 'Use free student tools for JAMB UTME and Nigerian university admission: calculate JAMB aggregate scores, check subject combinations and cut-off marks, estimate admission chances, calculate WAEC grades and CGPA, and build a personalised study timetable.',
   path: '/tools',
   keywords: ['student tools', 'JAMB tools', 'WAEC tools', 'calculator', 'study tools', 'Nigerian students'],
 });
@@ -58,15 +58,6 @@ const tools = [
     href: '/tools/cut-off-mark',
     category: 'Academic',
   },
-  {
-    name: 'Past Question Search',
-    description: 'Find exam practice questions by subject, year and exam type to prepare for JAMB UTME, WAEC, NECO and Post-UTME. Use practice to test recall, understand question patterns and identify weak topics.',
-    icon: '📝',
-    href: '/tools/past-questions',
-    category: 'Academic',
-    popular: true,
-  },
-
   // ── Study & AI Tools ──
   {
     name: 'Study Timetable Generator',
@@ -86,33 +77,9 @@ const tools = [
     ai: true,
   },
 
-  // ── Engagement / Games ──
-  {
-    name: 'Daily Challenge',
-    description: 'Test your knowledge with a new quiz every day. Earn XP and streak!',
-    icon: '⚡',
-    href: '/challenge',
-    category: 'Games',
-    popular: true,
-  },
-  {
-    name: 'Boss Battles',
-    description: 'Defeat exam-topic bosses by answering questions correctly.',
-    icon: '👹',
-    href: '/boss',
-    category: 'Games',
-    popular: true,
-  },
-  {
-    name: 'Achievements',
-    description: 'Collect badges by completing challenges and defeating bosses.',
-    icon: '🏆',
-    href: '/achievements',
-    category: 'Games',
-  },
 ];
 
-const categories = ['Academic', 'Study', 'Games'];
+const categories = ['Academic', 'Study'];
 
 export default function ToolsPage() {
   return (

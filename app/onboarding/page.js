@@ -54,7 +54,7 @@ export default function OnboardingPage() {
       if (profileError) {
         setErrorMessage('We could not load your saved profile. Please refresh and try again.');
       } else if (profile?.onboarding_completed && !editMode) {
-        router.replace('/dashboard');
+        router.replace('/universes');
         return;
       }
       if (profile) {
@@ -179,7 +179,7 @@ export default function OnboardingPage() {
         if (targetError) console.warn('JAMB exam target record was not updated:', targetError.message);
       }
       try { window.localStorage.removeItem('sba_onboarding_' + user.id); } catch (e) {}
-      router.push('/dashboard');
+      router.push('/universes');
       router.refresh();
     } catch (error) {
       setErrorMessage(error?.message || 'We could not save your details. Please try again.');

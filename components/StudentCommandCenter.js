@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
+import StudentDestinationHub from '@/components/StudentDestinationHub';
 import Footer from '@/components/Footer';
 import { createBrowserClient } from '@/lib/supabase';
 import { getUserPoints, updateStreak } from '@/lib/gamification';
@@ -192,6 +193,7 @@ export default function StudentCommandCenter() {
       <Navbar />
       <main className="min-h-screen bg-slate-50 pb-16">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+          <StudentDestinationHub />
           <section className="rounded-3xl bg-brand-blue p-6 text-white shadow-sm sm:p-8">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div>
