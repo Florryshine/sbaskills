@@ -42,3 +42,27 @@ test('separates overlapping characters and shifts their timed choreography with 
   assert.equal(result.beats[0].x, 830);
   assert.equal(cast[1].x, 350);
 });
+
+test('uses the full narration when generated dialogue turns omit lesson content', () => {
+  const narration = 'Plants capture sunlight. Water enters through roots. Carbon dioxide enters through leaf pores. Chlorophyll absorbs light energy and helps make glucose.';
+  const turns = createDialogueTurns({
+    narration,
+    dialogueTurns: [{ speakerRef: 'a', text: 'Plants capture sunlight.' }, { speakerRef: 'b', text: 'That is interesting.' }],
+  }, ['a', 'b']);
+  const spoken = turns.map((turn) => turn.text).join(' ').toLowerCase();
+  for (const word of narration.toLowerCase().match(/[a-z]+/g)) {
+    assert.ok(spoken.includes(word), `missing narration word: ${word}`);
+  }
+  assert.ok(turns.length >= 3);
+  assert.ok(turns.every((turn) => turn.text.split(/\s+/).length <= 14));
+});
+
+test('detects omitted facts even when generated dialogue has the same word count', () => {
+  const narration = 'Plants capture sunlight and water enters roots';
+  const turns = createDialogueTurns({
+    narration,
+    dialogueTurns: [{ speakerRef: 'a', text: 'Plants capture sunlight and roots store water' }],
+  }, ['a', 'b']);
+  const spoken = turns.map((turn) => turn.text).join(' ').toLowerCase();
+  for (const word of narration.toLowerCase().match(/[a-z]+/g)) assert.ok(spoken.includes(word), `missing narration word: ${word}`);
+});
