@@ -109,3 +109,20 @@ export function separateCastMembers(cast = [], beats = []) {
   }
   return { cast: nextCast, beats: nextBeats };
 }
+
+const FEMALE_PRESETS = new Set(['ada', 'zainab', 'ngozi', 'kemi']);
+const MALE_PRESETS = new Set(['tobi', 'chidi', 'emeka', 'musa']);
+
+// Character voice follows the character identity, never their array position.
+// Explicit host_a/host_b overrides win; legacy preset metadata is normalized.
+export function voiceForCharacter(character = {}, fallbackIndex = 0) {
+  const explicit = String(character.voice || character.dna?.voice || '').toLowerCase();
+  if (explicit === 'host_a' || explicit === 'host_b') return explicit;
+  const preset = String(character.presetKey || '').toLowerCase();
+  if (FEMALE_PRESETS.has(preset)) return 'host_a';
+  if (MALE_PRESETS.has(preset)) return 'host_b';
+  const name = String(character.name || '').trim().toLowerCase();
+  if (name === 'ada' || name === 'zainab' || name === 'ngozi' || name === 'kemi') return 'host_a';
+  if (name === 'tobi' || name === 'chidi' || name === 'emeka' || name === 'musa') return 'host_b';
+  return fallbackIndex % 2 === 0 ? 'host_a' : 'host_b';
+}

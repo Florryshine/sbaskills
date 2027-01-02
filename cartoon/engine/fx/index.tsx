@@ -1,6 +1,6 @@
 // FX layer: speech/thought bubbles, transitions, confetti, captions, labels.
 import React from "react";
-import type { Transition, CameraMove, Orientation } from "../types";
+import type { Transition, Orientation } from "../types";
 import { interpolate, spring, useVideoConfig } from "remotion";
 import { seededRand } from "../palette";
 
@@ -164,21 +164,7 @@ export function TransitionOverlay({ kind, t, W, H, entering }: { kind: Transitio
 }
 
 // ---------------- Camera ----------------
-export function cameraTransform(move: CameraMove, t: number, duration: number): { scale: number; tx: number; ty: number } {
-  const p = Math.min(1, Math.max(0, t / Math.max(0.001, duration)));
-  switch (move) {
-    case "zoom-in":
-      return { scale: 1 + 0.1 * p, tx: 0, ty: -10 * p };
-    case "zoom-out":
-      return { scale: 1.12 - 0.12 * p, tx: 0, ty: 8 * p };
-    case "pan-left":
-      return { scale: 1.1, tx: 60 * (p - 0.5), ty: 0 };
-    case "pan-right":
-      return { scale: 1.1, tx: -60 * (p - 0.5), ty: 0 };
-    default:
-      return { scale: 1, tx: 0, ty: 0 };
-  }
-}
+export { cameraTransform } from "./camera-motion.js";
 
 // ---------------- Subtitles (word-highlighted) ----------------
 export function SubtitleBar({ W, H, text, progress, t, active }: {

@@ -173,7 +173,11 @@ const CartoonScene: React.FC<{
           const talkOpen = activeDialogue
             ? (isActiveSpeaker ? lipSyncAt(t - LEAD - activeDialogue.startSeconds, activeDialogue.words || [], seedBase + i) : 0)
             : (c.speaking ? lipSyncAt(t - LEAD, speakingWords, seedBase + i) : 0);
-          const charScale = (c.scale ?? 1) * charBaseScale;
+          // Shrink presenters in microscopic teaching worlds so the journey reads visually.
+          const immersiveScale = scene.visualConcept === "leaf-world" || scene.visualConcept === "bloodstream"
+            ? interpolate(t, [0.1, 1.45], [1, 0.58], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+            : 1;
+          const charScale = (c.scale ?? 1) * charBaseScale * immersiveScale;
           const flip = x > 500; // characters on the right face left by default
           // Timed beats move the character between authored keyframe positions.
           const animatedX = characterX({

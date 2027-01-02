@@ -263,61 +263,48 @@ function Bloodstream({ W, H, t, seed }: ConceptProps) {
 // ================= LEAF WORLD =================
 function LeafWorld({ W, H, t, seed }: ConceptProps) {
   const rnd = seededRand(seed);
+  const reveal = Math.min(1, Math.max(0, (t - 0.25) / 1.15));
   return (
     <g>
       <defs>
-        <radialGradient id="leaf-grad" cx="0.5" cy="0.4" r="0.9">
-          <stop offset="0" stopColor="#7ed957" />
-          <stop offset="1" stopColor="#2e7d32" />
-        </radialGradient>
+        <linearGradient id="leaf-tissue-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b7e878" /><stop offset="1" stopColor="#3d8b43" /></linearGradient>
+        <linearGradient id="leaf-cutaway" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d9f5a4" /><stop offset="1" stopColor="#80c95a" /></linearGradient>
       </defs>
-      <rect x={0} y={0} width={W} height={H} fill="url(#leaf-grad)" />
-      {/* giant palisade cells backdrop */}
+      <rect width={W} height={H} fill="#245f35" />
+      {/* Recognisable whole-leaf silhouette fades into the microscopic cutaway. */}
+      <g opacity={1 - reveal * 0.82} transform={`translate(${W * 0.5} ${H * 0.49}) scale(${0.7 + reveal * 0.35})`}>
+        <path d={`M ${-W * 0.42} 0 Q ${-W * 0.12} ${-H * 0.48} ${W * 0.42} ${-H * 0.02} Q ${W * 0.12} ${H * 0.42} ${-W * 0.42} 0 Z`} fill="#69bd4c" stroke="#d8f5a5" strokeWidth={Math.max(8, W * 0.012)} />
+        <path d={`M ${-W * 0.4} 0 Q 0 ${-H * 0.03} ${W * 0.4} ${-H * 0.02} M 0 0 Q ${-W * 0.12} ${-H * 0.17} ${-W * 0.22} ${-H * 0.25} M 0 0 Q ${W * 0.1} ${H * 0.13} ${W * 0.23} ${H * 0.24}`} fill="none" stroke="#d7f3a2" strokeWidth={Math.max(5, W * 0.008)} />
+      </g>
+      {/* Leaf cross-section: epidermis, palisade layer, spongy mesophyll and lower epidermis. */}
+      <g opacity={0.22 + reveal * 0.78}>
+        <rect x={W * 0.035} y={H * 0.105} width={W * 0.93} height={H * 0.79} rx={W * 0.035} fill="url(#leaf-cutaway)" stroke="#e8ffc6" strokeWidth={Math.max(6, W * 0.009)} />
+        <rect x={W * 0.045} y={H * 0.13} width={W * 0.91} height={H * 0.09} rx={H * 0.025} fill="#a5d86c" stroke="#4e963d" strokeWidth={4} />
+        <rect x={W * 0.045} y={H * 0.79} width={W * 0.91} height={H * 0.075} rx={H * 0.02} fill="#a5d86c" stroke="#4e963d" strokeWidth={4} />
+        {Array.from({ length: 9 }).map((_, i) => {
+          const x = W * (0.09 + i * 0.1);
+          return <g key={`p-${i}`}><rect x={x} y={H * 0.235} width={W * 0.075} height={H * 0.245} rx={W * 0.025} fill="#c4eb83" stroke="#5d9d42" strokeWidth={3} />
+            {Array.from({ length: 5 }).map((__, j) => <ellipse key={j} cx={x + W * (0.018 + (j % 2) * 0.036)} cy={H * (0.27 + j * 0.038)} rx={W * 0.009} ry={H * 0.009} fill="#258a43" />)}</g>;
+        })}
+        {Array.from({ length: 11 }).map((_, i) => <ellipse key={`s-${i}`} cx={W * (0.08 + (i % 6) * 0.15) + Math.sin(i * 2.2) * W * 0.012} cy={H * (0.56 + Math.floor(i / 6) * 0.13)} rx={W * 0.047} ry={H * 0.055} fill="#b9e98a" stroke="#609d49" strokeWidth={3} />)}
+        <path d={`M ${W * 0.08} ${H * 0.72} Q ${W * 0.5} ${H * 0.67} ${W * 0.92} ${H * 0.72} M ${W * 0.5} ${H * 0.7} L ${W * 0.36} ${H * 0.57} M ${W * 0.5} ${H * 0.7} L ${W * 0.66} ${H * 0.56}`} fill="none" stroke="#d8f2a5" strokeWidth={Math.max(8, W * 0.012)} strokeLinecap="round" />
+        <g transform={`translate(${W * 0.5} ${H * 0.84})`}><ellipse cx={-W * 0.018} cy={0} rx={W * 0.018} ry={H * 0.035} fill="#3d9a52" stroke="#245f35" strokeWidth={4} /><ellipse cx={W * 0.018} cy={0} rx={W * 0.018} ry={H * 0.035} fill="#3d9a52" stroke="#245f35" strokeWidth={4} /><ellipse cx={0} cy={0} rx={W * 0.009} ry={H * 0.026} fill="#244b30" /></g>
+      </g>
+      {/* Chloroplasts drift through the cells; oxygen bubbles rise toward the stoma. */}
+      {Array.from({ length: 12 }).map((_, i) => {
+        const x = (rnd() * W + t * (8 + rnd() * 13)) % (W + 100) - 50;
+        const y = H * (0.31 + rnd() * 0.36) + Math.sin(t * 0.9 + i) * H * 0.025;
+        return <g key={`c-${i}`} transform={`translate(${x} ${y}) rotate(${t * 22 + i * 29})`}><ellipse rx={W * 0.019} ry={H * 0.012} fill="#258a43" stroke="#1e6535" strokeWidth={3} /><path d={`M ${-W * 0.012} 0 L ${W * 0.012} 0`} stroke="#b7e878" strokeWidth={3} /></g>;
+      })}
       {Array.from({ length: 8 }).map((_, i) => {
-        const cw = W / 4;
-        const x = (i % 4) * cw;
-        const y = Math.floor(i / 4) * H * 0.52;
-        return (
-          <rect key={i} x={x + 8} y={y + 8} width={cw - 16} height={H * 0.5} rx={26} fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.18)" strokeWidth={4} />
-        );
+        const p = (t * 0.18 + i * 0.13) % 1;
+        const x = W * 0.5 + Math.sin(i * 2.1) * W * 0.035;
+        const y = H * (0.82 - p * 0.44);
+        return <g key={`o-${i}`} opacity={Math.sin(p * Math.PI) * 0.9}><circle cx={x} cy={y} r={W * 0.008 + (i % 3) * 2} fill="#dff8ff" stroke="#8bd8f2" strokeWidth={3} /><circle cx={x - 3} cy={y - 3} r={3} fill="#fff" /></g>;
       })}
-      {/* sunbeams */}
-      {Array.from({ length: 4 }).map((_, i) => {
-        const a = -30 + i * 20;
-        return (
-          <rect key={i} x={W * (0.2 + i * 0.2)} y={-H * 0.2} width={W * 0.05} height={H * 1.4} fill="#fff9c4" opacity={0.13 + Math.sin(t * 1.2 + i) * 0.05} transform={`rotate(${a} ${W * (0.2 + i * 0.2)} 0)`} />
-        );
-      })}
-      {/* chloroplasts drifting */}
-      {Array.from({ length: 8 }).map((_, i) => {
-        const x = (rnd() * W + t * (10 + rnd() * 16)) % (W + 120) - 60;
-        const y = H * rnd() + Math.sin(t * 0.9 + i * 2.2) * H * 0.03;
-        return (
-          <g key={i} transform={`translate(${x} ${y}) rotate(${t * 20 + i * 40})`}>
-            <ellipse cx={0} cy={0} rx={34} ry={22} fill="#3f9142" stroke="#2a5f2d" strokeWidth={4} />
-            {Array.from({ length: 4 }).map((__, j) => (
-              <circle key={j} cx={-14 + j * 9} cy={j % 2 ? -5 : 6} r={6} fill="#2a5f2d" opacity={0.75} />
-            ))}
-          </g>
-        );
-      })}
-      {/* oxygen bubbles rising */}
-      {Array.from({ length: 10 }).map((_, i) => {
-        const speed = 40 + rnd() * 50;
-        const y = H - ((t * speed + rnd() * H * 2) % (H * 1.2));
-        const x = W * rnd();
-        return (
-          <g key={i} opacity={0.7}>
-            <circle cx={x} cy={y} r={7 + rnd() * 9} fill="rgba(210,245,255,0.55)" stroke="#bfeaff" strokeWidth={2.5} />
-            <circle cx={x - 3} cy={y - 3} r={2.5} fill="#fff" />
-          </g>
-        );
-      })}
-      {/* water droplets sliding */}
-      {Array.from({ length: 3 }).map((_, i) => {
-        const y = (t * 26 + i * H * 0.4) % (H * 1.1);
-        return <path key={i} d={`M ${W * (0.14 + i * 0.32)} ${y} q 10 16 0 24 q -11 -8 0 -24 Z`} fill="#bfeaff" opacity={0.8} />;
-      })}
+      <g fontFamily="Nunito, sans-serif" fontWeight={900} fontSize={Math.max(18, W * 0.022)} fill="#173f25" stroke="#eaffd4" strokeWidth={3} paintOrder="stroke">
+        <text x={W * 0.08} y={H * 0.09}>LEAF CROSS-SECTION</text><text x={W * 0.08} y={H * 0.255}>PALISADE CELLS</text><text x={W * 0.73} y={H * 0.64}>AIR SPACES</text><text x={W * 0.54} y={H * 0.91}>STOMA</text>
+      </g>
     </g>
   );
 }

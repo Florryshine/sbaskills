@@ -66,3 +66,14 @@ test('detects omitted facts even when generated dialogue has the same word count
   const spoken = turns.map((turn) => turn.text).join(' ').toLowerCase();
   for (const word of narration.toLowerCase().match(/[a-z]+/g)) assert.ok(spoken.includes(word), `missing narration word: ${word}`);
 });
+
+test('assigns the Nigerian female voice to Ada regardless of character order', async () => {
+  const { voiceForCharacter } = await import('./cartoon-dialogue.js');
+  assert.equal(voiceForCharacter({ ref: 'ada', name: 'Ada', presetKey: 'ada' }, 0), 'host_a');
+  assert.equal(voiceForCharacter({ ref: 'tobi', name: 'Tobi', presetKey: 'tobi' }, 1), 'host_b');
+});
+
+test('honours an explicit character voice override before preset defaults', async () => {
+  const { voiceForCharacter } = await import('./cartoon-dialogue.js');
+  assert.equal(voiceForCharacter({ ref: 'x', presetKey: 'tobi', voice: 'host_a' }, 0), 'host_a');
+});

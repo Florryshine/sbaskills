@@ -43,7 +43,7 @@ const { synthesizeLine, getAudioMimeType, getAudioExtension } = await import('..
 const { normalizeAudio } = await import('../lib/whiteboard/audio.js');
 const { generateStoryboard } = await import('../cartoon/server/storyboard.ts');
 const { wordsFor, countWords } = await import('./cartoon-timing.js');
-const { createDialogueTurns, separateCastMembers } = await import('./cartoon-dialogue.js');
+const { createDialogueTurns, separateCastMembers, voiceForCharacter } = await import('./cartoon-dialogue.js');
 const { failureDisposition } = await import('./cartoon-job-policy.js');
 const { buildMusicPlan } = await import('../lib/motion/direction-engine.js');
 const { renderMusicBed } = await import('../lib/motion/audio/music.js');
@@ -300,8 +300,14 @@ async function narrateScenes(job, project, spec) {
     const dialogueTurns = createDialogueTurns(scene, (scene.cast || []).map((member) => member.ref));
     scene.dialogueTurns = dialogueTurns;
     const savedSegments = existing[scene.id]?.dialogueSegments || [];
+    const plannedVoices = dialogueTurns.map((turn) => {
+      const characterIndex = spec.characters.findIndex((character) => character.ref === turn.speakerRef);
+      const character = spec.characters.find((item) => item.ref === turn.speakerRef) || {};
+      return voiceForCharacter(character, Math.max(0, characterIndex));
+    });
     if (savedSegments.length === dialogueTurns.length && savedSegments.every((segment, index) =>
-      segment.text === dialogueTurns[index].text && segment.speakerRef === dialogueTurns[index].speakerRef)) continue;
+      segment.text === dialogueTurns[index].text && segment.speakerRef === dialogueTurns[index].speakerRef &&
+      segment.voice === plannedVoices[index])) continue;
     const segments = [];
     let cursor = 0;
     for (let turnIndex = 0; turnIndex < dialogueTurns.length; turnIndex++) {
@@ -310,7 +316,8 @@ async function narrateScenes(job, project, spec) {
       await setStage(job, 'narrating', 15 + ((i + turnIndex / dialogueTurns.length) / spec.scenes.length) * 48,
         `Narrating scene ${i + 1}/${spec.scenes.length}, dialogue ${turnIndex + 1}/${dialogueTurns.length}`);
       const speakerIndex = Math.max(0, spec.characters.findIndex((character) => character.ref === turn.speakerRef));
-      const voice = speakerIndex % 2 === 0 ? 'host_a' : 'host_b';
+      const character = spec.characters.find((item) => item.ref === turn.speakerRef) || {};
+      const voice = voiceForCharacter(character, speakerIndex);
       const raw = await synthesizeLine(turn.text, voice, turn.emotion || 'neutral');
       const source = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
       const normalized = normalizeAudio(source, getAudioMimeType(source));
@@ -324,7 +331,7 @@ async function narrateScenes(job, project, spec) {
       const durationSeconds = await probeDuration(localFile, turn.text, buffer);
       const storedAudio = await uploadStoredAsset({ supabase, bucket: AUDIO_BUCKET, storagePath, buffer, contentType: mimeType });
       segments.push({
-        speakerRef: turn.speakerRef, text: turn.text, audioUrl: storedAudio.url, storagePath,
+        speakerRef: turn.speakerRef, voice, text: turn.text, audioUrl: storedAudio.url, storagePath,
         startSeconds: Number(cursor.toFixed(3)), durationSeconds: Number(durationSeconds.toFixed(3)),
         words: wordsFor(turn.text, durationSeconds, 0),
       });
