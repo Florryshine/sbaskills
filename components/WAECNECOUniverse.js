@@ -53,10 +53,7 @@ const sections = [
     title: 'Plan and check your progress',
     description: 'Use practical tools to organise revision and understand your academic options.',
     items: [
-      { icon: '📊', title: 'WAEC Grade Calculator', text: 'Calculate grade points and review your subject performance.', href: '/tools/waec-grade-calculator', action: 'Calculate grades' },
-      { icon: '📅', title: 'Study Timetable', text: 'Build a revision timetable around your available study hours.', href: '/tools/study-timetable', action: 'Plan my study' },
-      { icon: '🌞', title: 'Daily Mentor', text: 'Get a daily study prompt and encouragement to stay consistent.', href: '/tools/daily-mentor', action: 'Open Daily Mentor' },
-      { icon: '🔎', title: 'Past Question Search', text: 'Search the wider SBA question bank by exam and subject.', href: '/past-question-search', action: 'Search questions' },
+      { icon: '🛠️', title: 'Student Tools Hub', text: 'Open grade calculators, study planning tools and other student utilities.', href: '/tools', action: 'Explore student tools' },
     ],
   },
 ];
