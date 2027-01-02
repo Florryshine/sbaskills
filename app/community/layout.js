@@ -1,5 +1,4 @@
 import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
 import { CommunityProvider } from '@/components/community/CommunityProvider';
 import { Toaster } from 'sonner';
 
@@ -9,8 +8,9 @@ export default function CommunityLayout({ children }) {
   return (
     <CommunityProvider>
       <Navbar />
-      <main className="min-h-[calc(100dvh-4rem)] bg-slate-50">{children}</main>
-      <Footer />
+      {/* No site footer here: the channel shell is a full-height chat app -
+          a scrollable footer below the composer creates dead scroll space. */}
+      <main className="bg-slate-50">{children}</main>
       <Toaster richColors position="top-center" duration={4000} visibleToasts={2} />
     </CommunityProvider>
   );

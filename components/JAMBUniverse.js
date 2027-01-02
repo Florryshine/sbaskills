@@ -10,7 +10,9 @@ const sections = [
     title: 'Turn study into questions',
     description: 'Train with the question bank, quizzes and daily challenges instead of only reading.',
     items: [
-      { icon: '📝', title: 'Past Questions', text: 'Search JAMB questions by subject, topic and year.', href: '/jamb/practice', action: 'Practice now' },
+      { icon: '💻', title: 'Full CBT Exam', text: 'Sit a complete UTME-style exam with your exact four subjects — timed, with question navigation and flagging.', href: '/jamb/cbt', action: 'Start a CBT exam' },
+      { icon: '🧪', title: 'Mock Exams', text: 'Full mock sittings for Science, Arts and Social Science combinations, scored by subject.', href: '/jamb/mock', action: 'Take a mock' },
+      { icon: '📝', title: 'Quick Practice', text: 'Ten targeted questions on any subject or topic, picked from your weakest areas.', href: '/jamb/practice', action: 'Practice now' },
       { icon: '⚡', title: 'Daily Challenge', text: 'Take the daily timed challenge and keep your streak alive.', href: '/challenge', action: 'Take challenge' },
       { icon: '🎮', title: 'Revision Games', text: 'Revise topics through quick interactive games.', href: '/games', action: 'Play games' },
       { icon: '🧠', title: 'Quizzes', text: 'Test what you know with published SBA quizzes.', href: '/quizzes', action: 'View quizzes' },
@@ -80,8 +82,14 @@ export default async function JAMBUniverse() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/jamb/practice" className="rounded-xl bg-brand-yellow px-5 py-3 text-sm font-extrabold text-brand-dark shadow-sm hover:opacity-90">
-                📝 Start practising
+              <Link href="/jamb/cbt" className="rounded-xl bg-brand-yellow px-5 py-3 text-sm font-extrabold text-brand-dark shadow-sm hover:opacity-90">
+                💻 Sit a full CBT exam
+              </Link>
+              <Link href="/jamb/mock" className="rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-extrabold text-white hover:bg-white/15">
+                🧪 Mock exams
+              </Link>
+              <Link href="/jamb/practice" className="rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-extrabold text-white hover:bg-white/15">
+                📝 Quick practice
               </Link>
               <Link href="/jamb/progress" className="rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-extrabold text-white hover:bg-white/15">
                 📊 My progress

@@ -6,6 +6,7 @@ import { tokenizeMessageContent, DEFAULT_REACTIONS, truncate } from '@/lib/commu
 import { Avatar, RoleBadge, timeAgo, fullTime, Modal } from './ui';
 import { AttachmentList, ImageLightbox } from './Attachments';
 import { PollCard } from './PollCard';
+import { ViewersDialog } from './ViewersDialog';
 
 const MENU = {
   report: ['spam', 'abuse', 'harassment', 'cheating', 'off_topic', 'other'],
@@ -37,6 +38,7 @@ export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete
   const [editing, setEditing] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [viewsOpen, setViewsOpen] = useState(false);
   const menuRef = useRef(null);
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -49,6 +51,9 @@ export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete
   const canDelete = isOwn || canModerate;
   const canPin = canModerate && !message.reply_to_id;
   const showMenu = canEdit || canDelete || canPin || onReport;
+  // viewer_count is computed only for moderators of the community (null for
+  // everyone else), so its presence is exactly the permission check.
+  const canSeeViews = typeof message.viewer_count === 'number';
 
   return (
     <li id={`m-${message.id}`} className={`group relative flex gap-3 px-3 py-1.5 sm:px-4 ${message.is_pinned ? 'bg-yellow-50/60' : ''} ${isHost ? '' : ''}`} data-message-id={message.id}>
@@ -87,14 +92,20 @@ export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete
             const mine = (message.my_reactions || []).includes(emoji);
             return (
               <button key={emoji} type="button" onClick={() => onReact?.(message.id, emoji, !mine)} aria-pressed={mine} aria-label={`${count} ${emoji} reactions${mine ? ', you reacted' : ''}`}
-                className={`rounded-full border px-2 py-0.5 text-xs transition ${mine ? 'border-brand-blue bg-blue-50 text-brand-blue' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}>
+                className={`min-h-[32px] rounded-full border px-2.5 py-1 text-xs transition ${mine ? 'border-brand-blue bg-blue-50 text-brand-blue' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}>
                 <span aria-hidden="true">{emoji}</span> <span className="font-semibold">{count}</span>
               </button>
             );
           })}
           {message.reply_count > 0 && (
-            <button type="button" onClick={() => onOpenThread?.(message.id)} className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-brand-blue hover:border-brand-blue/40">
+            <button type="button" onClick={() => onOpenThread?.(message.id)} className="min-h-[32px] rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-brand-blue hover:border-brand-blue/40">
               💬 {message.reply_count} {message.reply_count === 1 ? 'reply' : 'replies'}
+            </button>
+          )}
+          {canSeeViews && (
+            <button type="button" onClick={() => setViewsOpen(true)} aria-label={`${message.viewer_count} people viewed this message`} title="Who viewed this message"
+              className="min-h-[32px] rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500 hover:border-brand-blue/40 hover:text-brand-blue">
+              👁 {message.viewer_count}
             </button>
           )}
           {message.followed_by_me && <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Following</span>}
@@ -103,7 +114,7 @@ export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete
 
       {showMenu && (
         <div ref={menuRef} className="absolute right-2 top-2 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
-          <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-label="Message actions" aria-expanded={menuOpen} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">⋯</button>
+          <button type="button" onClick={() => setMenuOpen((open) => !open)} aria-label="Message actions" aria-expanded={menuOpen} className="min-h-[36px] min-w-[36px] rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">⋯</button>
           {menuOpen && (
             <div className="absolute right-0 z-20 mt-1 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-xl">
               {onReact && <div className="border-b border-slate-100 px-2 py-1.5"><ReactionPicker onPick={(emoji) => { onReact(message.id, emoji, true); setMenuOpen(false); }} /></div>}
@@ -121,6 +132,7 @@ export function MessageItem({ message, onReply, onOpenThread, onReport, onDelete
       <ConfirmDialog open={confirmDelete} title={isOwn ? 'Delete this message?' : 'Remove this message?'} hint={isOwn ? 'It will be hidden for everyone. This cannot be undone.' : 'A moderation note is recorded. Enter a reason for the audit trail.'} needsReason={!isOwn} onCancel={() => setConfirmDelete(false)}
         onConfirm={async (reason) => { await onDelete?.(message.id, reason); setConfirmDelete(false); }} />
       <ReportDialog open={reportOpen} onClose={() => setReportOpen(false)} onSubmit={async (reason, details) => { await onReport?.(message.id, reason, details); setReportOpen(false); }} />
+      {canSeeViews && <ViewersDialog open={viewsOpen} messageId={message.id} onClose={() => setViewsOpen(false)} />}
     </li>
   );
 }

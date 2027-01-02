@@ -14,3 +14,13 @@ stickman-studio-fix.patch
 zach-3d-production-engine-upgrade.patch
 render-output/
 public/story-animation/stick-figure/fonts/
+
+# Next.js build output (must never be committed)
+.next/
+
+# Build-time PWA service worker output
+public/sw.js
+public/workbox-*.js
+
+# Crash dumps
+core

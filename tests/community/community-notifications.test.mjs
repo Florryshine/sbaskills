@@ -70,3 +70,46 @@ test('students can read and mark their own notifications but never insert', asyn
   assert.equal(unread.rows[0].n, 0);
   await asUser(db, students[2], (d) => expectError(d, `insert into public.student_notifications (user_id, type, title, body) values ($1, 'X', 't', 'b')`, [students[3]], ['42501']));
 });
+
+// ---------------------------------------------------------------------------
+// Direct-notification path: "nothing" preference and cross-community scope.
+// ---------------------------------------------------------------------------
+test('direct mentions still highlight but stay silent for members who chose "nothing"', async () => {
+  const { db, students, general } = await setup();
+  const sender = await createUser(db, { name: 'Tutor Tunde', role: 'tutor' });
+  // students[1] has notify_level = 'none' (set in setup).
+  const resolved = await asUser(db, sender, (d) =>
+    d.query(`select * from public.community_resolve_notify_targets($1, $2, null, null, $3::uuid[])`,
+      [general.id, sender, [students[1], students[2]]]));
+  const [row] = resolved.rows;
+  assert.ok(row.mention_ids.includes(students[1]), 'the mention row still exists (rendering)');
+  assert.ok(!row.notify_ids.includes(students[1]), 'but no notification for a "nothing" member');
+  assert.ok(row.notify_ids.includes(students[2]), 'other mentioned members are notified');
+});
+
+test('thread follows are community-scoped: a forged cross-community follow cannot eavesdrop', async () => {
+  const { db, students, general } = await setup();
+  const attacker = await createUser(db, { name: 'Eve Member' });
+  const victim = await createUser(db, { name: 'Victim Val', role: 'tutor' });
+  // mathematics exists in the seed; the attacker is a member of general only.
+  const mathsId = (await asAdmin(db, (d) => d.query(`select id from public.communities where slug = 'mathematics'`))).rows[0].id;
+  const mathsGeneral = (await asAdmin(db, (d) => d.query(`select id from public.community_channels where community_id = $1 and slug = 'general'`, [mathsId]))).rows[0].id;
+  const secret = await asUser(db, victim, (d) =>
+    d.query(`select public.community_send_message($1, 'secret maths root', '[]'::jsonb) as r`, [mathsGeneral]));
+  const rootId = secret.rows[0].r.message.id;
+
+  // The policy must refuse to store a follow that mixes communities.
+  await asUser(db, attacker, (d) =>
+    expectError(d, `insert into public.community_thread_follows (community_id, user_id, message_id) values ($1, $2, $3)`,
+      [general.id, attacker, rootId], ['42501']));
+
+  // Defense in depth: even a forged row that predates the fix (seeded with
+  // admin rights) must not receive notifications from the other community.
+  await asAdmin(db, (d) =>
+    d.query(`insert into public.community_thread_follows (community_id, user_id, message_id) values ($1, $2, $3)`,
+      [general.id, attacker, rootId]));
+  const reply = await asUser(db, victim, (d) =>
+    d.query(`select public.community_send_message($1, 'secret maths reply', '[]'::jsonb, $2) as r`, [mathsGeneral, rootId]));
+  assert.deepEqual(reply.rows[0].r.notify_user_ids, [], 'the forged follower is not notified');
+  void students;
+});

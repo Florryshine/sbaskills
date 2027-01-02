@@ -27,7 +27,9 @@ export function PollDialog({ open, onClose, channel, onCreated }) {
         options: clean,
         maxChoices: multiple ? clean.length : 1,
         resultsVisibility: visibility,
-        closesAt: closesAt || null,
+        // datetime-local values carry no timezone: converting here (in the
+        // tutor's browser) keeps the deadline at the picked wall-clock time.
+        closesAt: closesAt ? new Date(closesAt).toISOString() : null,
       });
       toast.success('Poll posted.');
       onCreated?.(data);
@@ -40,7 +42,11 @@ export function PollDialog({ open, onClose, channel, onCreated }) {
   };
 
   const setOption = (index, value) => setOptions((current) => current.map((o, i) => (i === index ? value : o)));
-  const minClose = new Date(Date.now() + (COMMUNITY_LIMITS.pollClosesMinMinutes + 1) * 60 * 1000).toISOString().slice(0, 16);
+  const toLocalInput = (date) => {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  };
+  const minClose = toLocalInput(new Date(Date.now() + (COMMUNITY_LIMITS.pollClosesMinMinutes + 1) * 60 * 1000));
 
   return (
     <Modal open={open} onClose={onClose} title="Create a poll" footer={(

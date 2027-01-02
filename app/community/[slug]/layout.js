@@ -48,7 +48,9 @@ export default function CommunityShellLayout({ children }) {
   const currentChannel = channels?.find((c) => pathname.includes(`/c/${c.slug}`));
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] overflow-hidden">
+    // The sticky navbar measures 69px (py-3 + h-11 logo + 1px border); sizing
+    // the shell to anything else either clips the composer or adds dead scroll.
+    <div className="flex h-[calc(100dvh-69px)] overflow-hidden">
       <CommunitySidebar community={community} channels={channels || []} open={menuOpen} onClose={() => setMenuOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 lg:px-4">

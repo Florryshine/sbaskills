@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api, useChannelMessages, describeError } from '@/lib/community/client';
 import { REALTIME_EVENTS } from '@/lib/community/shared';
@@ -12,14 +13,16 @@ import { ThreadView } from './ThreadView';
 import { groupByDay, Spinner, EmptyState, UnreadBadge } from './ui';
 
 export function ChannelView({ community, channel, isStaff, isModerator, isMember, membership, currentUserId, initialThreadId, initialMessageId, onOpenThread: navigateThread, searchOpen: externalSearchOpen, onCloseSearch }) {
+  const router = useRouter();
   const canRead = isStaff || isMember;
-  const { messages, pinned, loading, loadingOlder, hasMore, error, status, loadOlder, send, broadcast, markRead, upsert, remove, setPinned, catchUp } = useChannelMessages({ channelId: channel.id, communityId: community.id, enabled: canRead });
+  const { messages, pinned, loading, loadingOlder, hasMore, error, status, loadOlder, send, broadcast, markRead, recordViews, upsert, remove, setPinned, catchUp } = useChannelMessages({ channelId: channel.id, communityId: community.id, enabled: canRead });
   const [replyTo, setReplyTo] = useState(null);
   const [threadId, setThreadId] = useState(initialThreadId ? Number(initialThreadId) : null);
   const [lightbox, setLightbox] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState(null);
+  const [channelSlugs, setChannelSlugs] = useState(null);
   const listRef = useRef(null);
   const bottomRef = useRef(null);
   const stickToBottom = useRef(true);
@@ -29,10 +32,14 @@ export function ChannelView({ community, channel, isStaff, isModerator, isMember
 
   const [pollOpen, setPollOpen] = useState(false);
   // A vote or status change replaces the poll state on its message everywhere.
+  // The broadcast carries only SHARED state: my_choices / has_voted /
+  // can_manage belong to the acting user and must not leak to other clients.
   const onPollChanged = (poll) => {
     if (!poll) return;
     upsert([{ id: poll.message_id, poll }]);
-    broadcast(REALTIME_EVENTS.POLL_UPDATED, { id: poll.message_id, poll });
+    const { my_choices, has_voted, can_manage, ...shared } = poll;
+    void my_choices; void has_voted; void can_manage;
+    broadcast(REALTIME_EVENTS.POLL_UPDATED, { id: poll.message_id, poll: shared });
   };
   const onPollCreated = (result) => {
     if (result?.message) { upsert([result.message]); broadcast(REALTIME_EVENTS.MESSAGE_NEW, { message: result.message }); }
@@ -68,13 +75,16 @@ export function ChannelView({ community, channel, isStaff, isModerator, isMember
     return () => node.removeEventListener('scroll', onScroll);
   }, [listRef]);
 
-  // Mark read when the newest message is on screen and the tab is visible.
+  // Mark read (unread badges) and record view receipts (who saw what) when the
+  // newest message is on screen and the tab is visible. recordViews de-dupes
+  // per session, so this stays one small POST per new message at most.
   useEffect(() => {
     if (!messages.length || !stickToBottom.current || document.visibilityState !== 'visible') return;
     const latest = messages[messages.length - 1];
     if (latest.author_id === currentUserId) return;
     markRead(latest.id);
-  }, [messages, markRead, membership]);
+    recordViews(messages.filter((m) => m.author_id !== currentUserId));
+  }, [messages, markRead, recordViews, currentUserId]);
 
   useEffect(() => {
     if (initialMessageId && messages.length) {
@@ -131,10 +141,17 @@ export function ChannelView({ community, channel, isStaff, isModerator, isMember
     setSearchQuery(query);
     if (query.trim().length < 2) { setSearchResults(null); return; }
     try {
+      // Hits can come from any channel of the community: resolve each hit's
+      // channel slug so the link lands on a channel that actually holds it.
+      if (channelSlugs === null) {
+        api.get(`/api/community/communities/${community.id}/channels`).then((data) => {
+          setChannelSlugs(new Map((data.channels || []).map((c) => [c.id, c.slug])));
+        }).catch(() => setChannelSlugs(new Map()));
+      }
       const data = await api.get(`/api/community/search?communityId=${community.id}&q=${encodeURIComponent(query)}`);
       setSearchResults(data.rows || []);
     } catch (error) { toast.error(describeError(error)); }
-  }, [community.id]);
+  }, [community.id, channelSlugs]);
 
   const readOnlyReason = !canRead ? 'Join this community to post.'
     : channel.is_locked ? 'This channel is read-only.'
@@ -149,7 +166,7 @@ export function ChannelView({ community, channel, isStaff, isModerator, isMember
   return (
     <div className="flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
-        {pinned.length > 0 && <PinnedBar pinned={pinned} onOpen={(id) => { setThreadId(id); }} />}
+        {pinned.length > 0 && <PinnedBar pinned={pinned} onOpen={(id) => { setThreadId(id); navigateThread?.(id); }} />}
         {searchOpen && (
           <div className="border-b border-slate-200 bg-white px-3 py-2">
             <button type="button" onClick={closeSearch} className="mb-1 text-xs font-semibold text-slate-500 hover:text-slate-700">✕ Close search</button>
@@ -157,7 +174,14 @@ export function ChannelView({ community, channel, isStaff, isModerator, isMember
             {searchResults && (
               <div className="mt-2 max-h-80 overflow-y-auto rounded-xl border border-slate-200">
                 {searchResults.length === 0 ? <p className="px-3 py-3 text-xs text-slate-500">No results for “{searchQuery}”.</p> : searchResults.map((row) => (
-                  <button key={row.id} type="button" onClick={() => { setSearchOpen(false); window.location.href = `/community/${community.slug}/c/${channel.slug}?m=${row.id}`; }} className="block w-full border-b border-slate-100 px-3 py-2 text-left hover:bg-slate-50">
+                  <button key={row.id} type="button" onClick={() => {
+                    setSearchOpen(false);
+                    const slug = channelSlugs?.get(row.channel_id) || channel.slug;
+                    const target = row.reply_to_id
+                      ? `/community/${community.slug}/t/${row.reply_to_id}?m=${row.id}`
+                      : `/community/${community.slug}/c/${slug}?m=${row.id}`;
+                    router.push(target);
+                  }} className="block w-full border-b border-slate-100 px-3 py-2 text-left hover:bg-slate-50">
                     <p className="text-xs font-bold text-slate-700">{row.author_name} <span className="font-normal text-slate-400">· {new Date(row.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })}</span></p>
                     <p className="line-clamp-2 text-sm text-slate-600">{row.content}</p>
                   </button>

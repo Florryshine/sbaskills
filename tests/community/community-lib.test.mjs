@@ -178,7 +178,17 @@ test('sendMessage normalises input and forwards typed arguments to the SQL funct
   assert.equal(call.args.p_content, 'hello');
   assert.equal(call.args.p_reply_to_id, 12);
   assert.deepEqual(call.args.p_mention_user_ids, ['22222222-2222-2222-2222-222222222222']);
-  assert.equal(JSON.parse(call.args.p_attachments).length, 1);
+  // PostgREST binds RPC arguments as-is: a jsonb parameter must receive a
+  // real array. A pre-stringified value arrives as a string scalar and the
+  // SQL type check rejects it (the "at most 5 attachments" outage).
+  assert.ok(Array.isArray(call.args.p_attachments), 'attachments must be a real array, never a pre-stringified string');
+  assert.equal(call.args.p_attachments.length, 1);
+  assert.equal(call.args.p_attachments[0].kind, 'image');
+
+  // Zero attachments must serialize as an empty array, not the string "[]".
+  const plain = fakeDb({ rpcResults: { community_send_message: { message: { id: 8 }, notify_user_ids: [] } } });
+  await service.sendMessage(plain, { channelId: '11111111-1111-1111-1111-111111111111', content: 'Hi' });
+  assert.deepEqual(plain.calls[0].args.p_attachments, []);
 });
 
 test('sendMessage rejects bad input before touching the database and surfaces SQL errors', async () => {
@@ -287,6 +297,28 @@ test('minted tokens carry the right grants and identity; webhooks are verified a
   // HS256 sanity: the token header/algorithm is what the SDK produced (not "none").
   const [header] = token.split('.');
   assert.equal(JSON.parse(Buffer.from(header, 'base64url').toString()).alg, 'HS256');
+});
+
+test('webhook admission: join tokens are rejected, only recording tokens bound to the exact body pass', async () => {
+  const user = { id: '12345678-1234-1234-1234-123456789abc' };
+  const body = JSON.stringify({ event: 'egress_ended', egress: { roomName: 'sba-live-room', egressId: 'eg_1' } });
+  // A member's join token is signed with the SAME secret, so signature
+  // verification alone proves nothing: it must never pass webhook admission.
+  const joinToken = await livekit.mintJoinToken({ roomName: 'sba-live-room', isHost: false, user, profile: { full_name: 'Ada', role: 'student' }, env: ENV });
+  await expectCommunityError(() => livekit.verifyWebhookEvent(body, `Bearer ${joinToken}`, ENV), 401, 'invalid_webhook');
+  const hostJoinToken = await livekit.mintJoinToken({ roomName: 'sba-live-room', isHost: true, user, profile: { full_name: 'Ada', role: 'tutor' }, env: ENV });
+  await expectCommunityError(() => livekit.verifyWebhookEvent(body, hostJoinToken, ENV), 401, 'invalid_webhook');
+
+  // A real webhook token commits to the exact body via the sha256 claim.
+  const webhookToken = await livekit.mintWebhookToken({ body, roomName: 'sba-live-room', env: ENV });
+  const claims = await livekit.verifyWebhookEvent(body, `Bearer ${webhookToken}`, ENV);
+  assert.equal(claims.video.roomRecord, true);
+  // Replaying the same token against a different body must fail.
+  const otherBody = JSON.stringify({ event: 'egress_ended', egress: { roomName: 'sba-live-room', egressId: 'eg_OTHER' } });
+  await expectCommunityError(() => livekit.verifyWebhookEvent(otherBody, `Bearer ${webhookToken}`, ENV), 401, 'invalid_webhook');
+  // A recording token bound to a different body is refused too.
+  const noHash = await livekit.mintWebhookToken({ body: '', roomName: 'sba-live-room', env: ENV });
+  await expectCommunityError(() => livekit.verifyWebhookEvent(body, `Bearer ${noHash}`, ENV), 401, 'invalid_webhook');
 });
 
 test('recording is refused without storage configuration', async () => {
@@ -440,4 +472,39 @@ test('sendMessage forwards mass-mention flags; poll and group wrappers pass type
   // Input errors are thrown before any database call is made.
   assert.throws(() => service.votePoll(db, C, []), /at least one option/);
   assert.equal(seen.length, 6, 'no RPC was made for the invalid vote');
+});
+
+// ---------------------------------------------------------------------------
+// Service wrappers added with the read-receipts and poll catch-up work
+// ---------------------------------------------------------------------------
+test('setPollStatus validates the status instead of silently reopening', async () => {
+  const db = fakeDb({ rpcResults: { community_poll_set_status: { poll: {} } } });
+  await expectCommunityError(() => service.setPollStatus(db, '11111111-1111-1111-1111-111111111111', 'reopened'), 400, 'invalid_status');
+  await expectCommunityError(() => service.setPollStatus(db, '11111111-1111-1111-1111-111111111111', undefined), 400, 'invalid_status');
+  assert.equal(db.calls.length, 0, 'invalid statuses never reach the database');
+  await service.setPollStatus(db, '11111111-1111-1111-1111-111111111111', 'closed');
+  assert.deepEqual(db.calls[0].args, { p_poll_id: '11111111-1111-1111-1111-111111111111', p_status: 'closed' });
+});
+
+test('pollStates caps and filters the requested ids', async () => {
+  const db = fakeDb({ rpcResults: { community_poll_states: [] } });
+  const id = '11111111-1111-1111-1111-111111111111';
+  await service.pollStates(db, [id, 'nope', 42, ...Array.from({ length: 30 }, () => id)]);
+  assert.equal(db.calls[0].args.p_poll_ids.length, 25, 'at most 25 poll states per call');
+  await service.pollStates(db, []);
+  assert.equal(db.calls.length, 1, 'empty requests stay client-side');
+});
+
+test('recordMessageViews and messageViewers forward clean arguments', async () => {
+  const db = fakeDb({ rpcResults: { community_message_record_views: 2, community_message_viewers: { viewer_count: 2 } } });
+  const recorded = await service.recordMessageViews(db, [7, '8', 9.5, 0, -3, 10]);
+  assert.equal(recorded, 2);
+  assert.deepEqual(db.calls[0].args.p_message_ids, [7, 8, 10], 'only positive integer ids survive (numeric strings coerce)');
+  assert.equal(await service.recordMessageViews(db, []), 0);
+  assert.equal(await service.recordMessageViews(db, 'nope'), 0);
+  assert.equal(db.calls.length, 1, 'nothing to record means no call');
+  const viewers = await service.messageViewers(db, '77');
+  assert.equal(viewers.viewer_count, 2);
+  assert.deepEqual(db.calls[1].args, { p_message_id: 77 });
+  await expectCommunityError(() => service.messageViewers(db, 'not-an-id'), 400, 'invalid_id');
 });

@@ -142,3 +142,37 @@ test('recording status is staff-only and tracks the egress id', async () => {
   assert.equal(rec.rows[0].egress_id, 'eg-1');
   assert.equal(rec.rows[0].started, true);
 });
+
+// ---------------------------------------------------------------------------
+// Regression: sessions without a live chat channel must not break attendance.
+// ---------------------------------------------------------------------------
+test('heartbeats keep working when the session has no chat channel', async () => {
+  const { db, student, tutor, general } = await setup();
+  // A session created in a community whose live channel is missing/archived.
+  const s = await asAdmin(db, (d) => d.query(
+    `insert into public.community_live_sessions (community_id, title, host_id, host_name, room_name, starts_at, status)
+     values ($1, 'No-chat live lesson', $2, 'Host', $3, now(), 'live') returning id`,
+    [general.id, tutor, `room-${Math.random().toString(36).slice(2)}`]
+  )).then((r) => r.rows[0]);
+  // Before the fix this whole call rolled back on a NOT NULL channel_reads
+  // violation, silently killing attendance and the listener cap.
+  const beat = await asUser(db, student, (d) => d.query(`select public.community_live_heartbeat($1) as r`, [s.id]));
+  assert.equal(beat.rows[0].r.ok, true);
+  const attendance = await asAdmin(db, (d) => d.query(`select count(*)::int as n from public.community_live_attendance where session_id = $1`, [s.id]));
+  assert.equal(attendance.rows[0].n, 1, 'attendance is recorded despite the missing chat channel');
+});
+
+test('listener counts are scoped to the session community', async () => {
+  const { db, student, tutor, general, schedule } = await setup();
+  const s = await schedule(tutor);
+  await asUser(db, tutor, (d) => d.query(`select public.community_live_set_status($1, 'live')`, [s.id]));
+  await asUser(db, student, (d) => d.query(`select public.community_live_heartbeat($1)`, [s.id]));
+  // A member of a DIFFERENT community must not be able to poll this room:
+  // the definer count applies community_can_read, so outsiders learn nothing.
+  const outsider = await createUser(db, { name: 'Outsider Olive' });
+  await asAdmin(db, (d) => d.query(`delete from public.community_members where user_id = $1`, [outsider]));
+  const outside = await asUser(db, outsider, (d) => d.query(`select public.community_live_active_count($1) as n`, [s.id]));
+  assert.equal(outside.rows[0].n, 0, 'non-members always see zero, whatever the real count');
+  const inside = await asUser(db, student, (d) => d.query(`select public.community_live_active_count($1) as n`, [s.id]));
+  assert.equal(inside.rows[0].n, 1);
+});

@@ -1,14 +1,8 @@
--- Community SECURITY DEFINER functions are intentionally callable only by authenticated users.
--- Trigger functions are not RPC endpoints and must not be callable directly.
-revoke all on function public.is_community_room_member(uuid) from public, anon;
-revoke all on function public.community_room_role(uuid) from public, anon;
-revoke all on function public.join_community_room(uuid) from public, anon;
-revoke all on function public.edit_community_message(uuid, text, jsonb) from public, anon;
-revoke all on function public.remove_community_message(uuid) from public, anon;
-revoke all on function public.enforce_community_room_capacity() from public, anon, authenticated;
-
-grant execute on function public.is_community_room_member(uuid) to authenticated;
-grant execute on function public.community_room_role(uuid) to authenticated;
-grant execute on function public.join_community_room(uuid) to authenticated;
-grant execute on function public.edit_community_message(uuid, text, jsonb) to authenticated;
-grant execute on function public.remove_community_message(uuid) to authenticated;
+-- =============================================================================
+-- SUPERSEDED — intentionally empty (2027-01-01).
+-- =============================================================================
+-- EXECUTE grants hygiene for the first-generation rooms-model functions
+-- removed in 20261228010000_community_core.sql. The current model enforces
+-- its own grants (see the DO loops at the end of 20261230120000 and
+-- 20270101120000). Original content: git history (commit e7e2a0f).
+-- =============================================================================

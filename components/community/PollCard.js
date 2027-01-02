@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api, describeError } from '@/lib/community/client';
 import { timeAgo } from './ui';
@@ -16,6 +16,10 @@ export function PollCard({ poll, onChanged }) {
   const resultsVisible = poll.vote_counts !== null && poll.vote_counts !== undefined;
   const total = poll.total_votes || 0;
   const deadline = poll.closes_at ? new Date(poll.closes_at) : null;
+
+  // A close/reopen or a broadcast replaces the poll object: resync the local
+  // selection so the ballot reflects the state the server last returned.
+  useEffect(() => { setSelected(poll.my_choices || []); }, [poll.id, poll.my_choices]);
 
   const toggle = (index) => {
     if (!open) return;
@@ -92,14 +96,14 @@ export function PollCard({ poll, onChanged }) {
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
         <span>{total} {total === 1 ? 'vote' : 'votes'}</span>
-        {!resultsVisible && <span>· Results appear after you vote</span>}
+        {!resultsVisible && <span>· {poll.results_visibility === 'when_closed' ? 'Results appear when the poll is closed' : 'Results appear after you vote'}</span>}
         {open && (
-          <button type="button" onClick={vote} disabled={busy || !selected.length} className="ml-auto rounded-full bg-brand-blue px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">
+          <button type="button" onClick={vote} disabled={busy || !selected.length} className="ml-auto min-h-[40px] rounded-full bg-brand-blue px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
             {busy ? 'Saving…' : poll.has_voted ? 'Update vote' : 'Vote'}
           </button>
         )}
         {poll.can_manage && (
-          <button type="button" onClick={() => setStatus(open ? 'closed' : 'open')} disabled={busy} className={`${open ? 'ml-0' : 'ml-auto'} rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50`}>
+          <button type="button" onClick={() => setStatus(open ? 'closed' : 'open')} disabled={busy} className={`${open ? 'ml-0' : 'ml-auto'} min-h-[40px] rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50`}>
             {open ? 'Close poll' : 'Reopen poll'}
           </button>
         )}

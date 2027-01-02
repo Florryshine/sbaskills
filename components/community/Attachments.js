@@ -64,17 +64,21 @@ export function ImageLightbox({ attachment, onClose }) {
   const [zoom, setZoom] = useState(false);
   if (!attachment) return null;
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Image preview" onClick={onClose}>
-      <button type="button" aria-label={zoom ? 'Zoom out' : 'Zoom in'} className="absolute right-4 top-4 rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold text-white" onClick={(event) => { event.stopPropagation(); setZoom((z) => !z); }}>
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Image preview" onClick={zoom ? undefined : onClose}>
+      <button type="button" aria-label={zoom ? 'Zoom out' : 'Zoom in'} className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 min-h-[44px] rounded-full bg-white/20 px-4 py-2 text-xs font-bold text-white" onClick={(event) => { event.stopPropagation(); setZoom((z) => !z); }}>
         {zoom ? 'Zoom out' : 'Zoom in'}
       </button>
-      <img
-        src={attachment.url}
-        alt={attachment.name || 'Shared image'}
-        onClick={(event) => { event.stopPropagation(); setZoom((z) => !z); }}
-        className={`max-h-[92dvh] max-w-full transition-transform duration-200 ${zoom ? 'cursor-zoom-out scale-[2]' : 'cursor-zoom-in'}`}
-      />
-      <button type="button" onClick={onClose} className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-white px-4 py-2 text-sm font-bold text-slate-800">Close</button>
+      {/* Zoomed images pan inside a scrollable container: on a phone a plain
+          scale transform crops the image to its centre with no way to move. */}
+      <div className="flex max-h-[92dvh] w-full items-center justify-center overflow-auto" onClick={(event) => event.stopPropagation()}>
+        <img
+          src={attachment.url}
+          alt={attachment.name || 'Shared image'}
+          onClick={(event) => { event.stopPropagation(); setZoom((z) => !z); }}
+          className={`transition-transform duration-200 ${zoom ? 'max-w-none cursor-zoom-out scale-[2]' : 'max-h-[92dvh] max-w-full cursor-zoom-in'}`}
+        />
+      </div>
+      <button type="button" onClick={onClose} className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 min-h-[44px] rounded-full bg-white px-5 py-2.5 text-sm font-bold text-slate-800">Close</button>
     </div>
   );
 }

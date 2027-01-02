@@ -19,7 +19,7 @@ export default function FeatureUnlockSection() {
     { featureId: 'podcasts', label: 'Podcasts', emoji: '🎙️', route: '/podcasts' },
     { featureId: 'bossBattle', label: 'Boss Battle', emoji: '🎮', route: '/boss-battles' },
     { featureId: 'discussionForum', label: 'Discussion Forum', emoji: '💬', route: '/forum' },
-    { featureId: 'mockCBT', label: 'Mock CBT', emoji: '💻', route: '/mock-cbt' },
+    { featureId: 'mockCBT', label: 'Mock CBT', emoji: '💻', route: '/jamb/mock' },
     { featureId: 'aiMentor', label: 'AI Mentor', emoji: '🤖', route: '/ai-mentor' },
   ];
 

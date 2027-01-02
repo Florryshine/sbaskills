@@ -10,6 +10,22 @@ on:
       - "components/JAMBProgress.js"
       - "components/AdminSidebar.js"
       - "app/jamb/practice/page.js"
+      - "app/jamb/cbt/**"
+      - "app/jamb/mock/**"
+      - "app/jamb/syllabus/page.js"
+      - "app/jamb/syllabus-mastery/page.js"
+      - "app/jamb/study/**"
+      - "components/cbt/**"
+      - "components/JAMBProgress.js"
+      - "components/JAMBUniverse.js"
+      - "lib/jamb-exam.js"
+      - "lib/subjectClassrooms.js"
+      - "app/api/admin/jamb-mocks/**"
+      - "app/api/admin/past-questions/**"
+      - "app/api/cron/daily-missions/route.js"
+      - "app/admin/jamb-mocks/page.js"
+      - "app/admin/past-questions/**"
+      - "tests/jamb-cbt.test.mjs"
       - "app/admin/student-interventions/page.js"
       - "app/admin/jamb-readiness/page.js"
       - "app/api/admin/jamb-readiness/route.js"
@@ -51,5 +67,11 @@ jobs:
           node --check lib/student-followups-policy.mjs
           node --check app/api/admin/student-interventions/route.js
           node --check app/api/admin/jamb-readiness/route.js
+          node --check app/api/admin/jamb-mocks/route.js
+          node --check app/api/admin/past-questions/route.js
+          node --check app/api/admin/past-questions/upload/route.js
+          node --check app/api/cron/daily-missions/route.js
+          node --check lib/jamb-exam.js
+          node --check lib/subjectClassrooms.js
       - name: Run focused academic platform tests
-        run: node --test tests/quiz-parser.test.mjs tests/student-followups-policy.test.mjs
+        run: node --test tests/quiz-parser.test.mjs tests/student-followups-policy.test.mjs tests/jamb-cbt.test.mjs

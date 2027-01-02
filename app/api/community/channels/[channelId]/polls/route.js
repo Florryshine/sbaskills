@@ -11,6 +11,7 @@ export const POST = withCommunityHandler(async (request, { params }) => {
   const body = await readJson(request);
   const result = await createPoll(auth.supabase, params.channelId, body);
   // Return the timeline row too, so the client can render it immediately.
+  // Match by id: under concurrency "the newest message" may be a different one.
   const page = await listMessages(auth.supabase, params.channelId, { after: result.message_id - 1, limit: 1 });
-  return { ...result, message: page.rows?.[0] || null };
+  return { ...result, message: page.rows?.find((row) => row.id === result.message_id) || null };
 });
