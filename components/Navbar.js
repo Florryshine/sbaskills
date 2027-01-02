@@ -79,6 +79,21 @@ export default function Navbar() {
               <Link href="/games" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Games</Link>
               <Link href="/tools" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Tools</Link>
               <Link href="/premium" className="text-sm font-medium text-slate-600 transition hover:text-brand-blue">Premium</Link>
+              <details className="group relative">
+                <summary className="cursor-pointer list-none text-sm font-medium text-slate-600 hover:text-brand-blue">More ▾</summary>
+                <div className="absolute right-0 top-full z-50 mt-2 grid w-56 gap-1 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                  <Link href="/library" className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50">📖 Library</Link>
+                  <Link href="/flashcards" className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50">🧠 Flashcards</Link>
+                  <Link href="/audio" className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50">🎧 Audio & podcasts</Link>
+                  <Link href="/leaderboard" className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50">🏆 Leaderboard</Link>
+                  <Link href="/achievements" className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50">🏅 Achievements</Link>
+                  <Link href="/store" className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50">🏪 Rewards store</Link>
+                  <Link href="/invite" className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50">🎁 Invite friends</Link>
+                  <Link href="/student-profile" className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50">👤 My profile</Link>
+                  <Link href="/notifications" className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50">🔔 Notifications</Link>
+                  <Link href="/offline-center" className="rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-blue-50">📥 Offline learning</Link>
+                </div>
+              </details>
             </>
           ) : (
             <>
@@ -149,6 +164,21 @@ export default function Navbar() {
                 <Link href="/games" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">🎮 Games</Link>
                 <Link href="/tools" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">🛠️ Tools</Link>
                 <Link href="/premium" onClick={() => setMenuOpen(false)} className="text-sm font-semibold text-slate-700 hover:text-brand-blue">⭐ Premium</Link>
+                <details className="rounded-xl border border-slate-100 px-3 py-2">
+                  <summary className="cursor-pointer text-sm font-semibold text-slate-700">More student services</summary>
+                  <div className="mt-3 grid gap-3 border-t border-slate-100 pt-3 pl-2">
+                    <Link href="/library" onClick={() => setMenuOpen(false)} className="text-sm text-slate-600">📖 Library</Link>
+                    <Link href="/flashcards" onClick={() => setMenuOpen(false)} className="text-sm text-slate-600">🧠 Flashcards</Link>
+                    <Link href="/audio" onClick={() => setMenuOpen(false)} className="text-sm text-slate-600">🎧 Audio & podcasts</Link>
+                    <Link href="/leaderboard" onClick={() => setMenuOpen(false)} className="text-sm text-slate-600">🏆 Leaderboard</Link>
+                    <Link href="/achievements" onClick={() => setMenuOpen(false)} className="text-sm text-slate-600">🏅 Achievements</Link>
+                    <Link href="/store" onClick={() => setMenuOpen(false)} className="text-sm text-slate-600">🏪 Rewards store</Link>
+                    <Link href="/invite" onClick={() => setMenuOpen(false)} className="text-sm text-slate-600">🎁 Invite friends</Link>
+                    <Link href="/student-profile" onClick={() => setMenuOpen(false)} className="text-sm text-slate-600">👤 My profile</Link>
+                    <Link href="/notifications" onClick={() => setMenuOpen(false)} className="text-sm text-slate-600">🔔 Notifications</Link>
+                    <Link href="/offline-center" onClick={() => setMenuOpen(false)} className="text-sm text-slate-600">📥 Offline learning</Link>
+                  </div>
+                </details>
               </>
             ) : (
               <>
