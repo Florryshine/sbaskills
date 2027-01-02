@@ -214,12 +214,22 @@ export interface WordTiming {
   end: number;
 }
 
+export interface DialogueAudioSegment {
+  speakerRef: string;
+  text: string;
+  audioUrl: string;
+  startSeconds: number;
+  durationSeconds: number;
+  words: WordTiming[];
+}
+
 export interface SceneNarration {
   sceneId: string;
   audioPath: string;   // absolute path on disk
   audioUrl: string;    // served URL
   durationSeconds: number;
   words: WordTiming[];
+  dialogueSegments?: DialogueAudioSegment[];
 }
 
 export interface CartoonMusicReactivity {
@@ -230,7 +240,7 @@ export interface CartoonMusicReactivity {
 export interface CartoonProjectProps {
   musicReactivity?: CartoonMusicReactivity | null;
   spec: Storyboard;
-  narration: Record<string, { audioUrl: string; durationSeconds: number; words: WordTiming[] }>;
+  narration: Record<string, { audioUrl: string; durationSeconds: number; words: WordTiming[]; dialogueSegments?: DialogueAudioSegment[] }>;
   orientation: Orientation;
   brandLine?: string;
   subtitles?: boolean;
