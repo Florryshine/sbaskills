@@ -15,7 +15,8 @@ test('zoom and pan presets create visible but bounded camera moves', () => {
   const zoom = cameraTransform('zoom-in', 10, 10);
   const pan = cameraTransform('pan-left', 10, 10);
   assert.ok(zoom.scale >= 1.12);
-  assert.ok(Math.abs(pan.tx) >= 90);
+  const panStart = cameraTransform('pan-left', 0, 10);
+  assert.ok(Math.abs(pan.tx - panStart.tx) >= 120);
   assert.ok(Math.abs(pan.tx) <= 180);
 });
 
