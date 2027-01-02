@@ -39,7 +39,8 @@
     "test:stick-figure-production": "node --test tests/stick-figure-production.test.mjs tests/stick-figure-production-integration.test.mjs tests/stick-figure-audio-mix.test.mjs tests/stick-figure-preview-fonts.test.mjs",
     "test:music-studio-2": "node --test tests/music-studio-2.test.mjs",
     "test:lesson-video": "node --test tests/lesson-video-contract.test.mjs",
-    "test:jamb-cbt": "node --test tests/jamb-cbt.test.mjs"
+    "test:jamb-cbt": "node --test tests/jamb-cbt.test.mjs",
+    "test:social-autopilot": "node --test tests/social-autopilot-schedule.test.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
