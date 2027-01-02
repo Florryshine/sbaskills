@@ -2,58 +2,13 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase-admin';
 import { authorizeCronRequest } from '@/lib/cronAuth';
 import { runContentFactory } from '@/lib/content-factory';
+import { getDueSocialAutopilotSlots } from '@/lib/social-autopilot/schedule.mjs';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const TIME_ZONE = 'Africa/Lagos';
-const SLOTS = [
-  { hour: 0, format: 'question_of_the_day' },
-  { hour: 9, format: 'notebook' },
-  { hour: 16, format: 'graphic' },
-  { hour: 18, format: 'carousel' },
-];
 const PLATFORM_ALLOWLIST = new Set(['facebook', 'instagram', 'linkedin', 'telegram']);
-
-function lagosDateParts(date) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(date);
-  return Object.fromEntries(parts.filter((p) => p.type !== 'literal').map((p) => [p.type, p.value]));
-}
-
-function slotTimestamp(dateParts, hour) {
-  // Lagos is UTC+1 and does not observe daylight saving time.
-  return new Date(Date.UTC(Number(dateParts.year), Number(dateParts.month) - 1, Number(dateParts.day), hour - 1));
-}
-
-function dueSlots(now) {
-  const today = lagosDateParts(now);
-  const yesterdayDate = new Date(Date.UTC(Number(today.year), Number(today.month) - 1, Number(today.day) - 1));
-  const yesterday = {
-    year: String(yesterdayDate.getUTCFullYear()),
-    month: String(yesterdayDate.getUTCMonth() + 1).padStart(2, '0'),
-    day: String(yesterdayDate.getUTCDate()).padStart(2, '0'),
-  };
-  const candidates = [];
-  for (const dateParts of [yesterday, today]) {
-    const localDate = `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
-    for (const slot of SLOTS) {
-      const scheduledAt = slotTimestamp(dateParts, slot.hour);
-      const age = now.getTime() - scheduledAt.getTime();
-      if (age >= 0 && age <= 20 * 60 * 1000) {
-        candidates.push({
-          slotKey: `${localDate}T${String(slot.hour).padStart(2, '0')}:00:00+01:00`,
-          localDate,
-          hour: slot.hour,
-          format: slot.format,
-          scheduledAt: scheduledAt.toISOString(),
-        });
-      }
-    }
-  }
-  return candidates;
-}
 
 async function claimSlot(supabase, slot) {
   const payload = {
@@ -141,7 +96,8 @@ async function generateSlot(supabase, slot, runId) {
     updated_at: new Date().toISOString(),
   }).eq('id', runId);
 
-  const generated = await runContentFactory(asset.id, platforms);
+  const platformOptions = Object.fromEntries(platforms.map((platform) => [platform, { formatHint: slot.format }]));
+  const generated = await runContentFactory(asset.id, platforms, platformOptions);
   const successfulPlatforms = new Set((generated.succeeded || []).map((item) => item.platform));
   const failedPlatforms = (generated.failed || []).map((item) => item.platform);
   if (!successfulPlatforms.size) {
@@ -226,7 +182,7 @@ export async function GET(request) {
 
   const supabase = createAdminClient();
   const now = new Date();
-  const due = dueSlots(now);
+  const due = getDueSocialAutopilotSlots(now);
   const results = [];
 
   for (const slot of due) {
