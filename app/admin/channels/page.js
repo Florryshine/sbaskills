@@ -173,6 +173,9 @@ export default function ChannelsPage() {
         <p className="text-xs text-gray-400 mt-2">
           Requires the platform's client ID/secret to be set in your environment first (see .env.example).
         </p>
+        <p className="text-xs text-amber-700 bg-amber-50 rounded-lg p-3 mt-3">
+          YouTube note: if the Google OAuth consent screen is still in Testing, Google expires YouTube authorizations and refresh tokens after 7 days. Move the app to In production in Google Auth Platform → Audience, then reconnect the channel. See docs/youtube-oauth-production-setup.md.
+        </p>
       </div>
 
       {/* ── Add / update a channel ── */}
@@ -259,6 +262,14 @@ export default function ChannelsPage() {
                   <span className={c.is_active ? 'text-green-600 font-semibold' : 'text-gray-400 font-semibold'}>
                     {c.is_active ? 'Active' : 'Inactive'}
                   </span>
+                  {c.platform === 'youtube' && c.metadata?.auth_status === 'reauthorization_required' && (
+                    <span className="block mt-1 text-red-600 font-semibold">
+                      Google authorization expired or was revoked. Select Connect YouTube above to restore publishing.
+                    </span>
+                  )}
+                  {c.platform === 'youtube' && c.metadata?.auth_status === 'connected' && c.is_active && (
+                    <span className="block mt-1 text-green-600 font-semibold">YouTube authorization verified.</span>
+                  )}
                 </p>
               </div>
               <div className="flex gap-2">

@@ -40,7 +40,8 @@
     "test:music-studio-2": "node --test tests/music-studio-2.test.mjs",
     "test:lesson-video": "node --test tests/lesson-video-contract.test.mjs",
     "test:jamb-cbt": "node --test tests/jamb-cbt.test.mjs",
-    "test:social-autopilot": "node --test tests/social-autopilot-schedule.test.mjs"
+    "test:social-autopilot": "node --test tests/social-autopilot-schedule.test.mjs",
+    "test:youtube-oauth": "node --test tests/youtube-oauth.test.mjs"
   },
   "dependencies": {
     "@google-cloud/text-to-speech": "^6.4.1",
